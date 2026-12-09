@@ -38,6 +38,7 @@ class TenseyConfig:
     max_temp_c: float
     min_avail_ram_mb: int
     pid_file: Path
+    state_file: Path
     log_file: Path
     request_timeout_s: float = 60.0
 
@@ -93,5 +94,6 @@ def load_config(profile_name: str = "fast") -> TenseyConfig:
         max_temp_c=float(os.environ.get("TENSEY_MAX_TEMP_C", "82.0")),
         min_avail_ram_mb=int(os.environ.get("TENSEY_MIN_AVAIL_RAM_MB", "3072")),
         pid_file=runtime_dir / "llama-server.pid",
+        state_file=runtime_dir / "server-state.json",
         log_file=runtime_dir / "llama-server.log",
     )

@@ -13,16 +13,35 @@ from typing import Sequence
 from tensey.config import TenseyConfig, load_config
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
+from tensey.rules import evaluate_command_risk
 
 
 EXPLAIN_SCHEMA = {
     "type": "object",
     "properties": {
-        "summary": {"type": "string"},
+        "summary": {
+            "type": "string",
+            "description": "1-2 sentence explanation of what the command does and its effect. Do not copy the command string verbatim.",
+        },
         "risk_level": {"type": "string", "enum": ["low", "medium", "high"]},
-        "safer_alternative": {"type": "string"},
+        "safer_alternative": {
+            "type": ["string", "null"],
+            "description": "A safer command or null if the command is already low risk or has no safe equivalent.",
+        },
     },
     "required": ["summary", "risk_level", "safer_alternative"],
+    "additionalProperties": False,
+}
+
+SUMMARY_ONLY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {
+            "type": "string",
+            "description": "1-2 sentence explanation of what the command does and why it is dangerous. Do not copy the command string verbatim.",
+        },
+    },
+    "required": ["summary"],
     "additionalProperties": False,
 }
 
@@ -58,6 +77,7 @@ def cmd_status(config: TenseyConfig) -> int:
         "server_bin_exists": config.server_bin.exists(),
         "server_healthy": client.health(),
         "server_pid": client.read_pid(),
+        "active_profile": client.read_active_profile(),
         "cpu_temp_c": hw.cpu_temp_c,
         "temp_source": hw.temp_source,
         "avail_ram_mb": hw.avail_ram_mb,
@@ -95,21 +115,39 @@ def cmd_explain(config: TenseyConfig, command_str: str) -> int:
         print(f"Blocked by hardware guard: {hw.reason}", file=sys.stderr)
         return 2
 
+    risk = evaluate_command_risk(command_str)
     man_snippet = _collect_man_snippet(command_str)
     cwd = os.getcwd()
     user_prompt = f"CWD: {cwd}\nCommand: {command_str}\n"
+    if risk.locked and risk.reason:
+        user_prompt += f"Safety note: {risk.reason}\n"
     if man_snippet:
         user_prompt += f"\nManpage excerpt:\n{man_snippet}\n"
 
-    system_prompt = (
-        "You are tensey, a concise Linux shell advisor in READ-ONLY mode. "
-        "Explain what the command does, rate risk_level (low/medium/high), and give a safer_alternative if risky. "
-        "Never invent flags."
-    )
-
     client = LlamaServerClient(config)
     client.ensure_running()
-    result = client.chat_json(system_prompt, user_prompt, EXPLAIN_SCHEMA)
+
+    if risk.locked:
+        system_prompt = (
+            "You are tensey, a concise Linux shell advisor in READ-ONLY mode. "
+            "Explain in 1-2 plain sentences what the command does and its impact. "
+            "Never repeat the raw command alone as the summary, and never invent flags."
+        )
+        llm_out = client.chat_json(system_prompt, user_prompt, SUMMARY_ONLY_SCHEMA, max_tokens=100)
+        result = {
+            "summary": llm_out["summary"],
+            "risk_level": risk.risk_level,
+            "safer_alternative": risk.safer_alternative,
+        }
+    else:
+        system_prompt = (
+            "You are tensey, a concise Linux shell advisor in READ-ONLY mode. "
+            "Fill 'summary' with a 1-2 sentence explanation of what the command does (do not just repeat the command). "
+            "Set 'safer_alternative' to null if risk_level is 'low' or no safer single-command alternative exists. "
+            "Never invent flags."
+        )
+        result = client.chat_json(system_prompt, user_prompt, EXPLAIN_SCHEMA)
+
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
 

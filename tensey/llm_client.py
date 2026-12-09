@@ -43,12 +43,28 @@ class LlamaServerClient:
             return pid
         except (ValueError, OSError):
             self.config.pid_file.unlink(missing_ok=True)
+            self.config.state_file.unlink(missing_ok=True)
+            return None
+
+    def read_active_profile(self) -> str | None:
+        """Return the profile name of the tracked running server, if any."""
+        if self.read_pid() is None or not self.config.state_file.exists():
+            return None
+        try:
+            data = json.loads(self.config.state_file.read_text(encoding="utf-8"))
+            profile = data.get("profile")
+            return profile if isinstance(profile, str) else None
+        except (OSError, json.JSONDecodeError):
             return None
 
     def ensure_running(self, startup_timeout_s: float = 30.0) -> None:
-        """Start llama-server if not already healthy and wait until ready."""
+        """Start llama-server if not already healthy, restarting on profile mismatch."""
+        active_profile = self.read_active_profile()
         if self.health():
-            return
+            if active_profile is not None and active_profile != self.config.profile.name:
+                self.stop()
+            else:
+                return
 
         if not self.config.server_bin.exists():
             raise LlamaServerError(f"llama-server binary not found: {self.config.server_bin}")
@@ -77,6 +93,10 @@ class LlamaServerClient:
             log_fh.close()
 
         self.config.pid_file.write_text(str(proc.pid), encoding="utf-8")
+        self.config.state_file.write_text(
+            json.dumps({"pid": proc.pid, "profile": self.config.profile.name}),
+            encoding="utf-8",
+        )
 
         deadline = time.monotonic() + startup_timeout_s
         while time.monotonic() < deadline:
@@ -104,6 +124,7 @@ class LlamaServerClient:
             except OSError:
                 break
         self.config.pid_file.unlink(missing_ok=True)
+        self.config.state_file.unlink(missing_ok=True)
         return True
 
     def chat_json(
