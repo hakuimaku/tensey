@@ -139,6 +139,58 @@ class TestScanner(unittest.TestCase):
                 scanner.scan_directory(f)
             with self.assertRaises(ValueError):
                 scanner.scan_directory(root, top_n=-1)
+            with self.assertRaises(ValueError):
+                scanner.scan_directory(root, min_dup_size_bytes=-1)
+            with self.assertRaises(ValueError):
+                scanner.scan_directory(root, max_files=0)
+            with self.assertRaises(ValueError):
+                scanner.scan_directory(root, timeout_s=0)
+
+    def test_hardlinks_deduplicated_in_duplicates_and_total_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a = root / "a.bin"
+            b = root / "b.bin"
+            payload = b"H" * 20000
+            a.write_bytes(payload)
+            os.link(a, b)
+
+            report = scanner.scan_directory(root)
+            self.assertEqual(report.files_scanned, 2)
+            self.assertEqual(report.total_bytes, 20000)
+            self.assertEqual(report.duplicate_groups, [])
+            self.assertEqual(report.duplicate_wasted_bytes, 0)
+
+            # Adding an independent copy with the same content yields exactly 1 wasted copy.
+            c = root / "c.bin"
+            c.write_bytes(payload)
+            report2 = scanner.scan_directory(root)
+            self.assertEqual(report2.files_scanned, 3)
+            self.assertEqual(report2.total_bytes, 40000)
+            self.assertEqual(len(report2.duplicate_groups), 1)
+            self.assertEqual(report2.duplicate_groups[0].wasted_bytes, 20000)
+            self.assertEqual(
+                [Path(p).name for p in report2.duplicate_groups[0].files],
+                ["a.bin", "c.bin"],
+            )
+
+    def test_scan_min_dup_size_and_max_files_limits(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "small1.txt").write_bytes(b"hello")
+            (root / "small2.txt").write_bytes(b"hello")
+            (root / "big1.bin").write_bytes(b"X" * 1024)
+            (root / "big2.bin").write_bytes(b"X" * 1024)
+
+            filtered = scanner.scan_directory(root, min_dup_size_bytes=100)
+            self.assertEqual(len(filtered.duplicate_groups), 1)
+            self.assertEqual(filtered.duplicate_groups[0].size_bytes, 1024)
+            self.assertFalse(filtered.truncated)
+
+            capped = scanner.scan_directory(root, max_files=2)
+            self.assertEqual(capped.files_scanned, 2)
+            self.assertTrue(capped.truncated)
+            self.assertEqual(capped.truncated_reason, "max_files")
 
 
 class TestScanIntegration(unittest.TestCase):
@@ -169,6 +221,22 @@ class TestScanIntegration(unittest.TestCase):
             data = json.loads(stdout.getvalue())
             self.assertEqual(data["files_scanned"], 1)
             self.assertNotIn("llm_summary", data)
+
+    def test_cli_scan_passes_limit_flags(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "a.txt").write_bytes(b"abc")
+            (Path(tmp) / "b.txt").write_bytes(b"abc")
+            (Path(tmp) / "c.txt").write_bytes(b"def")
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                rc = main(["scan", tmp, "--min-dup-size", "100", "--max-files", "2"])
+
+            self.assertEqual(rc, 0)
+            data = json.loads(stdout.getvalue())
+            self.assertEqual(data["files_scanned"], 2)
+            self.assertEqual(data["duplicate_groups"], [])
+            self.assertTrue(data["truncated"])
+            self.assertEqual(data["truncated_reason"], "max_files")
 
     def test_cli_scan_summarize_blocked_by_hardware_guard(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

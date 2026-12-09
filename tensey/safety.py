@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
+
+from tensey.rules import SYSTEM_ROOT_PATHS, evaluate_command_risk, extract_primary_binary
+
+if TYPE_CHECKING:
+    from tensey.config import TenseyConfig
 
 
 class ExecutionPhase(str, Enum):
@@ -21,6 +27,14 @@ class SafetyViolationError(PermissionError):
     """Raised when an operation violates the active execution phase."""
 
 
+def _default_parameters_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    }
+
+
 @dataclass(frozen=True)
 class ToolSpec:
     """Typed tool definition registered in the harness."""
@@ -29,6 +43,7 @@ class ToolSpec:
     description: str
     mutating: bool
     handler: Callable[..., Any]
+    parameters_schema: dict[str, Any] = field(default_factory=_default_parameters_schema)
 
 
 class ToolRegistry:
@@ -45,6 +60,14 @@ class ToolRegistry:
             return [t for t in self._tools.values() if not t.mutating]
         return list(self._tools.values())
 
+    def get(self, name: str, phase: ExecutionPhase) -> ToolSpec | None:
+        spec = self._tools.get(name)
+        if spec is None:
+            return None
+        if spec.mutating and phase == ExecutionPhase.READ_ONLY:
+            return None
+        return spec
+
     def execute(self, name: str, phase: ExecutionPhase, **kwargs: Any) -> Any:
         if name not in self._tools:
             raise KeyError(f"Unknown tool: {name}")
@@ -56,45 +79,230 @@ class ToolRegistry:
         return spec.handler(**kwargs)
 
 
+def _normalize_trash_path(path: Path) -> Path:
+    """Normalize a path while preserving the final entry if it is a symlink."""
+    abs_path = Path(os.path.abspath(str(path.expanduser())))
+    if abs_path.parent != abs_path:
+        return abs_path.parent.resolve() / abs_path.name
+    return abs_path
+
+
+def _is_protected_trash_target(target: Path) -> bool:
+    """Return True if trashing target would remove root, home, or a system root path."""
+    protected: set[Path] = set()
+    for raw in SYSTEM_ROOT_PATHS:
+        if "*" in raw:
+            continue
+        p = Path(raw)
+        protected.add(p)
+        try:
+            protected.add(p.resolve())
+        except OSError:
+            pass
+
+    home = Path.home().resolve()
+    home_abs = Path(os.path.abspath(str(Path.home())))
+    protected.add(home)
+    protected.add(home_abs)
+
+    if target in protected or target in home.parents:
+        return True
+
+    # Only resolve non-symlink targets; trashing a symlink itself does not remove its target.
+    if not target.is_symlink():
+        try:
+            resolved = target.resolve()
+        except OSError:
+            return False
+        if resolved in protected or resolved in home.parents:
+            return True
+
+    return False
+
+
 def move_to_trash(
     paths: list[Path],
     confirm_fn: Callable[[list[Path]], bool],
 ) -> list[Path]:
     """Move paths to XDG Trash via `gio trash` after explicit confirmation."""
-    resolved = [p.expanduser().resolve() for p in paths]
-    missing = [p for p in resolved if not p.exists()]
+    targets = [_normalize_trash_path(p) for p in paths]
+    if not targets:
+        return []
+
+    protected = [p for p in targets if _is_protected_trash_target(p)]
+    if protected:
+        raise SafetyViolationError(f"Refusing to trash protected path(s): {protected}")
+
+    missing = [p for p in targets if not os.path.lexists(p)]
     if missing:
         raise FileNotFoundError(f"Cannot trash missing path(s): {missing}")
-
-    if not resolved:
-        return []
 
     if shutil.which("gio") is None:
         raise RuntimeError("`gio` CLI is required for safe XDG Trash operations.")
 
-    if not confirm_fn(resolved):
+    if not confirm_fn(targets):
         return []
 
     subprocess.run(
-        ["gio", "trash", *[str(p) for p in resolved]],
+        ["gio", "trash", "--", *[str(p) for p in targets]],
         check=True,
         capture_output=True,
         text=True,
     )
-    return resolved
+    return targets
 
 
-def build_default_registry() -> ToolRegistry:
-    """Create a ToolRegistry populated with built-in tensey tools."""
+def lookup_manpage(command: str, max_lines: int = 35) -> dict[str, Any]:
+    """Best-effort deterministic lookup of the primary unwrapped command's manpage."""
+    binary = extract_primary_binary(command)
+    if not binary:
+        return {"binary": None, "found": False, "excerpt": ""}
+    capped_lines = max(1, min(int(max_lines), 100))
+    try:
+        proc = subprocess.run(
+            ["man", "--pager=cat", "--", binary],
+            capture_output=True,
+            text=True,
+            timeout=2.0,
+        )
+        if proc.returncode == 0 and proc.stdout.strip():
+            lines = [ln for ln in proc.stdout.splitlines() if ln.strip()][:capped_lines]
+            return {"binary": binary, "found": True, "excerpt": "\n".join(lines)}
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return {"binary": binary, "found": False, "excerpt": ""}
+
+
+def _assess_command_tool(command: str) -> dict[str, Any]:
+    assessment = evaluate_command_risk(command)
+    return {
+        "command": command,
+        "primary_binary": extract_primary_binary(command),
+        "locked": assessment.locked,
+        "risk_level": assessment.risk_level,
+        "min_risk_level": assessment.min_risk_level,
+        "safer_alternative": assessment.safer_alternative,
+        "reason": assessment.reason,
+    }
+
+
+def build_default_registry(
+    config: TenseyConfig | None = None,
+    confirm_fn: Callable[[list[Path]], bool] | None = None,
+) -> ToolRegistry:
+    """Create a ToolRegistry populated with deterministic built-in tensey tools."""
+    from tensey.hardware import check_hardware
     from tensey.scanner import scan_directory
+
+    max_temp_c = config.max_temp_c if config is not None else 82.0
+    min_avail_ram_mb = config.min_avail_ram_mb if config is not None else 3072
+    effective_confirm = confirm_fn if confirm_fn is not None else (lambda _: False)
+
+    def _scan_handler(**kwargs: Any) -> dict[str, Any]:
+        target_path = kwargs.pop("path", ".") or "."
+        return scan_directory(path=target_path, **kwargs).to_dict()
+
+    def _hardware_handler() -> dict[str, Any]:
+        return asdict(check_hardware(max_temp_c=max_temp_c, min_avail_ram_mb=min_avail_ram_mb))
+
+    def _trash_handler(paths: list[str]) -> dict[str, Any]:
+        path_objs = [Path(p) for p in paths]
+        trashed = move_to_trash(path_objs, confirm_fn=effective_confirm)
+        return {
+            "requested": [str(p) for p in path_objs],
+            "trashed": [str(p) for p in trashed],
+            "confirmed": len(trashed) > 0,
+        }
 
     registry = ToolRegistry()
     registry.register(
         ToolSpec(
             name="scan",
-            description="Deterministically scan a directory for sizes, extensions, and duplicate files.",
+            description="Deterministically scan a directory for file sizes, extensions, and duplicate files.",
             mutating=False,
-            handler=lambda **kwargs: scan_directory(**kwargs).to_dict(),
+            handler=_scan_handler,
+            parameters_schema={
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Directory path to scan (default '.')."},
+                    "top_n": {"type": "integer", "minimum": 0},
+                    "max_depth": {"type": ["integer", "null"], "minimum": 0},
+                    "duplicates": {"type": "boolean"},
+                    "exclude_hidden": {"type": "boolean"},
+                    "min_dup_size_bytes": {"type": "integer", "minimum": 0},
+                    "max_files": {"type": ["integer", "null"], "minimum": 1},
+                    "timeout_s": {"type": ["number", "null"], "exclusiveMinimum": 0},
+                },
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="hardware_status",
+            description="Check current CPU temperature, thermal guard status, and available/total RAM.",
+            mutating=False,
+            handler=_hardware_handler,
+            parameters_schema={
+                "type": "object",
+                "properties": {},
+                "additionalProperties": False,
+            },
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="evaluate_command_risk",
+            description="Deterministically evaluate whether a Linux shell command is high risk, low risk, or requires caution.",
+            mutating=False,
+            handler=_assess_command_tool,
+            parameters_schema={
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string", "description": "Linux shell command string to evaluate."},
+                },
+                "required": ["command"],
+                "additionalProperties": False,
+            },
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="man_lookup",
+            description="Read a concise manpage excerpt for a Linux command (unwraps sudo/env).",
+            mutating=False,
+            handler=lookup_manpage,
+            parameters_schema={
+                "type": "object",
+                "properties": {
+                    "command": {"type": "string", "description": "Command name or shell command string."},
+                    "max_lines": {"type": "integer", "minimum": 5, "maximum": 60},
+                },
+                "required": ["command"],
+                "additionalProperties": False,
+            },
+        )
+    )
+    registry.register(
+        ToolSpec(
+            name="move_to_trash",
+            description="Safely move files or symlinks to XDG Trash via gio trash after explicit user confirmation.",
+            mutating=True,
+            handler=_trash_handler,
+            parameters_schema={
+                "type": "object",
+                "properties": {
+                    "paths": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "minItems": 1,
+                        "description": "List of file or symlink paths to move to Trash.",
+                    },
+                },
+                "required": ["paths"],
+                "additionalProperties": False,
+            },
         )
     )
     return registry

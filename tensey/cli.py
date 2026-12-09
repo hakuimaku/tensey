@@ -5,16 +5,21 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 from typing import Sequence
 
+from tensey.agent import AgentRunner, DEFAULT_MAX_STEPS, HardwareGuardError
 from tensey.config import TenseyConfig, load_config
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.rules import evaluate_command_risk
-from tensey.safety import ExecutionPhase, SafetyViolationError, build_default_registry
+from tensey.safety import (
+    ExecutionPhase,
+    SafetyViolationError,
+    build_default_registry,
+    lookup_manpage,
+)
 
 
 EXPLAIN_SCHEMA = {
@@ -28,6 +33,23 @@ EXPLAIN_SCHEMA = {
         "safer_alternative": {
             "type": ["string", "null"],
             "description": "A safer command or null if the command is already low risk or has no safe equivalent.",
+        },
+    },
+    "required": ["summary", "risk_level", "safer_alternative"],
+    "additionalProperties": False,
+}
+
+EXPLAIN_MIN_MEDIUM_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {
+            "type": "string",
+            "description": "1-2 sentence explanation of what the command does and its effect. Do not copy the command string verbatim.",
+        },
+        "risk_level": {"type": "string", "enum": ["medium", "high"]},
+        "safer_alternative": {
+            "type": ["string", "null"],
+            "description": "A safer command or null if no safer single-command alternative exists.",
         },
     },
     "required": ["summary", "risk_level", "safer_alternative"],
@@ -65,24 +87,8 @@ SCAN_SUMMARY_SCHEMA = {
 
 
 def _collect_man_snippet(command_str: str, max_lines: int = 35) -> str:
-    """Best-effort deterministic lookup of the base command's --help or manpage."""
-    parts = command_str.strip().split()
-    if not parts:
-        return ""
-    binary = parts[0]
-    try:
-        proc = subprocess.run(
-            ["man", "--pager=cat", binary],
-            capture_output=True,
-            text=True,
-            timeout=2.0,
-        )
-        if proc.returncode == 0 and proc.stdout.strip():
-            lines = [ln for ln in proc.stdout.splitlines() if ln.strip()][:max_lines]
-            return "\n".join(lines)
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return ""
+    """Best-effort deterministic lookup of the primary unwrapped command's manpage."""
+    return str(lookup_manpage(command_str, max_lines=max_lines).get("excerpt", ""))
 
 
 def cmd_status(config: TenseyConfig) -> int:
@@ -98,6 +104,7 @@ def cmd_status(config: TenseyConfig) -> int:
         "active_profile": client.read_active_profile(),
         "cpu_temp_c": hw.cpu_temp_c,
         "temp_source": hw.temp_source,
+        "thermal_guard_active": hw.thermal_guard_active,
         "avail_ram_mb": hw.avail_ram_mb,
         "total_ram_mb": hw.total_ram_mb,
         "can_run_local": hw.can_run_local,
@@ -137,7 +144,7 @@ def cmd_explain(config: TenseyConfig, command_str: str) -> int:
     man_snippet = _collect_man_snippet(command_str)
     cwd = os.getcwd()
     user_prompt = f"CWD: {cwd}\nCommand: {command_str}\n"
-    if risk.locked and risk.reason:
+    if (risk.locked or risk.min_risk_level) and risk.reason:
         user_prompt += f"Safety note: {risk.reason}\n"
     if man_snippet:
         user_prompt += f"\nManpage excerpt:\n{man_snippet}\n"
@@ -145,26 +152,39 @@ def cmd_explain(config: TenseyConfig, command_str: str) -> int:
     client = LlamaServerClient(config)
     client.ensure_running()
 
+    hw_after = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
+    if not hw_after.can_run_local:
+        print(f"Blocked by hardware guard: {hw_after.reason}", file=sys.stderr)
+        return 2
+
     if risk.locked:
         system_prompt = (
             "You are tensey, a concise Linux shell advisor in READ-ONLY mode. "
             "Explain in 1-2 plain sentences what the command does and its impact. "
             "Never repeat the raw command alone as the summary, and never invent flags."
         )
-        llm_out = client.chat_json(system_prompt, user_prompt, SUMMARY_ONLY_SCHEMA, max_tokens=100)
+        llm_out = client.chat_json(
+            system_prompt,
+            user_prompt,
+            SUMMARY_ONLY_SCHEMA,
+            max_tokens=config.profile.max_tokens,
+        )
         result = {
             "summary": llm_out["summary"],
             "risk_level": risk.risk_level,
             "safer_alternative": risk.safer_alternative,
         }
     else:
+        schema = EXPLAIN_MIN_MEDIUM_SCHEMA if risk.min_risk_level == "medium" else EXPLAIN_SCHEMA
         system_prompt = (
             "You are tensey, a concise Linux shell advisor in READ-ONLY mode. "
             "Fill 'summary' with a 1-2 sentence explanation of what the command does (do not just repeat the command). "
             "Set 'safer_alternative' to null if risk_level is 'low' or no safer single-command alternative exists. "
             "Never invent flags."
         )
-        result = client.chat_json(system_prompt, user_prompt, EXPLAIN_SCHEMA)
+        result = client.chat_json(system_prompt, user_prompt, schema)
+        if risk.min_risk_level == "medium" and result.get("risk_level") == "low":
+            result["risk_level"] = "medium"
 
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0
@@ -253,6 +273,9 @@ def cmd_scan(
     max_depth: int | None = None,
     duplicates: bool = True,
     exclude_hidden: bool = False,
+    min_dup_size: int = 1,
+    max_files: int | None = None,
+    timeout_s: float | None = None,
     summarize: bool = False,
 ) -> int:
     registry = build_default_registry()
@@ -264,6 +287,9 @@ def cmd_scan(
         max_depth=max_depth,
         duplicates=duplicates,
         exclude_hidden=exclude_hidden,
+        min_dup_size_bytes=min_dup_size,
+        max_files=max_files,
+        timeout_s=timeout_s,
     )
 
     if summarize:
@@ -274,6 +300,10 @@ def cmd_scan(
 
         client = LlamaServerClient(config)
         client.ensure_running()
+        hw_after = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
+        if not hw_after.can_run_local:
+            print(f"Blocked by hardware guard: {hw_after.reason}", file=sys.stderr)
+            return 2
         system_prompt = (
             "You are tensey, a concise Linux storage advisor in READ-ONLY mode. "
             "Be brief: keep 'summary' to 1-2 short sentences without listing file paths, "
@@ -296,6 +326,47 @@ def cmd_scan(
         }
 
     print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _interactive_confirm_trash(paths: list[Path]) -> bool:
+    """Display exact normalized paths on stderr and require explicit y/yes confirmation."""
+    print("Proposed XDG Trash operation:", file=sys.stderr)
+    for target in paths:
+        if target.is_symlink():
+            try:
+                link_dest = os.readlink(target)
+                print(f"  - {target} (symlink -> {link_dest}; only symlink will be trashed)", file=sys.stderr)
+            except OSError:
+                print(f"  - {target} (symlink)", file=sys.stderr)
+        else:
+            print(f"  - {target}", file=sys.stderr)
+    print("Move these path(s) to XDG Trash? [y/N]: ", end="", flush=True, file=sys.stderr)
+    try:
+        reply = sys.stdin.readline()
+    except OSError:
+        return False
+    return reply.strip().lower() in ("y", "yes")
+
+
+def cmd_ask(
+    config: TenseyConfig,
+    prompt: str,
+    *,
+    max_steps: int = DEFAULT_MAX_STEPS,
+    allow_confirm: bool = False,
+) -> int:
+    phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
+    confirm_fn = _interactive_confirm_trash if allow_confirm else None
+    registry = build_default_registry(config=config, confirm_fn=confirm_fn)
+    client = LlamaServerClient(config)
+    runner = AgentRunner(config, registry, client)
+    try:
+        result = runner.run(prompt, phase=phase, max_steps=max_steps)
+    except HardwareGuardError as exc:
+        print(f"Blocked by hardware guard: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -324,9 +395,41 @@ def build_parser() -> argparse.ArgumentParser:
     scn.add_argument("--no-duplicates", action="store_true", help="Skip multi-stage duplicate hashing")
     scn.add_argument("--exclude-hidden", action="store_true", help="Skip hidden files and directories")
     scn.add_argument(
+        "--min-dup-size",
+        type=int,
+        default=1,
+        help="Minimum file size in bytes to consider for duplicate hashing (default: 1)",
+    )
+    scn.add_argument(
+        "--max-files",
+        type=int,
+        default=None,
+        help="Stop scanning after this many regular files",
+    )
+    scn.add_argument(
+        "--timeout",
+        type=float,
+        default=None,
+        help="Maximum scan duration in seconds before truncating",
+    )
+    scn.add_argument(
         "--summarize",
         action="store_true",
         help="Summarize findings with local llama-server (requires hardware guard)",
+    )
+
+    ask = sub.add_parser("ask", help="Run the bounded local agent loop (default: read-only)")
+    ask.add_argument("prompt", help="Natural-language request for tensey")
+    ask.add_argument(
+        "--max-steps",
+        type=int,
+        default=DEFAULT_MAX_STEPS,
+        help=f"Maximum LLM turns in the agent loop (default: {DEFAULT_MAX_STEPS})",
+    )
+    ask.add_argument(
+        "--allow-confirm",
+        action="store_true",
+        help="Enable CONFIRM_REQUIRED phase (still asks [y/N] on normalized paths before gio trash)",
     )
 
     return parser
@@ -352,7 +455,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                 max_depth=args.max_depth,
                 duplicates=not args.no_duplicates,
                 exclude_hidden=args.exclude_hidden,
+                min_dup_size=args.min_dup_size,
+                max_files=args.max_files,
+                timeout_s=args.timeout,
                 summarize=args.summarize,
+            )
+        if args.subcommand == "ask":
+            return cmd_ask(
+                config,
+                args.prompt,
+                max_steps=args.max_steps,
+                allow_confirm=args.allow_confirm,
             )
     except (LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

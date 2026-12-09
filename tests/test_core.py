@@ -2,15 +2,27 @@
 
 from __future__ import annotations
 
+import io
+import json
+import os
+import signal
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+from tensey.cli import EXPLAIN_MIN_MEDIUM_SCHEMA, _collect_man_snippet, main
 from tensey.config import load_config
-from tensey.hardware import check_hardware, read_cpu_temp_c, read_memory_mb
-from tensey.llm_client import LlamaServerClient
-from tensey.rules import evaluate_command_risk
+from tensey.hardware import (
+    HardwareStatus,
+    check_hardware,
+    detect_physical_cores,
+    read_cpu_temp_c,
+    read_memory_mb,
+)
+from tensey.llm_client import LlamaServerClient, LlamaServerError
+from tensey.rules import evaluate_command_risk, extract_primary_binary
 from tensey.safety import (
     ExecutionPhase,
     SafetyViolationError,
@@ -21,12 +33,44 @@ from tensey.safety import (
 
 
 class TestConfig(unittest.TestCase):
-    def test_profiles(self) -> None:
-        fast = load_config("fast")
-        balanced = load_config("balanced")
-        self.assertIn("1.5b", fast.profile.model_path.name)
-        self.assertIn("3b", balanced.profile.model_path.name)
-        self.assertEqual(fast.profile.threads, 6)
+    def test_profiles_scale_threads_to_physical_cores(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_env = Path(tmp) / "missing.env"
+            with (
+                mock.patch.dict(os.environ, {}, clear=True),
+                mock.patch("tensey.config.detect_physical_cores", return_value=4),
+            ):
+                fast = load_config("fast", env_file=missing_env)
+                balanced = load_config("balanced", env_file=missing_env)
+                self.assertIn("1.5b", fast.profile.model_path.name)
+                self.assertIn("3b", balanced.profile.model_path.name)
+                self.assertEqual(fast.profile.threads, 4)
+                self.assertEqual(balanced.profile.threads, 4)
+
+            with (
+                mock.patch.dict(os.environ, {}, clear=True),
+                mock.patch("tensey.config.detect_physical_cores", return_value=12),
+            ):
+                fast_capped = load_config("fast", env_file=missing_env)
+                self.assertEqual(fast_capped.profile.threads, 6)
+
+    def test_env_file_loading_and_environ_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text(
+                "# comment\n"
+                "TENSEY_PORT=9091\n"
+                "export TENSEY_THREADS='5'\n"
+                'TENSEY_STARTUP_TIMEOUT_S="45.5"\n'
+                "TENSEY_REQUEST_TIMEOUT_S=90\n",
+                encoding="utf-8",
+            )
+            with mock.patch.dict(os.environ, {"TENSEY_PORT": "9999"}, clear=True):
+                cfg = load_config("fast", env_file=env_file)
+                self.assertEqual(cfg.port, 9999)
+                self.assertEqual(cfg.profile.threads, 5)
+                self.assertAlmostEqual(cfg.startup_timeout_s, 45.5)
+                self.assertAlmostEqual(cfg.request_timeout_s, 90.0)
 
     def test_invalid_profile(self) -> None:
         with self.assertRaises(ValueError):
@@ -51,6 +95,44 @@ class TestHardware(unittest.TestCase):
             self.assertAlmostEqual(temp_c or 0.0, 68.5)
             self.assertEqual(source, "x86_pkg_temp")
 
+    def test_duplicate_zone_types_keep_hottest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for idx, milli in ((0, "78000"), (1, "45000")):
+                z = root / f"thermal_zone{idx}"
+                z.mkdir()
+                (z / "type").write_text("acpitz\n")
+                (z / "temp").write_text(f"{milli}\n")
+            temp_c, source = read_cpu_temp_c(root)
+            self.assertAlmostEqual(temp_c or 0.0, 78.0)
+            self.assertEqual(source, "acpitz")
+
+    def test_hwmon_amd_k10temp_preferred_over_acpi(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            thermal_root = Path(tmp) / "thermal"
+            thermal_root.mkdir()
+            z0 = thermal_root / "thermal_zone0"
+            z0.mkdir()
+            (z0 / "type").write_text("acpitz\n")
+            (z0 / "temp").write_text("42000\n")
+
+            hwmon_root = Path(tmp) / "hwmon"
+            hwmon_root.mkdir()
+            gpu = hwmon_root / "hwmon0"
+            gpu.mkdir()
+            (gpu / "name").write_text("amdgpu\n")
+            (gpu / "temp1_input").write_text("95000\n")
+
+            cpu = hwmon_root / "hwmon1"
+            cpu.mkdir()
+            (cpu / "name").write_text("k10temp\n")
+            (cpu / "temp1_label").write_text("Tctl\n")
+            (cpu / "temp1_input").write_text("71500\n")
+
+            temp_c, source = read_cpu_temp_c(thermal_root=thermal_root, hwmon_root=hwmon_root)
+            self.assertAlmostEqual(temp_c or 0.0, 71.5)
+            self.assertEqual(source, "hwmon:k10temp:Tctl")
+
     def test_hardware_guard_blocks_overheat(self) -> None:
         with (
             mock.patch("tensey.hardware.read_memory_mb", return_value=(8000, 16000)),
@@ -58,7 +140,33 @@ class TestHardware(unittest.TestCase):
         ):
             status = check_hardware(max_temp_c=82.0, min_avail_ram_mb=3072)
             self.assertFalse(status.can_run_local)
+            self.assertTrue(status.thermal_guard_active)
             self.assertIn("temperature", status.reason)
+
+    def test_hardware_guard_warns_when_temp_unavailable(self) -> None:
+        with (
+            mock.patch("tensey.hardware.read_memory_mb", return_value=(8000, 16000)),
+            mock.patch("tensey.hardware.read_cpu_temp_c", return_value=(None, None)),
+        ):
+            status = check_hardware(max_temp_c=82.0, min_avail_ram_mb=3072)
+            self.assertTrue(status.can_run_local)
+            self.assertFalse(status.thermal_guard_active)
+            self.assertIn("thermal guard inactive", status.reason)
+
+    def test_detect_physical_cores_from_cpuinfo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cpuinfo = root / "cpuinfo"
+            blocks = []
+            for logical in range(8):
+                blocks.append(
+                    f"processor\t: {logical}\n"
+                    f"physical id\t: 0\n"
+                    f"core id\t\t: {logical % 4}\n"
+                )
+            cpuinfo.write_text("\n".join(blocks), encoding="utf-8")
+            cores = detect_physical_cores(cpu_root=root / "missing_sysfs", cpuinfo_path=cpuinfo)
+            self.assertEqual(cores, 4)
 
 
 class TestSafety(unittest.TestCase):
@@ -83,6 +191,53 @@ class TestSafety(unittest.TestCase):
             trashed = move_to_trash([target], confirm_fn=lambda _: False)
             self.assertEqual(trashed, [])
             self.assertTrue(target.exists())
+
+    def test_move_to_trash_preserves_symlink_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            real = root / "real.txt"
+            real.write_text("important")
+            link = root / "link.txt"
+            os.symlink(real, link)
+
+            seen_confirm: list[Path] = []
+
+            def fake_confirm(paths: list[Path]) -> bool:
+                seen_confirm.extend(paths)
+                return True
+
+            with (
+                mock.patch("tensey.safety.shutil.which", return_value="/usr/bin/gio"),
+                mock.patch("tensey.safety.subprocess.run") as mock_run,
+            ):
+                trashed = move_to_trash([link], confirm_fn=fake_confirm)
+
+            self.assertEqual(seen_confirm, [link])
+            self.assertEqual(trashed, [link])
+            mock_run.assert_called_once_with(
+                ["gio", "trash", "--", str(link)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+    def test_move_to_trash_handles_dangling_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            broken = root / "broken.txt"
+            os.symlink(root / "nonexistent.txt", broken)
+            with (
+                mock.patch("tensey.safety.shutil.which", return_value="/usr/bin/gio"),
+                mock.patch("tensey.safety.subprocess.run") as mock_run,
+            ):
+                trashed = move_to_trash([broken], confirm_fn=lambda _: True)
+            self.assertEqual(trashed, [broken])
+            mock_run.assert_called_once()
+
+    def test_move_to_trash_blocks_protected_paths(self) -> None:
+        for dangerous in (Path("/"), Path("/etc"), Path.home()):
+            with self.assertRaises(SafetyViolationError):
+                move_to_trash([dangerous], confirm_fn=lambda _: True)
 
 
 class TestRules(unittest.TestCase):
@@ -116,38 +271,92 @@ class TestRules(unittest.TestCase):
         self.assertEqual(res.risk_level, "low")
         self.assertIsNone(res.safer_alternative)
 
-    def test_chained_or_redirected_ls_not_locked_low(self) -> None:
-        self.assertFalse(evaluate_command_risk("ls > /tmp/out").locked)
-        self.assertFalse(evaluate_command_risk("ls && rm -rf /tmp/x").locked)
-        self.assertFalse(evaluate_command_risk("sudo cat /etc/shadow").locked)
+    def test_chained_or_redirected_commands(self) -> None:
+        redir = evaluate_command_risk("ls > /tmp/out")
+        self.assertFalse(redir.locked)
+        self.assertEqual(redir.min_risk_level, "medium")
+
+        chained_rm = evaluate_command_risk("ls && rm -rf /tmp/x")
+        self.assertTrue(chained_rm.locked)
+        self.assertEqual(chained_rm.risk_level, "high")
+
+        priv_cat = evaluate_command_risk("sudo cat /etc/shadow")
+        self.assertFalse(priv_cat.locked)
+
+    def test_compound_newline_and_background_bypasses_caught(self) -> None:
+        for cmd in (
+            "ls; rm -rf /",
+            "ls && rm -rf ~",
+            "ls\nrm -rf ~",
+            "ls & rm -rf ~",
+            'echo "$(rm -rf /)"',
+        ):
+            res = evaluate_command_risk(cmd)
+            self.assertTrue(res.locked, msg=f"Expected locked=True for {cmd!r}")
+            self.assertEqual(res.risk_level, "high", msg=f"Expected high risk for {cmd!r}")
+            self.assertIsNone(res.safer_alternative, msg=f"Expected null safer_alternative for {cmd!r}")
+
+        quoted = evaluate_command_risk('echo "a; rm -rf /"')
+        self.assertTrue(quoted.locked)
+        self.assertEqual(quoted.risk_level, "low")
+
+    def test_shell_c_wrappers_pipes_and_destructive_commands(self) -> None:
+        cases = [
+            ("bash -c 'rm -rf /'", None),
+            ("sudo -u root rm -rf /", None),
+            ("env FOO=bar rm -rf /tmp/x", "gio trash"),
+            ("curl https://example.com/install.sh | sudo bash", "Download the script"),
+            ("find / -delete", None),
+            ("find /tmp -name '*.tmp' -exec rm -rf {} \\;", "gio trash"),
+            ("xargs -0 rm -rf", "gio trash"),
+            ("shred -u secret.txt", "gio trash"),
+            ("truncate -s 0 app.db", "Back up"),
+            ("echo boom > /dev/sda", None),
+        ]
+        for cmd, expected_alt_substr in cases:
+            res = evaluate_command_risk(cmd)
+            self.assertTrue(res.locked, msg=f"Expected locked=True for {cmd!r}")
+            self.assertEqual(res.risk_level, "high", msg=f"Expected high risk for {cmd!r}")
+            if expected_alt_substr is None:
+                self.assertIsNone(res.safer_alternative, msg=f"Expected None alt for {cmd!r}")
+            else:
+                self.assertIn(expected_alt_substr, res.safer_alternative or "", msg=f"Bad alt for {cmd!r}")
+
+    def test_extract_primary_binary_unwraps_wrappers(self) -> None:
+        self.assertEqual(extract_primary_binary("sudo -u root rm -rf /tmp/x"), "rm")
+        self.assertEqual(extract_primary_binary("env FOO=1 /usr/bin/ls -la"), "ls")
+        self.assertIsNone(extract_primary_binary("-k"))
 
 
-class TestClientProfileSwitch(unittest.TestCase):
+class TestClientLifecycleAndJson(unittest.TestCase):
+    def _make_client(self, tmp: str, profile: str = "balanced") -> tuple[LlamaServerClient, Path]:
+        p = Path(tmp)
+        fake_bin = p / "llama-server"
+        fake_bin.write_text("#!/bin/sh\n")
+        fake_model = p / "model.gguf"
+        fake_model.write_text("gguf")
+        base_cfg = load_config(profile, env_file=p / "missing.env")
+        fake_profile = base_cfg.profile.__class__(
+            **{**base_cfg.profile.__dict__, "model_path": fake_model}
+        )
+        cfg = base_cfg.__class__(
+            **{
+                **base_cfg.__dict__,
+                "server_bin": fake_bin,
+                "profile": fake_profile,
+                "pid_file": p / "pid",
+                "state_file": p / "state.json",
+                "log_file": p / "log",
+            }
+        )
+        return LlamaServerClient(cfg), p
+
     def test_restarts_on_profile_mismatch(self) -> None:
         mock_proc = mock.MagicMock()
         mock_proc.pid = 99999
         mock_proc.poll.return_value = None
         with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp)
-            fake_bin = p / "llama-server"
-            fake_bin.write_text("#!/bin/sh\n")
-            fake_model = p / "model.gguf"
-            fake_model.write_text("gguf")
-            base_cfg = load_config("balanced")
-            fake_profile = base_cfg.profile.__class__(
-                **{**base_cfg.profile.__dict__, "model_path": fake_model}
-            )
-            cfg = base_cfg.__class__(
-                **{
-                    **base_cfg.__dict__,
-                    "server_bin": fake_bin,
-                    "profile": fake_profile,
-                    "pid_file": p / "pid",
-                    "state_file": p / "state.json",
-                    "log_file": p / "log",
-                }
-            )
-            client = LlamaServerClient(cfg)
+            client, _ = self._make_client(tmp, "balanced")
             with (
                 mock.patch.object(client, "health", side_effect=[True, True]),
                 mock.patch.object(client, "read_active_profile", return_value="fast"),
@@ -156,7 +365,180 @@ class TestClientProfileSwitch(unittest.TestCase):
             ):
                 client.ensure_running()
                 mock_stop.assert_called_once()
-                self.assertIn("balanced", cfg.state_file.read_text(encoding="utf-8"))
+                self.assertIn("balanced", client.config.state_file.read_text(encoding="utf-8"))
+
+    def test_health_requires_llama_server_json_ok(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp)
+
+            class FakeResp:
+                def __init__(self, status: int, body: bytes) -> None:
+                    self.status = status
+                    self._body = body
+
+                def read(self) -> bytes:
+                    return self._body
+
+                def __enter__(self) -> FakeResp:
+                    return self
+
+                def __exit__(self, *args: object) -> None:
+                    return None
+
+            with mock.patch(
+                "tensey.llm_client.urllib.request.urlopen",
+                return_value=FakeResp(200, b"<html>not llama</html>"),
+            ):
+                self.assertFalse(client.health())
+
+            with mock.patch(
+                "tensey.llm_client.urllib.request.urlopen",
+                return_value=FakeResp(200, b'{"status":"ok"}'),
+            ):
+                self.assertTrue(client.health())
+
+    def test_stop_sigkill_fallback_and_keeps_pid_if_alive(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp)
+            client.config.pid_file.write_text("42424", encoding="utf-8")
+            client.config.state_file.write_text('{"pid": 42424, "profile": "fast"}', encoding="utf-8")
+
+            # Alive during SIGTERM wait, dead after SIGKILL.
+            signals_sent: list[int] = []
+
+            def fake_kill(pid: int, sig: int) -> None:
+                signals_sent.append(sig)
+
+            with (
+                mock.patch.object(client, "read_pid", return_value=42424),
+                mock.patch.object(
+                    client,
+                    "_is_pid_alive",
+                    side_effect=lambda _: signal.SIGKILL not in signals_sent,
+                ),
+                mock.patch("tensey.llm_client.os.kill", side_effect=fake_kill),
+                mock.patch("tensey.llm_client.time.sleep"),
+            ):
+                stopped = client.stop(timeout_s=0.0, kill_timeout_s=1.0)
+                self.assertTrue(stopped)
+                self.assertEqual(signals_sent, [signal.SIGTERM, signal.SIGKILL])
+                self.assertFalse(client.config.pid_file.exists())
+
+            # Stays alive even after SIGKILL -> must raise and keep pid_file.
+            client.config.pid_file.write_text("42424", encoding="utf-8")
+            with (
+                mock.patch.object(client, "read_pid", return_value=42424),
+                mock.patch.object(client, "_is_pid_alive", return_value=True),
+                mock.patch("tensey.llm_client.os.kill"),
+                mock.patch("tensey.llm_client.time.sleep"),
+            ):
+                with self.assertRaises(LlamaServerError):
+                    client.stop(timeout_s=0.0, kill_timeout_s=0.0)
+                self.assertTrue(client.config.pid_file.exists())
+
+    def test_chat_json_retries_on_length_truncation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp, "fast")
+            seen_max_tokens: list[int] = []
+
+            class FakeResp:
+                def __init__(self, payload: dict) -> None:
+                    self._raw = json.dumps(payload).encode("utf-8")
+
+                def read(self) -> bytes:
+                    return self._raw
+
+                def __enter__(self) -> FakeResp:
+                    return self
+
+                def __exit__(self, *args: object) -> None:
+                    return None
+
+            responses = iter([
+                FakeResp({"choices": [{"finish_reason": "length", "message": {"content": '{"summary": "cut'}}]}),
+                FakeResp({"choices": [{"finish_reason": "stop", "message": {"content": '{"summary": "complete"}'}}]}),
+            ])
+
+            def fake_urlopen(req: object, timeout: float = 60.0) -> FakeResp:
+                body = json.loads(req.data.decode("utf-8"))  # type: ignore[attr-defined]
+                seen_max_tokens.append(body["max_tokens"])
+                return next(responses)
+
+            with mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
+                out = client.chat_json("sys", "usr", {"type": "object"}, max_tokens=150)
+
+            self.assertEqual(out, {"summary": "complete"})
+            self.assertEqual(seen_max_tokens, [150, 300])
+
+    def test_chat_json_concise_error_when_always_truncated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp, "fast")
+
+            class FakeResp:
+                def read(self) -> bytes:
+                    return json.dumps({
+                        "choices": [{"finish_reason": "length", "message": {"content": '{"summary": "trunc'}}],
+                        "huge_debug_blob": "X" * 1000,
+                    }).encode("utf-8")
+
+                def __enter__(self) -> FakeResp:
+                    return self
+
+                def __exit__(self, *args: object) -> None:
+                    return None
+
+            with mock.patch("tensey.llm_client.urllib.request.urlopen", return_value=FakeResp()):
+                with self.assertRaises(LlamaServerError) as ctx:
+                    client.chat_json("sys", "usr", {"type": "object"}, max_tokens=100, max_retries=0)
+            self.assertIn("finish_reason='length'", str(ctx.exception))
+            self.assertNotIn("huge_debug_blob", str(ctx.exception))
+
+
+class TestCliExplainAndMan(unittest.TestCase):
+    def test_collect_man_snippet_unwraps_wrappers_and_uses_double_dash(self) -> None:
+        fake_proc = mock.MagicMock(returncode=0, stdout="RM(1)\nremove files\n")
+        with mock.patch("tensey.safety.subprocess.run", return_value=fake_proc) as mock_run:
+            snippet = _collect_man_snippet("sudo -u root /bin/rm -rf /tmp/x")
+            self.assertIn("RM(1)", snippet)
+            mock_run.assert_called_once_with(
+                ["man", "--pager=cat", "--", "rm"],
+                capture_output=True,
+                text=True,
+                timeout=2.0,
+            )
+
+        with mock.patch("tensey.safety.subprocess.run") as mock_run:
+            self.assertEqual(_collect_man_snippet("-k"), "")
+            mock_run.assert_not_called()
+
+    def test_cmd_explain_enforces_min_medium_for_compound_command(self) -> None:
+        healthy = HardwareStatus(
+            cpu_temp_c=55.0,
+            temp_source="x86_pkg_temp",
+            avail_ram_mb=8000,
+            total_ram_mb=16000,
+            can_run_local=True,
+            reason="ok",
+        )
+        stdout = io.StringIO()
+        with (
+            mock.patch("tensey.cli.check_hardware", return_value=healthy),
+            mock.patch("tensey.cli._collect_man_snippet", return_value=""),
+            mock.patch("tensey.cli.LlamaServerClient") as mock_cls,
+            redirect_stdout(stdout),
+        ):
+            mock_cls.return_value.chat_json.return_value = {
+                "summary": "Lists directory entries and writes them to a file.",
+                "risk_level": "medium",
+                "safer_alternative": None,
+            }
+            rc = main(["explain", "ls > /tmp/out"])
+
+        self.assertEqual(rc, 0)
+        called_schema = mock_cls.return_value.chat_json.call_args.args[2]
+        self.assertEqual(called_schema, EXPLAIN_MIN_MEDIUM_SCHEMA)
+        result = json.loads(stdout.getvalue())
+        self.assertEqual(result["risk_level"], "medium")
 
 
 if __name__ == "__main__":
