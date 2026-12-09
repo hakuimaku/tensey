@@ -14,6 +14,7 @@ from tensey.config import TenseyConfig, load_config
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.rules import evaluate_command_risk
+from tensey.safety import ExecutionPhase, SafetyViolationError, build_default_registry
 
 
 EXPLAIN_SCHEMA = {
@@ -42,6 +43,23 @@ SUMMARY_ONLY_SCHEMA = {
         },
     },
     "required": ["summary"],
+    "additionalProperties": False,
+}
+
+SCAN_SUMMARY_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {
+            "type": "string",
+            "description": "1-2 short sentences (max 40 words) summarizing total files, size, and duplicates. Do not list file paths or timestamps.",
+        },
+        "highlights": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "Up to 3 short key findings from the scan.",
+        },
+    },
+    "required": ["summary", "highlights"],
     "additionalProperties": False,
 }
 
@@ -152,6 +170,135 @@ def cmd_explain(config: TenseyConfig, command_str: str) -> int:
     return 0
 
 
+def _format_bytes(num_bytes: int) -> str:
+    """Format byte count using unambiguous binary units (KiB, MiB, GiB)."""
+    if num_bytes < 1024:
+        return f"{num_bytes} B"
+    value = float(num_bytes)
+    for unit in ("KiB", "MiB", "GiB", "TiB"):
+        value /= 1024.0
+        if value < 1024.0 or unit == "TiB":
+            return f"{value:.2f} {unit}"
+    return f"{num_bytes} B"
+
+
+def _rel_path(root: str, target: str) -> str:
+    """Return path relative to root when possible for compact LLM prompts."""
+    try:
+        return str(Path(target).relative_to(root))
+    except ValueError:
+        return target
+
+
+def _build_scan_prompt(report: dict) -> str:
+    """Format a compact deterministic scan digest for small-context LLM summarization."""
+    root = report["root"]
+    compact = {
+        "root": root,
+        "files_scanned": report["files_scanned"],
+        "dirs_scanned": report["dirs_scanned"],
+        "total_size": _format_bytes(report["total_bytes"]),
+        "duplicate_wasted": _format_bytes(report["duplicate_wasted_bytes"]),
+        "top_extensions": dict(list(report["top_extensions"].items())[:5]),
+        "largest_files": [
+            {"path": _rel_path(root, f["path"]), "size": _format_bytes(f["size_bytes"])}
+            for f in report["largest_files"][:3]
+        ],
+        "duplicate_groups": [
+            {
+                "size": _format_bytes(g["size_bytes"]),
+                "wasted": _format_bytes(g["wasted_bytes"]),
+                "files": [_rel_path(root, p) for p in g["files"][:3]],
+            }
+            for g in report["duplicate_groups"][:3]
+        ],
+        "cleanup_candidates": [
+            {
+                "reason": c["reason"],
+                "reclaimable": _format_bytes(c["reclaimable_bytes"]),
+                "file_count": len(c["paths"]),
+                "sample_paths": [_rel_path(root, p) for p in c["paths"][:3]],
+            }
+            for c in report["cleanup_candidates"][:3]
+        ],
+    }
+    return f"Scan digest (JSON):\n{json.dumps(compact, ensure_ascii=False)}"
+
+
+def _deterministic_cleanup_suggestions(root: str, candidates: list[dict]) -> list[str]:
+    """Build deterministic cleanup suggestions strictly from rule-verified candidates."""
+    suggestions: list[str] = []
+    for cand in candidates:
+        paths = cand["paths"]
+        reclaimable = cand["reclaimable_bytes"]
+        reason = cand["reason"]
+        sample = _rel_path(root, paths[0]) if paths else ""
+        size_label = f"{_format_bytes(reclaimable)} ({reclaimable} bytes)"
+        if reason == "duplicate_files":
+            suggestions.append(
+                f"Review {len(paths)} duplicate files ({size_label} reclaimable, e.g. {sample})."
+            )
+        else:
+            suggestions.append(
+                f"Remove {len(paths)} {reason} file(s) ({size_label} reclaimable, e.g. {sample})."
+            )
+    return suggestions
+
+
+def cmd_scan(
+    config: TenseyConfig,
+    path: str,
+    *,
+    top_n: int = 10,
+    max_depth: int | None = None,
+    duplicates: bool = True,
+    exclude_hidden: bool = False,
+    summarize: bool = False,
+) -> int:
+    registry = build_default_registry()
+    report = registry.execute(
+        "scan",
+        ExecutionPhase.READ_ONLY,
+        path=path,
+        top_n=top_n,
+        max_depth=max_depth,
+        duplicates=duplicates,
+        exclude_hidden=exclude_hidden,
+    )
+
+    if summarize:
+        hw = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
+        if not hw.can_run_local:
+            print(f"Blocked by hardware guard: {hw.reason}", file=sys.stderr)
+            return 2
+
+        client = LlamaServerClient(config)
+        client.ensure_running()
+        system_prompt = (
+            "You are tensey, a concise Linux storage advisor in READ-ONLY mode. "
+            "Be brief: keep 'summary' to 1-2 short sentences without listing file paths, "
+            "and keep 'highlights' to at most 3 short items. "
+            "Never invent paths or numbers."
+        )
+        llm_out = client.chat_json(
+            system_prompt,
+            _build_scan_prompt(report),
+            SCAN_SUMMARY_SCHEMA,
+            max_tokens=220,
+        )
+        report["llm_summary"] = {
+            "summary": llm_out["summary"],
+            "highlights": llm_out["highlights"],
+            "cleanup_suggestions": _deterministic_cleanup_suggestions(
+                report["root"],
+                report["cleanup_candidates"],
+            ),
+        }
+
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tensey", description="tensey local Linux agent harness")
     parser.add_argument(
@@ -170,6 +317,18 @@ def build_parser() -> argparse.ArgumentParser:
     exp = sub.add_parser("explain", help="Explain a Linux command and assess risk (read-only)")
     exp.add_argument("command", help="Command string to explain")
 
+    scn = sub.add_parser("scan", help="Scan a directory for sizes and duplicate files (read-only)")
+    scn.add_argument("path", nargs="?", default=".", help="Directory path to scan (default: .)")
+    scn.add_argument("--top", type=int, default=10, help="Max largest files and duplicate groups to show")
+    scn.add_argument("--max-depth", type=int, default=None, help="Maximum directory recursion depth")
+    scn.add_argument("--no-duplicates", action="store_true", help="Skip multi-stage duplicate hashing")
+    scn.add_argument("--exclude-hidden", action="store_true", help="Skip hidden files and directories")
+    scn.add_argument(
+        "--summarize",
+        action="store_true",
+        help="Summarize findings with local llama-server (requires hardware guard)",
+    )
+
     return parser
 
 
@@ -185,7 +344,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_server(config, args.action)
         if args.subcommand == "explain":
             return cmd_explain(config, args.command)
-    except LlamaServerError as exc:
+        if args.subcommand == "scan":
+            return cmd_scan(
+                config,
+                args.path,
+                top_n=args.top,
+                max_depth=args.max_depth,
+                duplicates=not args.no_duplicates,
+                exclude_hidden=args.exclude_hidden,
+                summarize=args.summarize,
+            )
+    except (LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 1

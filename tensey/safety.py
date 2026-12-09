@@ -82,3 +82,19 @@ def move_to_trash(
         text=True,
     )
     return resolved
+
+
+def build_default_registry() -> ToolRegistry:
+    """Create a ToolRegistry populated with built-in tensey tools."""
+    from tensey.scanner import scan_directory
+
+    registry = ToolRegistry()
+    registry.register(
+        ToolSpec(
+            name="scan",
+            description="Deterministically scan a directory for sizes, extensions, and duplicate files.",
+            mutating=False,
+            handler=lambda **kwargs: scan_directory(**kwargs).to_dict(),
+        )
+    )
+    return registry
