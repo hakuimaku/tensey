@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -51,8 +53,9 @@ _MAN_PATTERNS = re.compile(
 )
 
 _COMMAND_EXPLAIN_PATTERNS = re.compile(
-    r"\b(what\s+is|what\s+does|what\s+are|explain|describe|purpose|usage|about|"
+    r"\b(what\s+(?:is|does|are|do)|explain|describe|purpose|usage|about|"
     r"compare|difference|differences|versus|vs)\b|"
+    r"\bwhat\b.{1,80}\bdo\b|"
     r"(là\s+gì|làm\s+gì|dùng\s+để|chức\s+năng|giải\s*thích|mô\s+tả|so\s*sánh|khác\s*nhau)",
     re.IGNORECASE,
 )
@@ -82,6 +85,93 @@ _TRASH_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+_MULTI_TARGET_PATTERNS = re.compile(
+    r",|\b(compare|versus|vs|difference|differences)\b|(so\s*sánh|khác\s*nhau)",
+    re.IGNORECASE,
+)
+
+_SINGLE_MAN_PATTERNS = (
+    re.compile(
+        r"^\s*what\s+(?:is|does)\s+(?:the\s+)?`?([a-zA-Z0-9._+-]+)`?"
+        r"(?:\s+(?:command|tool|cli|binary|script|do))*\s*[?.!]*\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^\s*(?:explain|describe)\s+(?:the\s+)?`?([a-zA-Z0-9._+-]+)`?"
+        r"(?:\s+(?:command|tool|cli|binary|script))?\s*[?.!]*\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^\s*(?:(?:check|show|open|read)\s+)?(?:the\s+)?(?:man|manpage|man\s+page|manual)"
+        r"\s+(?:for|of)\s+(?:the\s+)?`?([a-zA-Z0-9._+-]+)`?"
+        r"(?:\s+(?:command|flags?|options?|usage|syntax)\b.*)?\s*[?.!]*\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^\s*(?:(?:lệnh|công\s*cụ)\s+)?`?([a-zA-Z0-9._+-]+)`?"
+        r"\s+(?:là\s+gì|làm\s+gì|dùng\s+để\s+làm\s+gì)\s*[?.!]*\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"^\s*(?:xem\s+trang\s*man|giải\s*thích)\s+(?:của\s+|cho\s+)?(?:lệnh\s+)?"
+        r"`?([a-zA-Z0-9._+-]+)`?(?:\s+(?:và\s+giải\s*thích|với|các\s+tùy\s*chọn|tham\s*số)\b.*)?\s*[?.!]*\s*$",
+        re.IGNORECASE,
+    ),
+)
+
+_MAN_TARGET_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "this",
+        "that",
+        "it",
+        "command",
+        "tool",
+        "cli",
+        "binary",
+        "script",
+        "man",
+        "manpage",
+        "manual",
+        "flag",
+        "flags",
+        "option",
+        "options",
+        "lệnh",
+        "công",
+    }
+)
+
+
+def _extract_single_man_target(prompt: str) -> str | None:
+    """Conservatively extract a single command name for deterministic man_lookup prefetch."""
+    text = prompt.strip()
+    if not text or _MULTI_TARGET_PATTERNS.search(text):
+        return None
+    for pattern in _SINGLE_MAN_PATTERNS:
+        match = pattern.match(text)
+        if not match:
+            continue
+        candidate = match.group(1).strip()
+        if not candidate or candidate.startswith("-"):
+            return None
+        if candidate.lower() in _MAN_TARGET_STOPWORDS:
+            return None
+        return candidate
+    return None
+
+
+def _compress_man_excerpt(excerpt: str) -> str:
+    """Collapse manpage padding/indentation and blank lines without dropping content."""
+    lines: list[str] = []
+    for raw_line in excerpt.splitlines():
+        collapsed = re.sub(r"[ \t]+", " ", raw_line).strip()
+        if collapsed:
+            lines.append(collapsed)
+    return "\n".join(lines)
+
 
 class HardwareGuardError(RuntimeError):
     """Raised when thermal or memory guardrails block local LLM inference."""
@@ -108,6 +198,28 @@ class ToolCallRecord:
 
 
 @dataclass(frozen=True)
+class AgentMeta:
+    """Execution metadata and timing breakdown for an agent run."""
+
+    model: str
+    level: str
+    profile: str
+    inference_time_s: float
+    total_time_s: float
+    llm_turn_timings_s: list[float]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "model": self.model,
+            "level": self.level,
+            "profile": self.profile,
+            "inference_time_s": round(self.inference_time_s, 3),
+            "total_time_s": round(self.total_time_s, 3),
+            "llm_turn_timings_s": [round(t, 3) for t in self.llm_turn_timings_s],
+        }
+
+
+@dataclass(frozen=True)
 class AgentResult:
     """Structured output of a bounded agent run."""
 
@@ -117,10 +229,12 @@ class AgentResult:
     steps_taken: int
     answer: str
     tool_calls: list[ToolCallRecord]
+    meta: AgentMeta
     deterministic_risk: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
+            "meta": self.meta.to_dict(),
             "prompt": self.prompt,
             "phase": self.phase,
             "routed_tools": self.routed_tools,
@@ -167,7 +281,7 @@ def route_tools(
         scores["scan"] = 4
     if has_hw:
         scores["hardware_status"] = 4
-    if has_risk_word or has_shell or has_cmd_word:
+    if has_risk_word or has_shell:
         scores["evaluate_command_risk"] = (
             (3 if has_risk_word else 0)
             + (3 if has_shell else 0)
@@ -175,7 +289,7 @@ def route_tools(
         )
     if has_man:
         scores["man_lookup"] = 5 if not has_risk_word else 3
-    elif has_explain and not has_scan and not has_hw and not has_trash:
+    elif (has_explain or has_cmd_word) and not has_scan and not has_hw and not has_trash:
         scores["man_lookup"] = 5 if not has_risk_word else 4
     elif has_shell and (has_risk_word or has_cmd_word):
         scores["man_lookup"] = 2
@@ -258,7 +372,7 @@ def compact_tool_output(
             f"found={output.get('found', False)}",
         ]
         header = " ".join(header_parts)
-        excerpt = str(output.get("excerpt") or "").strip()
+        excerpt = _compress_man_excerpt(str(output.get("excerpt") or ""))
         if not excerpt:
             rendered = header
         else:
@@ -289,6 +403,36 @@ def _build_step_schema(candidate_names: list[str]) -> dict[str, Any]:
         "required": ["action", "tool", "arguments", "answer"],
         "additionalProperties": False,
     }
+
+
+def _build_multi_target_answer_schema(targets: list[str]) -> dict[str, Any]:
+    """Build a strict JSON schema requiring a concise summary for every observed command."""
+    return {
+        "type": "object",
+        "properties": {
+            target: {
+                "type": "string",
+                "description": f"Concise 1-2 sentence explanation of {target} grounded in observed tool results.",
+            }
+            for target in targets
+        },
+        "required": list(targets),
+        "additionalProperties": False,
+    }
+
+
+def _format_multi_target_answer(targets: list[str], payload: dict[str, Any]) -> str:
+    """Render a per-command synthesis payload into a clean multi-line answer."""
+    parts: list[str] = []
+    for target in targets:
+        summary = str(payload.get(target) or "").strip()
+        if not summary:
+            continue
+        if summary.lower().startswith((target.lower(), f"`{target.lower()}`")):
+            parts.append(f"- {summary}")
+        else:
+            parts.append(f"- `{target}`: {summary}")
+    return "\n".join(parts)
 
 
 def _sanitize_tool_arguments(spec: ToolSpec, raw_args: Any) -> dict[str, Any]:
@@ -358,6 +502,35 @@ def _trim_observations(observations: list[str], max_chars: int) -> str:
     return joined
 
 
+def _observed_man_targets(tool_calls: list[ToolCallRecord]) -> list[str]:
+    """Return unique command names observed via successful man_lookup calls with found=True."""
+    targets: list[str] = []
+    seen_lower: set[str] = set()
+    for tc in tool_calls:
+        if tc.tool != "man_lookup" or tc.error is not None:
+            continue
+        if not isinstance(tc.output, dict) or not tc.output.get("found"):
+            continue
+        name: str | None = None
+        if isinstance(tc.output.get("binary"), str) and tc.output["binary"].strip():
+            name = tc.output["binary"].strip()
+        elif isinstance(tc.arguments.get("command"), str) and tc.arguments["command"].strip():
+            name = tc.arguments["command"].strip()
+        if name and name.lower() not in seen_lower:
+            seen_lower.add(name.lower())
+            targets.append(name)
+    return targets
+
+
+def _find_missing_man_targets(tool_calls: list[ToolCallRecord], answer: str) -> list[str]:
+    """Return observed man_lookup target names omitted from a multi-target draft answer."""
+    targets = _observed_man_targets(tool_calls)
+    if len(targets) < 2:
+        return []
+    answer_lower = answer.lower()
+    return [t for t in targets if t.lower() not in answer_lower]
+
+
 class AgentRunner:
     """Runs a bounded, hardware-guarded local agent loop over ToolRegistry."""
 
@@ -369,6 +542,8 @@ class AgentRunner:
         *,
         max_tool_output_chars: int | None = None,
         max_history_chars: int | None = None,
+        log_fn: Callable[[str], None] | None = None,
+        prefetch: bool = True,
     ) -> None:
         self.config = config
         self.registry = registry
@@ -383,6 +558,42 @@ class AgentRunner:
             if max_history_chars is not None
             else getattr(config.profile, "max_history_chars", DEFAULT_MAX_HISTORY_CHARS)
         )
+        self.log_fn = log_fn
+        self.prefetch = prefetch
+
+    def _log(self, message: str) -> None:
+        if self.log_fn is not None:
+            self.log_fn(message)
+
+    def _build_meta(self, run_start: float, llm_turn_timings_s: list[float]) -> AgentMeta:
+        total_s = max(0.0, time.monotonic() - run_start)
+        rounded_turns = [round(t, 3) for t in llm_turn_timings_s]
+        inference_s = round(sum(rounded_turns), 3)
+        return AgentMeta(
+            model=self.config.profile.model,
+            level=self.config.profile.level,
+            profile=self.config.profile.name,
+            inference_time_s=inference_s,
+            total_time_s=round(total_s, 3),
+            llm_turn_timings_s=rounded_turns,
+        )
+
+    def _plan_deterministic_prefetch(
+        self,
+        prompt: str,
+        routed_names: list[str],
+    ) -> tuple[str, dict[str, Any]] | None:
+        """Return a safe read-only (tool_name, arguments) pair to run before the first LLM turn."""
+        if not self.prefetch or len(routed_names) != 1:
+            return None
+        only_tool = routed_names[0]
+        if only_tool == "hardware_status":
+            return ("hardware_status", {})
+        if only_tool == "man_lookup":
+            target = _extract_single_man_target(prompt)
+            if target is not None:
+                return ("man_lookup", {"command": target})
+        return None
 
     def _require_safe_hardware(self) -> None:
         hw = check_hardware(self.config.max_temp_c, self.config.min_avail_ram_mb)
@@ -397,6 +608,9 @@ class AgentRunner:
         max_steps: int | None = None,
     ) -> AgentResult:
         """Execute up to `max_steps` bounded LLM turns using routed deterministic tools."""
+        run_start = time.monotonic()
+        llm_turn_timings_s: list[float] = []
+
         effective_max_steps = (
             max_steps
             if max_steps is not None
@@ -413,8 +627,12 @@ class AgentRunner:
             if (spec := self.registry.get(name, phase)) is not None
         ]
 
+        self._log(
+            f"[tensey] profile={self.config.profile.name} phase={phase.value} "
+            f"max_steps={effective_max_steps} routed_tools={routed_names}"
+        )
+
         self._require_safe_hardware()
-        self.client.ensure_running()
 
         cwd = os.getcwd()
         observations: list[str] = []
@@ -422,6 +640,82 @@ class AgentRunner:
         seen_calls: set[tuple[str, str]] = set()
         deterministic_risk: dict[str, Any] | None = None
         force_final = not candidate_specs
+
+        prefetch_plan = self._plan_deterministic_prefetch(prompt, routed_names)
+        if prefetch_plan is not None:
+            pf_tool, pf_args = prefetch_plan
+            pf_spec = self.registry.get(pf_tool, phase)
+            if pf_spec is not None and not pf_spec.mutating:
+                args_json = json.dumps(pf_args, sort_keys=True, ensure_ascii=False)
+                seen_calls.add((pf_spec.name, args_json))
+                t_tool = time.monotonic()
+                self._log(f"[tensey] prefetch: running {pf_spec.name} args={args_json}...")
+                try:
+                    raw_output = self.registry.execute(pf_spec.name, phase, **pf_args)
+                    tool_s = max(0.0, time.monotonic() - t_tool)
+                    tool_calls.append(
+                        ToolCallRecord(
+                            step=0,
+                            tool=pf_spec.name,
+                            arguments=pf_args,
+                            output=raw_output,
+                            error=None,
+                        )
+                    )
+                    compact = compact_tool_output(
+                        pf_spec.name,
+                        raw_output,
+                        max_chars=self.max_tool_output_chars,
+                    )
+                    trunc_tag = ", truncated" if compact.endswith("... [truncated]") else ""
+                    self._log(
+                        f"[tensey] prefetch: {pf_spec.name} ok "
+                        f"({tool_s:.2f}s, compacted={len(compact)} chars{trunc_tag})"
+                    )
+                    observations.append(f"[prefetch] {pf_spec.name} -> {compact}")
+                    force_final = True
+                except (
+                    SafetyViolationError,
+                    FileNotFoundError,
+                    NotADirectoryError,
+                    ValueError,
+                    RuntimeError,
+                    OSError,
+                ) as exc:
+                    tool_s = max(0.0, time.monotonic() - t_tool)
+                    self._log(f"[tensey] prefetch: {pf_spec.name} error ({tool_s:.2f}s): {exc}")
+                    tool_calls.append(
+                        ToolCallRecord(
+                            step=0,
+                            tool=pf_spec.name,
+                            arguments=pf_args,
+                            output=None,
+                            error=str(exc),
+                        )
+                    )
+                    observations.append(f"[prefetch] {pf_spec.name} error: {exc}")
+
+        t_server = time.monotonic()
+        self._log("[tensey] ensuring llama-server is running...")
+        self.client.ensure_running()
+        self._log(f"[tensey] llama-server ready ({time.monotonic() - t_server:.2f}s)")
+
+        def _finish(steps_taken: int, answer: str) -> AgentResult:
+            meta = self._build_meta(run_start, llm_turn_timings_s)
+            self._log(
+                f"[tensey] done: steps={steps_taken} "
+                f"inference={meta.inference_time_s:.3f}s total={meta.total_time_s:.3f}s"
+            )
+            return AgentResult(
+                prompt=prompt,
+                phase=phase.value,
+                routed_tools=routed_names,
+                steps_taken=steps_taken,
+                answer=answer,
+                tool_calls=tool_calls,
+                meta=meta,
+                deterministic_risk=deterministic_risk,
+            )
 
         for step in range(1, effective_max_steps + 1):
             self._require_safe_hardware()
@@ -444,33 +738,49 @@ class AgentRunner:
                     "Never invent file paths, numbers, or command flags.\n"
                     f"Available tools:\n{tools_doc}\n"
                     "When action='call_tool', set 'tool' to a tool name, fill 'arguments', and set 'answer' to null. "
-                    "When action='final_answer', set 'tool' to null, 'arguments' to {}, and fill 'answer'."
+                    "When action='final_answer', set 'tool' to null, 'arguments' to {}, and fill 'answer' covering EVERY command or target observed in Tool observations (and accurately note any unimplemented subcommands)."
                 )
+                self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (tool decision)...")
+                t_llm = time.monotonic()
                 step_out = self.client.chat_json(
                     system_prompt,
                     user_prompt,
                     _build_step_schema([s.name for s in candidate_specs]),
                     max_tokens=self.config.profile.max_tokens,
                 )
+                turn_s = max(0.0, time.monotonic() - t_llm)
+                llm_turn_timings_s.append(turn_s)
+
                 action = step_out.get("action")
                 if action == "final_answer":
                     answer = str(step_out.get("answer") or "").strip()
                     if answer:
-                        return AgentResult(
-                            prompt=prompt,
-                            phase=phase.value,
-                            routed_tools=routed_names,
-                            steps_taken=step,
-                            answer=answer,
-                            tool_calls=tool_calls,
-                            deterministic_risk=deterministic_risk,
-                        )
+                        missing_targets = _find_missing_man_targets(tool_calls, answer)
+                        if missing_targets and step < effective_max_steps:
+                            self._log(
+                                f"[tensey] step {step}/{effective_max_steps}: final_answer omitted "
+                                f"{missing_targets} ({turn_s:.2f}s), forcing synthesis"
+                            )
+                            force_final = True
+                            continue
+                        self._log(f"[tensey] step {step}/{effective_max_steps}: final_answer ({turn_s:.2f}s)")
+                        return _finish(step, answer)
+                    self._log(
+                        f"[tensey] step {step}/{effective_max_steps}: empty final_answer ({turn_s:.2f}s), forcing synthesis"
+                    )
                     force_final = True
                     continue
 
                 tool_name = step_out.get("tool")
+                self._log(
+                    f"[tensey] step {step}/{effective_max_steps}: call_tool {tool_name} "
+                    f"args={json.dumps(step_out.get('arguments'), ensure_ascii=False, default=str)} ({turn_s:.2f}s)"
+                )
                 spec = self.registry.get(str(tool_name), phase) if tool_name else None
                 if spec is None or spec.name not in routed_names:
+                    self._log(
+                        f"[tensey] step {step}/{effective_max_steps}: tool {tool_name!r} unavailable, forcing synthesis"
+                    )
                     observations.append(
                         f"[step {step}] Error: tool {tool_name!r} is not available in {phase.value} mode."
                     )
@@ -480,6 +790,7 @@ class AgentRunner:
                 try:
                     clean_args = _sanitize_tool_arguments(spec, step_out.get("arguments"))
                 except ValueError as exc:
+                    self._log(f"[tensey] step {step}/{effective_max_steps}: {spec.name} argument error: {exc}")
                     tool_calls.append(
                         ToolCallRecord(
                             step=step,
@@ -494,6 +805,9 @@ class AgentRunner:
 
                 call_key = (spec.name, json.dumps(clean_args, sort_keys=True, ensure_ascii=False))
                 if call_key in seen_calls:
+                    self._log(
+                        f"[tensey] step {step}/{effective_max_steps}: duplicate call to {spec.name}, forcing synthesis"
+                    )
                     observations.append(
                         f"[step {step}] Note: {spec.name} was already executed with identical arguments; summarize now."
                     )
@@ -501,8 +815,11 @@ class AgentRunner:
                     continue
                 seen_calls.add(call_key)
 
+                t_tool = time.monotonic()
+                self._log(f"[tensey] step {step}/{effective_max_steps}: running {spec.name}...")
                 try:
                     raw_output = self.registry.execute(spec.name, phase, **clean_args)
+                    tool_s = max(0.0, time.monotonic() - t_tool)
                     tool_calls.append(
                         ToolCallRecord(
                             step=step,
@@ -519,6 +836,11 @@ class AgentRunner:
                         raw_output,
                         max_chars=self.max_tool_output_chars,
                     )
+                    trunc_tag = ", truncated" if compact.endswith("... [truncated]") else ""
+                    self._log(
+                        f"[tensey] step {step}/{effective_max_steps}: {spec.name} ok "
+                        f"({tool_s:.2f}s, compacted={len(compact)} chars{trunc_tag})"
+                    )
                     observations.append(f"[step {step}] {spec.name} -> {compact}")
                 except (
                     SafetyViolationError,
@@ -528,6 +850,8 @@ class AgentRunner:
                     RuntimeError,
                     OSError,
                 ) as exc:
+                    tool_s = max(0.0, time.monotonic() - t_tool)
+                    self._log(f"[tensey] step {step}/{effective_max_steps}: {spec.name} error ({tool_s:.2f}s): {exc}")
                     tool_calls.append(
                         ToolCallRecord(
                             step=step,
@@ -541,41 +865,52 @@ class AgentRunner:
                 continue
 
             # Final synthesis turn (max_steps reached, no routed tools, or forced final).
-            mode_note = (
-                "If the user asked to delete/modify files while in READ_ONLY mode, state clearly "
-                "that READ_ONLY mode blocks mutating actions and suggest re-running with --allow-confirm."
-                if phase == ExecutionPhase.READ_ONLY
-                else "Report accurately whether any mutating action was confirmed or cancelled."
+            if phase == ExecutionPhase.READ_ONLY:
+                mode_note = (
+                    "The user requested a file deletion/modification while in READ_ONLY mode: state clearly "
+                    "that READ_ONLY mode blocks mutating actions and suggest re-running with --allow-confirm."
+                    if _TRASH_PATTERNS.search(prompt)
+                    else ""
+                )
+            else:
+                mode_note = "Report accurately whether any mutating action was confirmed or cancelled."
+            observed_targets = _observed_man_targets(tool_calls)
+            use_multi_schema = len(observed_targets) >= 2
+            targets_note = (
+                f"Fill every required command field concisely (1-2 sentences each): {', '.join(observed_targets)}."
+                if use_multi_schema
+                else ""
             )
             final_system_prompt = (
                 f"You are tensey, a concise Linux local advisor in {phase.value.upper()} mode. "
                 "Provide a clear, direct final answer strictly grounded in the observed tool results, covering every command or target observed. "
                 "If 'evaluate_command_risk' reported locked=True and safer_alternative=null, state that no safe single-command alternative exists and never invent a recursive chmod/rm command. "
                 "If a tool observation shows found=True or installed=True, summarize what it reports and never claim the command is missing. "
-                f"Never invent paths, numbers, or command flags. {mode_note}"
+                "Never invent paths, numbers, or command flags."
+                + (f" {targets_note}" if targets_note else "")
+                + (f" {mode_note}" if mode_note else "")
             )
+            final_schema = (
+                _build_multi_target_answer_schema(observed_targets)
+                if use_multi_schema
+                else FINAL_ANSWER_SCHEMA
+            )
+            self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (final synthesis)...")
+            t_llm = time.monotonic()
             final_out = self.client.chat_json(
                 final_system_prompt,
                 user_prompt,
-                FINAL_ANSWER_SCHEMA,
+                final_schema,
                 max_tokens=self.config.profile.max_tokens,
             )
-            return AgentResult(
-                prompt=prompt,
-                phase=phase.value,
-                routed_tools=routed_names,
-                steps_taken=step,
-                answer=str(final_out.get("answer") or "").strip(),
-                tool_calls=tool_calls,
-                deterministic_risk=deterministic_risk,
+            turn_s = max(0.0, time.monotonic() - t_llm)
+            llm_turn_timings_s.append(turn_s)
+            self._log(f"[tensey] step {step}/{effective_max_steps}: final_answer ({turn_s:.2f}s)")
+            final_answer = (
+                _format_multi_target_answer(observed_targets, final_out)
+                if use_multi_schema
+                else str(final_out.get("answer") or "").strip()
             )
+            return _finish(step, final_answer)
 
-        return AgentResult(
-            prompt=prompt,
-            phase=phase.value,
-            routed_tools=routed_names,
-            steps_taken=effective_max_steps,
-            answer="Unable to complete request within step limit.",
-            tool_calls=tool_calls,
-            deterministic_risk=deterministic_risk,
-        )
+        return _finish(effective_max_steps, "Unable to complete request within step limit.")

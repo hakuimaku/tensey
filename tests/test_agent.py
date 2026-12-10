@@ -199,9 +199,10 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
         self.assertEqual(route_tools("Kiểm tra nhiệt độ CPU và bộ nhớ", ro), ["hardware_status"])
         self.assertIn("evaluate_command_risk", route_tools("Is `ls; rm -rf /` safe?", ro))
         self.assertEqual(route_tools("Check manpage for chmod flags", ro)[0], "man_lookup")
-        self.assertEqual(route_tools("what is lut command", ro)[0], "man_lookup")
-        self.assertEqual(route_tools("what does lut do", ro)[0], "man_lookup")
-        self.assertEqual(route_tools("lệnh lut làm gì", ro)[0], "man_lookup")
+        self.assertEqual(route_tools("what is lut command", ro), ["man_lookup"])
+        self.assertEqual(route_tools("what does lut do", ro), ["man_lookup"])
+        self.assertEqual(route_tools("what lut and markitdown command do", ro), ["man_lookup"])
+        self.assertEqual(route_tools("lệnh lut làm gì", ro), ["man_lookup"])
         self.assertEqual(route_tools("Compare lut, markitdown, and wallpaper_set.sh", ro)[0], "man_lookup")
         self.assertEqual(route_tools("So sánh lut và markitdown", ro)[0], "man_lookup")
 
@@ -218,6 +219,26 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
         compacted = compact_tool_output("man_lookup", huge_man, max_chars=400)
         self.assertLessEqual(len(compacted), 400)
         self.assertIn("truncated", compacted)
+
+        padded_man = {
+            "binary": "hyprctl",
+            "installed": True,
+            "binary_path": "/usr/sbin/hyprctl",
+            "source": "man",
+            "found": True,
+            "excerpt": (
+                "hyprctl(1)                  hyprctl User Manual                  hyprctl(1)\n\n"
+                "     dispatch\n"
+                "            Call a dispatcher.\n\n"
+                "     INFO COMMANDS\n"
+                "            monitors\n"
+            ),
+        }
+        compressed = compact_tool_output("man_lookup", padded_man, max_chars=400)
+        self.assertNotIn("    ", compressed)
+        self.assertNotIn("\n\n", compressed)
+        self.assertIn("INFO COMMANDS", compressed)
+        self.assertIn("monitors", compressed)
 
         big_scan = {
             "root": "/tmp/demo",
@@ -272,6 +293,154 @@ class TestAgentRunner(unittest.TestCase):
             self.assertEqual(result.deterministic_risk["risk_level"], "high")
             self.assertTrue(result.deterministic_risk["locked"])
 
+            meta = result.to_dict()["meta"]
+            self.assertEqual(meta["model"], "1.5b")
+            self.assertEqual(meta["level"], "medium")
+            self.assertEqual(meta["profile"], "1.5b/medium")
+            self.assertEqual(len(meta["llm_turn_timings_s"]), 2)
+            self.assertGreaterEqual(meta["inference_time_s"], 0.0)
+            self.assertGreaterEqual(meta["total_time_s"], meta["inference_time_s"])
+
+    def test_agent_runner_emits_working_logs_and_tracks_timings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            reg = build_default_registry(config=cfg)
+            mock_client = mock.MagicMock()
+            mock_client.chat_json.side_effect = [
+                {"action": "call_tool", "tool": "hardware_status", "arguments": {}, "answer": None},
+                {"action": "final_answer", "tool": None, "arguments": {}, "answer": "CPU is 52C."},
+            ]
+            logs: list[str] = []
+            runner = AgentRunner(cfg, reg, mock_client, log_fn=logs.append, prefetch=False)
+            # Monotonic timestamps: run_start, t_server, server_done, llm1_start, llm1_end,
+            # tool1_start, tool1_end, llm2_start, llm2_end, finish
+            ticks = iter([100.0, 100.1, 100.6, 101.0, 103.5, 103.6, 103.8, 104.0, 105.25, 105.5])
+            with (
+                mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                mock.patch("tensey.hardware.check_hardware", return_value=_healthy_hw()),
+                mock.patch("tensey.agent.time.monotonic", side_effect=lambda: next(ticks)),
+            ):
+                result = runner.run("Check CPU temp", max_steps=3)
+
+            meta = result.to_dict()["meta"]
+            self.assertEqual(meta["model"], "1.5b")
+            self.assertEqual(meta["level"], "medium")
+            self.assertEqual(meta["profile"], "1.5b/medium")
+            self.assertEqual(meta["llm_turn_timings_s"], [2.5, 1.25])
+            self.assertEqual(meta["inference_time_s"], 3.75)
+            self.assertEqual(meta["total_time_s"], 5.5)
+
+            joined = "\n".join(logs)
+            self.assertIn("profile=1.5b/medium", joined)
+            self.assertIn("llama-server ready", joined)
+            self.assertIn("step 1/3: call_tool hardware_status", joined)
+            self.assertIn("step 1/3: hardware_status ok", joined)
+            self.assertIn("compacted=", joined)
+            self.assertIn("step 2/3: final_answer", joined)
+            self.assertIn("done: steps=2 inference=3.750s total=5.500s", joined)
+
+    def test_deterministic_prefetch_skips_tool_decision_turn_for_single_targets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            reg = build_default_registry(config=cfg)
+            mock_client = mock.MagicMock()
+            mock_client.chat_json.return_value = {"answer": "hyprctl controls Hyprland."}
+            logs: list[str] = []
+            runner = AgentRunner(cfg, reg, mock_client, log_fn=logs.append)
+            with (
+                mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                mock.patch(
+                    "tensey.safety.lookup_manpage",
+                    return_value={
+                        "binary": "hyprctl",
+                        "installed": True,
+                        "binary_path": "/usr/sbin/hyprctl",
+                        "source": "man",
+                        "tried": ["man"],
+                        "found": True,
+                        "excerpt": "hyprctl - controls Hyprland",
+                    },
+                ),
+            ):
+                result = runner.run("what does hyprctl do", max_steps=3)
+
+            self.assertEqual(result.steps_taken, 1)
+            self.assertEqual(mock_client.chat_json.call_count, 1)
+            self.assertEqual(mock_client.chat_json.call_args.args[2], FINAL_ANSWER_SCHEMA)
+            self.assertEqual(len(result.tool_calls), 1)
+            self.assertEqual(result.tool_calls[0].step, 0)
+            self.assertEqual(result.tool_calls[0].tool, "man_lookup")
+            self.assertEqual(result.tool_calls[0].arguments, {"command": "hyprctl"})
+            self.assertEqual(len(result.meta.llm_turn_timings_s), 1)
+            self.assertIn("prefetch: man_lookup ok", "\n".join(logs))
+
+            # Multi-command comparison must NOT trigger single-target prefetch.
+            self.assertIsNone(
+                runner._plan_deterministic_prefetch("Compare lut, markitdown, and wallpaper_set.sh", ["man_lookup"])
+            )
+            self.assertIsNone(
+                runner._plan_deterministic_prefetch("So sánh lut và markitdown", ["man_lookup"])
+            )
+
+    def test_missing_man_target_in_draft_answer_forces_final_synthesis(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            reg = build_default_registry(config=cfg)
+            mock_client = mock.MagicMock()
+            mock_client.chat_json.side_effect = [
+                {"action": "call_tool", "tool": "man_lookup", "arguments": {"command": "lut"}, "answer": None},
+                {"action": "call_tool", "tool": "man_lookup", "arguments": {"command": "markitdown"}, "answer": None},
+                {
+                    "action": "final_answer",
+                    "tool": None,
+                    "arguments": {},
+                    "answer": "lut is the Linux Utility Toolkit.",
+                },
+                {
+                    "lut": "Linux Utility Toolkit for simplified Linux CLI operations.",
+                    "markitdown": "Converts various file formats to Markdown.",
+                },
+            ]
+            logs: list[str] = []
+            runner = AgentRunner(cfg, reg, mock_client, log_fn=logs.append)
+            with (
+                mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                mock.patch(
+                    "tensey.safety.lookup_manpage",
+                    side_effect=[
+                        {
+                            "binary": "lut",
+                            "installed": True,
+                            "binary_path": "/home/u/.local/bin/lut",
+                            "source": "--help",
+                            "tried": ["man", "--help"],
+                            "found": True,
+                            "excerpt": "Linux Utility Toolkit",
+                        },
+                        {
+                            "binary": "markitdown",
+                            "installed": True,
+                            "binary_path": "/usr/sbin/markitdown",
+                            "source": "--help",
+                            "tried": ["man", "--help"],
+                            "found": True,
+                            "excerpt": "Convert various file formats to markdown.",
+                        },
+                    ],
+                ),
+            ):
+                result = runner.run("what lut and markitdown command do", max_steps=4)
+
+            self.assertEqual(result.steps_taken, 4)
+            self.assertEqual(mock_client.chat_json.call_count, 4)
+            final_sys_prompt = mock_client.chat_json.call_args_list[3].args[0]
+            final_schema = mock_client.chat_json.call_args_list[3].args[2]
+            self.assertIn("lut, markitdown", final_sys_prompt)
+            self.assertEqual(final_schema["required"], ["lut", "markitdown"])
+            self.assertIn("lut", result.answer)
+            self.assertIn("markitdown", result.answer)
+            self.assertIn("omitted ['markitdown']", "\n".join(logs))
+
     def test_duplicate_tool_call_forces_final_synthesis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = self._make_config(tmp)
@@ -282,7 +451,7 @@ class TestAgentRunner(unittest.TestCase):
                 {"action": "call_tool", "tool": "hardware_status", "arguments": {}, "answer": None},
                 {"answer": "CPU is 52C and RAM is healthy."},
             ]
-            runner = AgentRunner(cfg, reg, mock_client)
+            runner = AgentRunner(cfg, reg, mock_client, prefetch=False)
             with (
                 mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
                 mock.patch("tensey.hardware.check_hardware", return_value=_healthy_hw()),
@@ -305,7 +474,7 @@ class TestAgentRunner(unittest.TestCase):
                 "arguments": {},
                 "answer": None,
             }
-            runner = AgentRunner(cfg, reg, mock_client)
+            runner = AgentRunner(cfg, reg, mock_client, prefetch=False)
             # Pre-start OK, step 1 OK, step 2 overheated -> must abort before 2nd chat_json.
             with (
                 mock.patch(
@@ -322,22 +491,50 @@ class TestAgentRunner(unittest.TestCase):
 class TestCliAskAndOfflineEval(unittest.TestCase):
     def test_cli_ask_defaults_read_only_and_handles_guard_exit_2(self) -> None:
         stdout = io.StringIO()
+        stderr_logs = io.StringIO()
         with (
             mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
             mock.patch("tensey.hardware.check_hardware", return_value=_healthy_hw()),
             mock.patch("tensey.cli.LlamaServerClient") as mock_cls,
             redirect_stdout(stdout),
+            redirect_stderr(stderr_logs),
         ):
             mock_cls.return_value.chat_json.side_effect = [
-                {"action": "call_tool", "tool": "hardware_status", "arguments": {}, "answer": None},
-                {"action": "final_answer", "tool": None, "arguments": {}, "answer": "CPU temp is 52C."},
+                {"answer": "CPU temp is 52C."},
             ]
-            rc = main(["ask", "Check CPU temperature"])
+            rc = main(["--model", "3b", "--level", "high", "ask", "Check CPU temperature"])
 
         self.assertEqual(rc, 0)
         data = json.loads(stdout.getvalue())
         self.assertEqual(data["phase"], "read_only")
+        self.assertEqual(data["steps_taken"], 1)
         self.assertEqual(data["tool_calls"][0]["tool"], "hardware_status")
+        self.assertEqual(data["meta"]["model"], "3b")
+        self.assertEqual(data["meta"]["level"], "high")
+        self.assertEqual(data["meta"]["profile"], "3b/high")
+        self.assertEqual(len(data["meta"]["llm_turn_timings_s"]), 1)
+        self.assertIn("[tensey] profile=3b/high", stderr_logs.getvalue())
+        self.assertIn("[tensey] prefetch: hardware_status ok", stderr_logs.getvalue())
+        self.assertIn("[tensey] done:", stderr_logs.getvalue())
+
+        stdout_q = io.StringIO()
+        stderr_q = io.StringIO()
+        with (
+            mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+            mock.patch("tensey.hardware.check_hardware", return_value=_healthy_hw()),
+            mock.patch("tensey.cli.LlamaServerClient") as mock_cls,
+            redirect_stdout(stdout_q),
+            redirect_stderr(stderr_q),
+        ):
+            mock_cls.return_value.chat_json.side_effect = [
+                {"answer": "CPU temp is 52C."},
+            ]
+            rc_q = main(["ask", "Check CPU temperature", "--quiet"])
+
+        self.assertEqual(rc_q, 0)
+        self.assertEqual(stderr_q.getvalue(), "")
+        data_q = json.loads(stdout_q.getvalue())
+        self.assertIn("meta", data_q)
 
         stderr = io.StringIO()
         with (

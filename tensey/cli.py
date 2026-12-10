@@ -361,12 +361,14 @@ def cmd_ask(
     *,
     max_steps: int | None = None,
     allow_confirm: bool = False,
+    quiet: bool = False,
 ) -> int:
     phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
     confirm_fn = _interactive_confirm_trash if allow_confirm else None
     registry = build_default_registry(config=config, confirm_fn=confirm_fn)
     client = LlamaServerClient(config)
-    runner = AgentRunner(config, registry, client)
+    log_fn = None if quiet else (lambda msg: print(msg, file=sys.stderr, flush=True))
+    runner = AgentRunner(config, registry, client, log_fn=log_fn)
     try:
         result = runner.run(prompt, phase=phase, max_steps=max_steps)
     except HardwareGuardError as exc:
@@ -443,6 +445,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Enable CONFIRM_REQUIRED phase (still asks [y/N] on normalized paths before gio trash)",
     )
+    ask.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Suppress live agent working logs on stderr",
+    )
 
     return parser
 
@@ -478,6 +486,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 args.prompt,
                 max_steps=args.max_steps,
                 allow_confirm=args.allow_confirm,
+                quiet=args.quiet,
             )
     except (LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
