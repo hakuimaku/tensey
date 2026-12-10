@@ -29,3 +29,8 @@ storage/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Private report documents
+*.docx
+*.odt
+*.pdf
