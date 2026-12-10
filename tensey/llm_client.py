@@ -85,23 +85,40 @@ class LlamaServerClient:
         self.config.state_file.unlink(missing_ok=True)
         return None
 
-    def read_active_profile(self) -> str | None:
-        """Return the profile name of the tracked running server, if any."""
+    def read_active_state(self) -> dict[str, Any] | None:
+        """Return tracked server state dict if the process is alive and readable."""
         if self.read_pid() is None or not self.config.state_file.exists():
             return None
         try:
             data = json.loads(self.config.state_file.read_text(encoding="utf-8"))
-            profile = data.get("profile")
-            return profile if isinstance(profile, str) else None
+            return data if isinstance(data, dict) else None
         except (OSError, json.JSONDecodeError):
             return None
 
+    def read_active_profile(self) -> str | None:
+        """Return the profile name of the tracked running server, if any."""
+        data = self.read_active_state()
+        if data is None:
+            return None
+        profile = data.get("profile")
+        return profile if isinstance(profile, str) else None
+
+    def _matches_active_server(self, state: dict[str, Any] | None) -> bool:
+        """Check whether the running server matches required model/ctx/threads."""
+        if state is None:
+            return True
+        sig = self.config.profile.server_signature
+        if all(key in state for key in sig):
+            return all(state.get(key) == val for key, val in sig.items())
+        active_profile = state.get("profile")
+        return active_profile is None or active_profile == self.config.profile.name
+
     def ensure_running(self, startup_timeout_s: float | None = None) -> None:
-        """Start llama-server if not already healthy, restarting on profile mismatch."""
+        """Start llama-server if not already healthy, restarting on server config mismatch."""
         timeout_s = startup_timeout_s if startup_timeout_s is not None else self.config.startup_timeout_s
-        active_profile = self.read_active_profile()
+        active_state = self.read_active_state()
         if self.health():
-            if active_profile is not None and active_profile != self.config.profile.name:
+            if not self._matches_active_server(active_state):
                 self.stop()
             else:
                 return
@@ -134,7 +151,13 @@ class LlamaServerClient:
 
         self.config.pid_file.write_text(str(proc.pid), encoding="utf-8")
         self.config.state_file.write_text(
-            json.dumps({"pid": proc.pid, "profile": self.config.profile.name}),
+            json.dumps(
+                {
+                    "pid": proc.pid,
+                    "profile": self.config.profile.name,
+                    **self.config.profile.server_signature,
+                }
+            ),
             encoding="utf-8",
         )
 
@@ -208,7 +231,7 @@ class LlamaServerClient:
     ) -> dict[str, Any]:
         """Send a single-turn completion constrained by JSON Schema with bounded retry."""
         effective_max_tokens = max_tokens or self.config.profile.max_tokens
-        token_cap = max(effective_max_tokens, min(512, self.config.profile.ctx_size // 2))
+        token_cap = max(effective_max_tokens, min(1024, self.config.profile.ctx_size // 2))
 
         for attempt in range(max_retries + 1):
             payload = {

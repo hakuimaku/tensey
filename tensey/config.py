@@ -62,26 +62,70 @@ def get_default_storage_dir(file_env: dict[str, str] | None = None) -> Path:
     return xdg_data / "tensey"
 
 
-def get_default_threads(file_env: dict[str, str] | None = None) -> int:
-    """Resolve thread count from TENSEY_THREADS or physical CPU cores capped at 6."""
+def get_default_threads(
+    file_env: dict[str, str] | None = None,
+    *,
+    cap: int | None = 6,
+) -> int:
+    """Resolve thread count from TENSEY_THREADS or physical CPU cores (optionally capped)."""
     env_map = file_env or {}
     if raw_threads := _env_get("TENSEY_THREADS", None, env_map):
         threads = int(raw_threads)
         if threads < 1:
             raise ValueError("TENSEY_THREADS must be at least 1")
         return threads
-    return min(6, max(1, detect_physical_cores()))
+    cores = max(1, detect_physical_cores())
+    return min(cap, cores) if cap is not None else cores
+
+
+VALID_MODELS = ("1.5b", "3b", "7b")
+VALID_LEVELS = ("low", "medium", "high")
+
+MODEL_FILES: dict[str, str] = {
+    "1.5b": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "3b": "qwen2.5-3b-instruct-q4_k_m.gguf",
+    "7b": "qwen2.5-7b-instruct-q4_k_m.gguf",
+}
+
+# (threads_cap, ctx_size, max_tokens, max_steps, max_tool_output_chars, max_history_chars, request_timeout_s, startup_timeout_s)
+_PROFILE_MATRIX: dict[tuple[str, str], tuple[int | None, int, int, int, int, int, float, float]] = {
+    ("1.5b", "low"):    (6,    2048, 180, 2, 1000, 1600,  60.0, 30.0),
+    ("1.5b", "medium"): (6,    2048, 250, 3, 1400, 2900,  60.0, 30.0),
+    ("1.5b", "high"):   (8,    3072, 320, 4, 1800, 3800,  60.0, 30.0),
+    ("3b",   "low"):    (6,    2048, 220, 3, 1200, 2600,  60.0, 30.0),
+    ("3b",   "medium"): (8,    3072, 320, 4, 1800, 4000,  90.0, 30.0),
+    ("3b",   "high"):   (None, 4096, 480, 5, 2400, 6400, 120.0, 30.0),
+    ("7b",   "low"):    (8,    3072, 300, 3, 1600, 3400, 120.0, 60.0),
+    ("7b",   "medium"): (None, 4096, 500, 4, 2200, 5600, 180.0, 60.0),
+    ("7b",   "high"):   (None, 6144, 750, 5, 2800, 8000, 240.0, 60.0),
+}
 
 
 @dataclass(frozen=True)
 class ModelProfile:
-    """Inference profile tuned for local CPU bandwidth and thermal limits."""
+    """Inference profile defined by (model, level) tuned for local CPU/RAM limits."""
 
     name: str
+    model: str
+    level: str
     model_path: Path
     threads: int
     ctx_size: int
     max_tokens: int
+    max_steps: int = 3
+    max_tool_output_chars: int = 1200
+    max_history_chars: int = 2400
+    request_timeout_s: float = 60.0
+    startup_timeout_s: float = 30.0
+
+    @property
+    def server_signature(self) -> dict[str, object]:
+        """Server-side parameters that require restarting llama-server when changed."""
+        return {
+            "model_path": str(self.model_path),
+            "ctx_size": self.ctx_size,
+            "threads": self.threads,
+        }
 
 
 @dataclass(frozen=True)
@@ -105,44 +149,68 @@ class TenseyConfig:
         return f"http://{self.host}:{self.port}"
 
 
-def get_profiles(
+def _env_positive_int(key: str, default: int, file_env: dict[str, str]) -> int:
+    raw = _env_get(key, None, file_env)
+    if raw is None or raw == "":
+        return default
+    value = int(raw)
+    if value < 1:
+        raise ValueError(f"{key} must be at least 1")
+    return value
+
+
+def get_profile(
+    model: str = "3b",
+    level: str = "medium",
+    *,
     storage_dir: Path | None = None,
+    file_env: dict[str, str] | None = None,
     threads: int | None = None,
-) -> dict[str, ModelProfile]:
-    """Return built-in model profiles under the configured storage directory."""
-    models_dir = (storage_dir or get_default_storage_dir()) / "models"
-    resolved_threads = threads if threads is not None else get_default_threads()
-    return {
-        "fast": ModelProfile(
-            name="fast",
-            model_path=models_dir / "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-            threads=resolved_threads,
-            ctx_size=2048,
-            max_tokens=200,
-        ),
-        "balanced": ModelProfile(
-            name="balanced",
-            model_path=models_dir / "qwen2.5-3b-instruct-q4_k_m.gguf",
-            threads=resolved_threads,
-            ctx_size=2048,
-            max_tokens=200,
-        ),
-    }
+) -> ModelProfile:
+    """Build a ModelProfile for the given (model, level) pair with optional env overrides."""
+    if model not in MODEL_FILES:
+        valid = ", ".join(VALID_MODELS)
+        raise ValueError(f"Unknown model {model!r}. Valid models: {valid}")
+    if level not in VALID_LEVELS:
+        valid = ", ".join(VALID_LEVELS)
+        raise ValueError(f"Unknown level {level!r}. Valid levels: {valid}")
+
+    env_map = file_env or {}
+    models_dir = (storage_dir or get_default_storage_dir(env_map)) / "models"
+    cap, ctx_size, max_tokens, max_steps, max_tool_out, max_hist, req_to, start_to = _PROFILE_MATRIX[(model, level)]
+    resolved_threads = threads if threads is not None else get_default_threads(env_map, cap=cap)
+    return ModelProfile(
+        name=f"{model}/{level}",
+        model=model,
+        level=level,
+        model_path=models_dir / MODEL_FILES[model],
+        threads=resolved_threads,
+        ctx_size=_env_positive_int("TENSEY_CTX_SIZE", ctx_size, env_map),
+        max_tokens=_env_positive_int("TENSEY_MAX_TOKENS", max_tokens, env_map),
+        max_steps=_env_positive_int("TENSEY_MAX_STEPS", max_steps, env_map),
+        max_tool_output_chars=_env_positive_int("TENSEY_MAX_TOOL_OUTPUT_CHARS", max_tool_out, env_map),
+        max_history_chars=_env_positive_int("TENSEY_MAX_HISTORY_CHARS", max_hist, env_map),
+        request_timeout_s=req_to,
+        startup_timeout_s=start_to,
+    )
 
 
-def load_config(profile_name: str = "fast", env_file: Path | None = None) -> TenseyConfig:
-    """Build TenseyConfig for the requested profile name.
+def load_config(
+    model: str | None = None,
+    level: str | None = None,
+    env_file: Path | None = None,
+) -> TenseyConfig:
+    """Build TenseyConfig for the requested (model, level) pair.
 
-    Reads defaults from ~/.config/tensey/.env when present; process environment
-    variables always take precedence over file values.
+    Reads defaults from ~/.config/tensey/.env when present; CLI arguments take
+    precedence for model/level, and process environment variables always take
+    precedence over file values.
     """
     file_env = load_env_file(env_file if env_file is not None else get_default_env_file())
+    resolved_model = model if model is not None else (_env_get("TENSEY_MODEL", "3b", file_env) or "3b")
+    resolved_level = level if level is not None else (_env_get("TENSEY_LEVEL", "medium", file_env) or "medium")
     storage_dir = get_default_storage_dir(file_env)
-    threads = get_default_threads(file_env)
-    profiles = get_profiles(storage_dir=storage_dir, threads=threads)
-    if profile_name not in profiles:
-        valid = ", ".join(sorted(profiles))
-        raise ValueError(f"Unknown profile {profile_name!r}. Valid profiles: {valid}")
+    profile = get_profile(model=resolved_model, level=resolved_level, storage_dir=storage_dir, file_env=file_env)
 
     runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "tensey"
     local_server = storage_dir / "llama.cpp" / "build" / "bin" / "llama-server"
@@ -155,8 +223,10 @@ def load_config(profile_name: str = "fast", env_file: Path | None = None) -> Ten
     else:
         server_bin = local_server
 
-    startup_timeout_s = float(_env_get("TENSEY_STARTUP_TIMEOUT_S", "30.0", file_env) or "30.0")
-    request_timeout_s = float(_env_get("TENSEY_REQUEST_TIMEOUT_S", "60.0", file_env) or "60.0")
+    raw_startup = _env_get("TENSEY_STARTUP_TIMEOUT_S", None, file_env)
+    raw_request = _env_get("TENSEY_REQUEST_TIMEOUT_S", None, file_env)
+    startup_timeout_s = float(raw_startup) if raw_startup else profile.startup_timeout_s
+    request_timeout_s = float(raw_request) if raw_request else profile.request_timeout_s
     if startup_timeout_s <= 0:
         raise ValueError("TENSEY_STARTUP_TIMEOUT_S must be positive")
     if request_timeout_s <= 0:
@@ -166,7 +236,7 @@ def load_config(profile_name: str = "fast", env_file: Path | None = None) -> Ten
         server_bin=server_bin,
         host=_env_get("TENSEY_HOST", "127.0.0.1", file_env) or "127.0.0.1",
         port=int(_env_get("TENSEY_PORT", "8089", file_env) or "8089"),
-        profile=profiles[profile_name],
+        profile=profile,
         max_temp_c=float(_env_get("TENSEY_MAX_TEMP_C", "82.0", file_env) or "82.0"),
         min_avail_ram_mb=int(_env_get("TENSEY_MIN_AVAIL_RAM_MB", "3072", file_env) or "3072"),
         pid_file=runtime_dir / "llama-server.pid",

@@ -75,6 +75,28 @@ class TestBuiltInRegistryTools(unittest.TestCase):
         )
         self.assertTrue(risk_out["locked"])
         self.assertEqual(risk_out["risk_level"], "high")
+        self.assertNotIn("command_info", risk_out)
+
+        with mock.patch(
+            "tensey.safety.lookup_manpage",
+            return_value={
+                "binary": "lut",
+                "installed": True,
+                "binary_path": "/usr/local/bin/lut",
+                "source": "--help",
+                "tried": ["man", "--help"],
+                "found": True,
+                "excerpt": "Linux Utility Toolkit",
+            },
+        ):
+            risk_with_info = reg.execute(
+                "evaluate_command_risk",
+                ExecutionPhase.READ_ONLY,
+                command="lut",
+                include_info=True,
+            )
+        self.assertEqual(risk_with_info["command_info"]["source"], "--help")
+        self.assertTrue(risk_with_info["command_info"]["found"])
 
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "temp.txt"
@@ -89,6 +111,81 @@ class TestBuiltInRegistryTools(unittest.TestCase):
             self.assertFalse(out["confirmed"])
             self.assertTrue(f.exists())
 
+    def test_man_lookup_fallback_chain_man_help_h_whatis(self) -> None:
+        import subprocess
+        from tensey.safety import lookup_manpage
+
+        def _cp(cmd: list[str], rc: int, stdout: str = "", stderr: str = "") -> subprocess.CompletedProcess[str]:
+            return subprocess.CompletedProcess(args=cmd, returncode=rc, stdout=stdout, stderr=stderr)
+
+        with mock.patch("tensey.safety.shutil.which", return_value="/home/user/.local/bin/lut"):
+            # Case 1: man fails, --help succeeds
+            with mock.patch(
+                "tensey.safety.subprocess.run",
+                side_effect=[
+                    _cp(["man"], 16, stderr="No manual entry for lut"),
+                    _cp(["lut", "--help"], 0, stdout="usage: lut [-h] COMMAND\nLinux Utility Toolkit"),
+                ],
+            ):
+                res = lookup_manpage("lut")
+            self.assertTrue(res["found"])
+            self.assertTrue(res["installed"])
+            self.assertEqual(res["source"], "--help")
+            self.assertEqual(res["tried"], ["man", "--help"])
+            self.assertIn("Linux Utility Toolkit", res["excerpt"])
+
+            # Case 2: man fails, --help rejected as unrecognized option, -h succeeds
+            with mock.patch(
+                "tensey.safety.subprocess.run",
+                side_effect=[
+                    _cp(["man"], 16),
+                    _cp(["lut", "--help"], 2, stderr="lut: unrecognized option '--help'"),
+                    _cp(["lut", "-h"], 0, stdout="lut - short help"),
+                ],
+            ):
+                res_h = lookup_manpage("lut")
+            self.assertTrue(res_h["found"])
+            self.assertEqual(res_h["source"], "-h")
+            self.assertEqual(res_h["tried"], ["man", "--help", "-h"])
+
+            # Case 3: man, --help, -h fail, whatis succeeds
+            with mock.patch(
+                "tensey.safety.subprocess.run",
+                side_effect=[
+                    _cp(["man"], 16),
+                    _cp(["lut", "--help"], 1),
+                    _cp(["lut", "-h"], 1),
+                    _cp(["whatis"], 0, stdout="lut (1) - utility toolkit"),
+                ],
+            ):
+                res_whatis = lookup_manpage("lut")
+            self.assertTrue(res_whatis["found"])
+            self.assertEqual(res_whatis["source"], "whatis")
+            self.assertEqual(res_whatis["tried"], ["man", "--help", "-h", "whatis"])
+
+            # Case 4: include_help=False only tries man
+            with mock.patch(
+                "tensey.safety.subprocess.run",
+                side_effect=[_cp(["man"], 16)],
+            ):
+                res_man_only = lookup_manpage("lut", include_help=False)
+            self.assertFalse(res_man_only["found"])
+            self.assertEqual(res_man_only["tried"], ["man"])
+
+            # Case 5: --help timeout skips -h and falls back to whatis
+            with mock.patch(
+                "tensey.safety.subprocess.run",
+                side_effect=[
+                    _cp(["man"], 16),
+                    subprocess.TimeoutExpired(cmd=["lut", "--help"], timeout=6.0),
+                    _cp(["whatis"], 0, stdout="lut (1) - fallback after timeout"),
+                ],
+            ):
+                res_timeout = lookup_manpage("lut")
+            self.assertTrue(res_timeout["found"])
+            self.assertEqual(res_timeout["source"], "whatis")
+            self.assertEqual(res_timeout["tried"], ["man", "--help", "whatis"])
+
 
 class TestRuleRouterAndCompaction(unittest.TestCase):
     def test_route_tools_respects_phase_and_bilingual_intents(self) -> None:
@@ -102,6 +199,11 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
         self.assertEqual(route_tools("Kiểm tra nhiệt độ CPU và bộ nhớ", ro), ["hardware_status"])
         self.assertIn("evaluate_command_risk", route_tools("Is `ls; rm -rf /` safe?", ro))
         self.assertEqual(route_tools("Check manpage for chmod flags", ro)[0], "man_lookup")
+        self.assertEqual(route_tools("what is lut command", ro)[0], "man_lookup")
+        self.assertEqual(route_tools("what does lut do", ro)[0], "man_lookup")
+        self.assertEqual(route_tools("lệnh lut làm gì", ro)[0], "man_lookup")
+        self.assertEqual(route_tools("Compare lut, markitdown, and wallpaper_set.sh", ro)[0], "man_lookup")
+        self.assertEqual(route_tools("So sánh lut và markitdown", ro)[0], "man_lookup")
 
         # Mutating trash tool must never be routed in READ_ONLY.
         self.assertNotIn("move_to_trash", route_tools("Delete old.log right now", ro))
@@ -137,7 +239,7 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
 
 class TestAgentRunner(unittest.TestCase):
     def _make_config(self, tmp: str):
-        return load_config("fast", env_file=Path(tmp) / "missing.env")
+        return load_config("1.5b", "medium", env_file=Path(tmp) / "missing.env")
 
     def test_tool_call_then_final_answer_preserves_deterministic_risk(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

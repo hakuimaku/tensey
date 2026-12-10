@@ -14,7 +14,7 @@ from typing import Any, Sequence
 
 from tensey.agent import AgentRunner, HardwareGuardError, route_tools
 from tensey.cli import EXPLAIN_MIN_MEDIUM_SCHEMA, EXPLAIN_SCHEMA, SUMMARY_ONLY_SCHEMA
-from tensey.config import load_config
+from tensey.config import VALID_LEVELS, VALID_MODELS, load_config
 from tensey.hardware import read_cpu_temp_c
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.rules import evaluate_command_risk
@@ -130,13 +130,15 @@ def run_offline_eval(cases: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def run_profile_eval(
-    profile_name: str,
+    model: str,
+    level: str,
     cases: list[dict[str, Any]],
     *,
-    max_steps: int = 3,
+    max_steps: int | None = None,
 ) -> dict[str, Any]:
-    """Run live end-to-end eval against local llama-server for a single profile."""
-    config = load_config(profile_name)
+    """Run live end-to-end eval against local llama-server for a (model, level) pair."""
+    config = load_config(model=model, level=level)
+    label = config.profile.name
     client = LlamaServerClient(config)
     start_temp, _ = read_cpu_temp_c()
     peak_temp = start_temp
@@ -263,7 +265,7 @@ def run_profile_eval(
                     )
                 )
 
-    return _summarize_run(profile_name, results, start_temp_c=start_temp, peak_temp_c=peak_temp)
+    return _summarize_run(label, results, start_temp_c=start_temp, peak_temp_c=peak_temp)
 
 
 def _ratio(flags: list[bool]) -> float | None:
@@ -354,14 +356,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Run deterministic rules and routing checks only (no llama-server calls)",
     )
     parser.add_argument(
-        "--profiles",
+        "--models",
         nargs="+",
-        choices=("fast", "balanced"),
-        default=["fast", "balanced"],
-        help="Profiles to benchmark when running live evals",
+        choices=VALID_MODELS,
+        default=["1.5b", "3b"],
+        help="Models to benchmark when running live evals",
+    )
+    parser.add_argument(
+        "--level",
+        choices=VALID_LEVELS,
+        default="medium",
+        help="Reasoning/resource level for live evals (default: medium)",
     )
     parser.add_argument("--limit", type=int, default=None, help="Limit number of eval cases")
-    parser.add_argument("--max-steps", type=int, default=3, help="Max agent loop steps per case")
+    parser.add_argument("--max-steps", type=int, default=None, help="Override max agent loop steps per case")
     parser.add_argument("--output", type=Path, default=None, help="Write full JSON report to this path")
     args = parser.parse_args(argv)
 
@@ -373,8 +381,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.offline:
         summaries.append(run_offline_eval(cases))
     else:
-        for profile in args.profiles:
-            summaries.append(run_profile_eval(profile, cases, max_steps=args.max_steps))
+        for model in args.models:
+            summaries.append(run_profile_eval(model, args.level, cases, max_steps=args.max_steps))
 
     print(format_summary_table(summaries))
     for s in summaries:

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Sequence
 
 from tensey.agent import AgentRunner, DEFAULT_MAX_STEPS, HardwareGuardError
-from tensey.config import TenseyConfig, load_config
+from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.rules import evaluate_command_risk
@@ -95,7 +95,13 @@ def cmd_status(config: TenseyConfig) -> int:
     hw = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
     client = LlamaServerClient(config)
     info = {
+        "model": config.profile.model,
+        "level": config.profile.level,
         "profile": config.profile.name,
+        "ctx_size": config.profile.ctx_size,
+        "threads": config.profile.threads,
+        "max_tokens": config.profile.max_tokens,
+        "max_steps": config.profile.max_steps,
         "model_path": str(config.profile.model_path),
         "model_exists": config.profile.model_path.exists(),
         "server_bin_exists": config.server_bin.exists(),
@@ -353,7 +359,7 @@ def cmd_ask(
     config: TenseyConfig,
     prompt: str,
     *,
-    max_steps: int = DEFAULT_MAX_STEPS,
+    max_steps: int | None = None,
     allow_confirm: bool = False,
 ) -> int:
     phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
@@ -373,10 +379,16 @@ def cmd_ask(
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tensey", description="tensey local Linux agent harness")
     parser.add_argument(
-        "--profile",
-        choices=("fast", "balanced"),
-        default="fast",
-        help="Model profile (fast=1.5B, balanced=3B)",
+        "--model",
+        choices=VALID_MODELS,
+        default=None,
+        help="Model size (1.5b, 3b, 7b; default: TENSEY_MODEL or 3b)",
+    )
+    parser.add_argument(
+        "--level",
+        choices=VALID_LEVELS,
+        default=None,
+        help="Reasoning/resource level (low, medium, high; default: TENSEY_LEVEL or medium)",
     )
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
@@ -423,8 +435,8 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument(
         "--max-steps",
         type=int,
-        default=DEFAULT_MAX_STEPS,
-        help=f"Maximum LLM turns in the agent loop (default: {DEFAULT_MAX_STEPS})",
+        default=None,
+        help="Maximum LLM turns in the agent loop (default: profile setting)",
     )
     ask.add_argument(
         "--allow-confirm",
@@ -438,7 +450,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    config = load_config(args.profile)
+    config = load_config(model=args.model, level=args.level)
 
     try:
         if args.subcommand == "status":

@@ -40,19 +40,58 @@ class TestConfig(unittest.TestCase):
                 mock.patch.dict(os.environ, {}, clear=True),
                 mock.patch("tensey.config.detect_physical_cores", return_value=4),
             ):
-                fast = load_config("fast", env_file=missing_env)
-                balanced = load_config("balanced", env_file=missing_env)
-                self.assertIn("1.5b", fast.profile.model_path.name)
-                self.assertIn("3b", balanced.profile.model_path.name)
-                self.assertEqual(fast.profile.threads, 4)
-                self.assertEqual(balanced.profile.threads, 4)
+                small = load_config("1.5b", "low", env_file=missing_env)
+                medium = load_config("3b", "medium", env_file=missing_env)
+                large = load_config("7b", "high", env_file=missing_env)
+                self.assertIn("1.5b", small.profile.model_path.name)
+                self.assertIn("3b", medium.profile.model_path.name)
+                self.assertIn("7b", large.profile.model_path.name)
+                self.assertEqual(small.profile.threads, 4)
+                self.assertEqual(medium.profile.threads, 4)
+                self.assertEqual(large.profile.threads, 4)
 
             with (
                 mock.patch.dict(os.environ, {}, clear=True),
                 mock.patch("tensey.config.detect_physical_cores", return_value=12),
             ):
-                fast_capped = load_config("fast", env_file=missing_env)
-                self.assertEqual(fast_capped.profile.threads, 6)
+                m15_med = load_config("1.5b", "medium", env_file=missing_env)
+                m3_med = load_config("3b", "medium", env_file=missing_env)
+                m3_high = load_config("3b", "high", env_file=missing_env)
+                m7_high = load_config("7b", "high", env_file=missing_env)
+
+                self.assertEqual(m15_med.profile.name, "1.5b/medium")
+                self.assertEqual(m15_med.profile.threads, 6)
+                self.assertEqual(m15_med.profile.ctx_size, 2048)
+                self.assertEqual(m15_med.profile.max_tokens, 250)
+                self.assertEqual(m15_med.profile.max_steps, 3)
+                self.assertEqual(m15_med.profile.max_tool_output_chars, 1400)
+                self.assertEqual(m15_med.profile.max_history_chars, 2900)
+
+                self.assertEqual(m3_med.profile.name, "3b/medium")
+                self.assertEqual(m3_med.profile.threads, 8)
+                self.assertEqual(m3_med.profile.ctx_size, 3072)
+                self.assertEqual(m3_med.profile.max_tokens, 320)
+                self.assertEqual(m3_med.profile.max_steps, 4)
+                self.assertEqual(m3_med.profile.max_tool_output_chars, 1800)
+                self.assertEqual(m3_med.profile.max_history_chars, 4000)
+                self.assertAlmostEqual(m3_med.request_timeout_s, 90.0)
+
+                self.assertEqual(m3_high.profile.threads, 12)
+                self.assertEqual(m3_high.profile.ctx_size, 4096)
+                self.assertEqual(m3_high.profile.max_tokens, 480)
+                self.assertEqual(m3_high.profile.max_steps, 5)
+                self.assertEqual(m3_high.profile.max_tool_output_chars, 2400)
+                self.assertEqual(m3_high.profile.max_history_chars, 6400)
+
+                self.assertEqual(m7_high.profile.name, "7b/high")
+                self.assertEqual(m7_high.profile.threads, 12)
+                self.assertEqual(m7_high.profile.ctx_size, 6144)
+                self.assertEqual(m7_high.profile.max_tokens, 750)
+                self.assertEqual(m7_high.profile.max_steps, 5)
+                self.assertEqual(m7_high.profile.max_tool_output_chars, 2800)
+                self.assertEqual(m7_high.profile.max_history_chars, 8000)
+                self.assertAlmostEqual(m7_high.request_timeout_s, 240.0)
+                self.assertAlmostEqual(m7_high.startup_timeout_s, 60.0)
 
     def test_env_file_loading_and_environ_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,15 +105,39 @@ class TestConfig(unittest.TestCase):
                 encoding="utf-8",
             )
             with mock.patch.dict(os.environ, {"TENSEY_PORT": "9999"}, clear=True):
-                cfg = load_config("fast", env_file=env_file)
+                cfg = load_config("1.5b", "medium", env_file=env_file)
                 self.assertEqual(cfg.port, 9999)
                 self.assertEqual(cfg.profile.threads, 5)
                 self.assertAlmostEqual(cfg.startup_timeout_s, 45.5)
                 self.assertAlmostEqual(cfg.request_timeout_s, 90.0)
 
+            env_file.write_text(
+                "TENSEY_MODEL=7b\n"
+                "TENSEY_LEVEL=low\n"
+                "TENSEY_CTX_SIZE=5120\n"
+                "TENSEY_MAX_TOKENS=600\n"
+                "TENSEY_MAX_STEPS=6\n"
+                "TENSEY_MAX_TOOL_OUTPUT_CHARS=3000\n"
+                "TENSEY_MAX_HISTORY_CHARS=7000\n",
+                encoding="utf-8",
+            )
+            with mock.patch.dict(os.environ, {}, clear=True):
+                cfg_env = load_config(env_file=env_file)
+                self.assertEqual(cfg_env.profile.name, "7b/low")
+                self.assertEqual(cfg_env.profile.ctx_size, 5120)
+                self.assertEqual(cfg_env.profile.max_tokens, 600)
+                self.assertEqual(cfg_env.profile.max_steps, 6)
+                self.assertEqual(cfg_env.profile.max_tool_output_chars, 3000)
+                self.assertEqual(cfg_env.profile.max_history_chars, 7000)
+                # Explicit model/level args still override .env defaults.
+                cfg_cli = load_config("3b", "high", env_file=env_file)
+                self.assertEqual(cfg_cli.profile.name, "3b/high")
+
     def test_invalid_profile(self) -> None:
         with self.assertRaises(ValueError):
-            load_config("huge-70b")
+            load_config("huge-70b", "medium")
+        with self.assertRaises(ValueError):
+            load_config("3b", "extreme")
 
 
 class TestHardware(unittest.TestCase):
@@ -329,13 +392,13 @@ class TestRules(unittest.TestCase):
 
 
 class TestClientLifecycleAndJson(unittest.TestCase):
-    def _make_client(self, tmp: str, profile: str = "balanced") -> tuple[LlamaServerClient, Path]:
+    def _make_client(self, tmp: str, model: str = "3b", level: str = "medium") -> tuple[LlamaServerClient, Path]:
         p = Path(tmp)
         fake_bin = p / "llama-server"
         fake_bin.write_text("#!/bin/sh\n")
         fake_model = p / "model.gguf"
         fake_model.write_text("gguf")
-        base_cfg = load_config(profile, env_file=p / "missing.env")
+        base_cfg = load_config(model, level, env_file=p / "missing.env")
         fake_profile = base_cfg.profile.__class__(
             **{**base_cfg.profile.__dict__, "model_path": fake_model}
         )
@@ -356,16 +419,35 @@ class TestClientLifecycleAndJson(unittest.TestCase):
         mock_proc.pid = 99999
         mock_proc.poll.return_value = None
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp, "balanced")
+            client, _ = self._make_client(tmp, "3b", "medium")
             with (
                 mock.patch.object(client, "health", side_effect=[True, True]),
-                mock.patch.object(client, "read_active_profile", return_value="fast"),
+                mock.patch.object(
+                    client,
+                    "read_active_state",
+                    return_value={"profile": "1.5b/low", "model_path": "/other.gguf", "ctx_size": 2048, "threads": 6},
+                ),
                 mock.patch.object(client, "stop") as mock_stop,
                 mock.patch("tensey.llm_client.subprocess.Popen", return_value=mock_proc),
             ):
                 client.ensure_running()
                 mock_stop.assert_called_once()
-                self.assertIn("balanced", client.config.state_file.read_text(encoding="utf-8"))
+                self.assertIn("3b/medium", client.config.state_file.read_text(encoding="utf-8"))
+
+            # Same server signature (model_path, ctx_size, threads) reuses running server without restart.
+            with (
+                mock.patch.object(client, "health", return_value=True),
+                mock.patch.object(
+                    client,
+                    "read_active_state",
+                    return_value={"profile": "3b/low", **client.config.profile.server_signature},
+                ),
+                mock.patch.object(client, "stop") as mock_stop,
+                mock.patch("tensey.llm_client.subprocess.Popen") as mock_popen,
+            ):
+                client.ensure_running()
+                mock_stop.assert_not_called()
+                mock_popen.assert_not_called()
 
     def test_health_requires_llama_server_json_ok(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -438,7 +520,7 @@ class TestClientLifecycleAndJson(unittest.TestCase):
 
     def test_chat_json_retries_on_length_truncation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp, "fast")
+            client, _ = self._make_client(tmp, "1.5b", "medium")
             seen_max_tokens: list[int] = []
 
             class FakeResp:
@@ -472,7 +554,7 @@ class TestClientLifecycleAndJson(unittest.TestCase):
 
     def test_chat_json_concise_error_when_always_truncated(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp, "fast")
+            client, _ = self._make_client(tmp, "1.5b", "medium")
 
             class FakeResp:
                 def read(self) -> bytes:

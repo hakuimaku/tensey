@@ -152,12 +152,55 @@ def move_to_trash(
     return targets
 
 
-def lookup_manpage(command: str, max_lines: int = 35) -> dict[str, Any]:
-    """Best-effort deterministic lookup of the primary unwrapped command's manpage."""
+def _extract_help_lines(
+    proc: subprocess.CompletedProcess[str],
+    max_lines: int,
+) -> list[str]:
+    """Extract non-empty help lines from a subprocess, rejecting flag-error messages."""
+    raw = proc.stdout.strip() or proc.stderr.strip()
+    if not raw:
+        return []
+    if proc.returncode != 0:
+        lower = raw.lower()
+        error_markers = (
+            "unrecognized option",
+            "invalid option",
+            "unknown option",
+            "illegal option",
+            "no such option",
+            "unknown flag",
+            "unrecognized flag",
+        )
+        if any(marker in lower for marker in error_markers):
+            return []
+    return [ln for ln in raw.splitlines() if ln.strip()][:max_lines]
+
+
+def lookup_manpage(
+    command: str,
+    max_lines: int = 60,
+    include_help: bool = True,
+) -> dict[str, Any]:
+    """Best-effort deterministic lookup of a command via man, --help, -h, and whatis."""
     binary = extract_primary_binary(command)
     if not binary:
-        return {"binary": None, "found": False, "excerpt": ""}
+        return {
+            "binary": None,
+            "installed": False,
+            "binary_path": None,
+            "source": None,
+            "tried": [],
+            "found": False,
+            "excerpt": "",
+        }
+
     capped_lines = max(1, min(int(max_lines), 100))
+    binary_path = shutil.which(binary)
+    installed = binary_path is not None
+    tried: list[str] = []
+    clean_env = {**os.environ, "NO_COLOR": "1", "TERM": "dumb"}
+
+    tried.append("man")
     try:
         proc = subprocess.run(
             ["man", "--pager=cat", "--", binary],
@@ -167,15 +210,85 @@ def lookup_manpage(command: str, max_lines: int = 35) -> dict[str, Any]:
         )
         if proc.returncode == 0 and proc.stdout.strip():
             lines = [ln for ln in proc.stdout.splitlines() if ln.strip()][:capped_lines]
-            return {"binary": binary, "found": True, "excerpt": "\n".join(lines)}
+            return {
+                "binary": binary,
+                "installed": installed,
+                "binary_path": binary_path,
+                "source": "man",
+                "tried": tried,
+                "found": True,
+                "excerpt": "\n".join(lines),
+            }
     except (OSError, subprocess.SubprocessError):
         pass
-    return {"binary": binary, "found": False, "excerpt": ""}
 
+    if include_help:
+        if binary_path is not None:
+            for flag in ("--help", "-h"):
+                tried.append(flag)
+                try:
+                    proc = subprocess.run(
+                        [binary_path, flag],
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=6.0,
+                        env=clean_env,
+                    )
+                    lines = _extract_help_lines(proc, capped_lines)
+                    if lines:
+                        return {
+                            "binary": binary,
+                            "installed": installed,
+                            "binary_path": binary_path,
+                            "source": flag,
+                            "tried": tried,
+                            "found": True,
+                            "excerpt": "\n".join(lines),
+                        }
+                except subprocess.TimeoutExpired:
+                    break
+                except (OSError, subprocess.SubprocessError):
+                    pass
 
-def _assess_command_tool(command: str) -> dict[str, Any]:
-    assessment = evaluate_command_risk(command)
+        tried.append("whatis")
+        try:
+            proc = subprocess.run(
+                ["whatis", "--", binary],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=2.0,
+                env=clean_env,
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                lines = [ln for ln in proc.stdout.splitlines() if ln.strip()][:capped_lines]
+                return {
+                    "binary": binary,
+                    "installed": installed,
+                    "binary_path": binary_path,
+                    "source": "whatis",
+                    "tried": tried,
+                    "found": True,
+                    "excerpt": "\n".join(lines),
+                }
+        except (OSError, subprocess.SubprocessError):
+            pass
+
     return {
+        "binary": binary,
+        "installed": installed,
+        "binary_path": binary_path,
+        "source": None,
+        "tried": tried,
+        "found": False,
+        "excerpt": "",
+    }
+
+
+def _assess_command_tool(command: str, include_info: bool = False) -> dict[str, Any]:
+    assessment = evaluate_command_risk(command)
+    result: dict[str, Any] = {
         "command": command,
         "primary_binary": extract_primary_binary(command),
         "locked": assessment.locked,
@@ -184,6 +297,9 @@ def _assess_command_tool(command: str) -> dict[str, Any]:
         "safer_alternative": assessment.safer_alternative,
         "reason": assessment.reason,
     }
+    if include_info:
+        result["command_info"] = lookup_manpage(command, include_help=True)
+    return result
 
 
 def build_default_registry(
@@ -261,6 +377,10 @@ def build_default_registry(
                 "type": "object",
                 "properties": {
                     "command": {"type": "string", "description": "Linux shell command string to evaluate."},
+                    "include_info": {
+                        "type": "boolean",
+                        "description": "When true, also inspect binary path and man/--help/-h/whatis summary.",
+                    },
                 },
                 "required": ["command"],
                 "additionalProperties": False,
@@ -270,14 +390,13 @@ def build_default_registry(
     registry.register(
         ToolSpec(
             name="man_lookup",
-            description="Read a concise manpage excerpt for a Linux command (unwraps sudo/env).",
+            description="Look up what a Linux command or script (including local .sh scripts on PATH) does via man, --help, -h, and whatis.",
             mutating=False,
             handler=lookup_manpage,
             parameters_schema={
                 "type": "object",
                 "properties": {
                     "command": {"type": "string", "description": "Command name or shell command string."},
-                    "max_lines": {"type": "integer", "minimum": 5, "maximum": 60},
                 },
                 "required": ["command"],
                 "additionalProperties": False,

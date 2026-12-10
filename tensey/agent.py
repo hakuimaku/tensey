@@ -16,8 +16,8 @@ from tensey.safety import ExecutionPhase, SafetyViolationError, ToolRegistry, To
 
 
 DEFAULT_MAX_STEPS = 3
-DEFAULT_MAX_TOOL_OUTPUT_CHARS = 850
-DEFAULT_MAX_HISTORY_CHARS = 2200
+DEFAULT_MAX_TOOL_OUTPUT_CHARS = 1400
+DEFAULT_MAX_HISTORY_CHARS = 2800
 
 FINAL_ANSWER_SCHEMA = {
     "type": "object",
@@ -45,14 +45,26 @@ _HARDWARE_PATTERNS = re.compile(
 )
 
 _MAN_PATTERNS = re.compile(
-    r"\b(man|manpage|man\s+page|manual|flag|flags|option|options)\b|"
+    r"\b(man|manpage|man\s+page|manual|flag|flags|option|options|help)\b|"
     r"(trang\s*man|tham\s*số|tùy\s*chọn)",
     re.IGNORECASE,
 )
 
-_COMMAND_RISK_PATTERNS = re.compile(
-    r"\b(explain|risk|risky|dangerous|safe|safety|command|shell)\b|"
-    r"(giải\s*thích|nguy\s*hiểm|an\s*toàn|có\s*sao\s*không|lệnh)",
+_COMMAND_EXPLAIN_PATTERNS = re.compile(
+    r"\b(what\s+is|what\s+does|what\s+are|explain|describe|purpose|usage|about|"
+    r"compare|difference|differences|versus|vs)\b|"
+    r"(là\s+gì|làm\s+gì|dùng\s+để|chức\s+năng|giải\s*thích|mô\s+tả|so\s*sánh|khác\s*nhau)",
+    re.IGNORECASE,
+)
+
+_RISK_QUERY_PATTERNS = re.compile(
+    r"\b(risk|risky|dangerous|safe|safety|harm|destructive)\b|"
+    r"(nguy\s*hiểm|an\s*toàn|có\s*sao\s*không|rủi\s*ro)",
+    re.IGNORECASE,
+)
+
+_COMMAND_WORD_PATTERNS = re.compile(
+    r"\b(command|shell|tool|cli|binary)\b|(lệnh|công\s*cụ)",
     re.IGNORECASE,
 )
 
@@ -143,7 +155,9 @@ def route_tools(
     has_scan = bool(_SCAN_PATTERNS.search(text))
     has_hw = bool(_HARDWARE_PATTERNS.search(text))
     has_man = bool(_MAN_PATTERNS.search(text))
-    has_risk = bool(_COMMAND_RISK_PATTERNS.search(text))
+    has_explain = bool(_COMMAND_EXPLAIN_PATTERNS.search(text))
+    has_risk_word = bool(_RISK_QUERY_PATTERNS.search(text))
+    has_cmd_word = bool(_COMMAND_WORD_PATTERNS.search(text))
     has_shell = bool(_SHELL_SNIPPET_PATTERNS.search(text))
     has_trash = bool(_TRASH_PATTERNS.search(text))
 
@@ -153,16 +167,22 @@ def route_tools(
         scores["scan"] = 4
     if has_hw:
         scores["hardware_status"] = 4
-    if has_risk or has_shell:
-        scores["evaluate_command_risk"] = (3 if has_risk else 0) + (3 if has_shell else 0)
+    if has_risk_word or has_shell or has_cmd_word:
+        scores["evaluate_command_risk"] = (
+            (3 if has_risk_word else 0)
+            + (3 if has_shell else 0)
+            + (2 if has_cmd_word else 0)
+        )
     if has_man:
-        scores["man_lookup"] = 5 if not has_risk else 3
-    elif has_shell and has_risk:
+        scores["man_lookup"] = 5 if not has_risk_word else 3
+    elif has_explain and not has_scan and not has_hw and not has_trash:
+        scores["man_lookup"] = 5 if not has_risk_word else 4
+    elif has_shell and (has_risk_word or has_cmd_word):
         scores["man_lookup"] = 2
 
     if has_trash and "move_to_trash" in available_names:
         # Prefer move_to_trash for direct deletion requests, not when merely asking about `rm` safety.
-        if not (has_risk and has_shell):
+        if not (has_risk_word and has_shell):
             scores["move_to_trash"] = 5
 
     # Prefer natural order when tied so command inspection pairs cleanly.
@@ -230,18 +250,24 @@ def compact_tool_output(
         }
         rendered = json.dumps(compact, ensure_ascii=False)
     elif tool_name == "man_lookup" and isinstance(output, dict):
-        excerpt = str(output.get("excerpt") or "")
-        excerpt_budget = max(120, max_chars - 120)
-        if len(excerpt) > excerpt_budget:
-            excerpt = excerpt[:excerpt_budget] + "... [truncated]"
-        rendered = json.dumps(
-            {
-                "binary": output.get("binary"),
-                "found": output.get("found", False),
-                "excerpt": excerpt,
-            },
-            ensure_ascii=False,
-        )
+        header_parts = [
+            f"binary={output.get('binary')}",
+            f"installed={output.get('installed')}",
+            f"path={output.get('binary_path')}",
+            f"source={output.get('source')}",
+            f"found={output.get('found', False)}",
+        ]
+        header = " ".join(header_parts)
+        excerpt = str(output.get("excerpt") or "").strip()
+        if not excerpt:
+            rendered = header
+        else:
+            excerpt_budget = max(80, max_chars - len(header) - 2)
+            if len(excerpt) > excerpt_budget:
+                trunc_suffix = "\n... [truncated]"
+                cut = max(0, excerpt_budget - len(trunc_suffix))
+                excerpt = excerpt[:cut] + trunc_suffix
+            rendered = f"{header}\n{excerpt}"
     else:
         rendered = json.dumps(output, ensure_ascii=False, default=str)
 
@@ -328,7 +354,7 @@ def _trim_observations(observations: list[str], max_chars: int) -> str:
     kept.reverse()
     joined = "\n".join(kept)
     if len(joined) > max_chars:
-        return joined[-max_chars:]
+        return joined[:max_chars]
     return joined
 
 
@@ -341,14 +367,22 @@ class AgentRunner:
         registry: ToolRegistry,
         client: LlamaServerClient,
         *,
-        max_tool_output_chars: int = DEFAULT_MAX_TOOL_OUTPUT_CHARS,
-        max_history_chars: int = DEFAULT_MAX_HISTORY_CHARS,
+        max_tool_output_chars: int | None = None,
+        max_history_chars: int | None = None,
     ) -> None:
         self.config = config
         self.registry = registry
         self.client = client
-        self.max_tool_output_chars = max_tool_output_chars
-        self.max_history_chars = max_history_chars
+        self.max_tool_output_chars = (
+            max_tool_output_chars
+            if max_tool_output_chars is not None
+            else getattr(config.profile, "max_tool_output_chars", DEFAULT_MAX_TOOL_OUTPUT_CHARS)
+        )
+        self.max_history_chars = (
+            max_history_chars
+            if max_history_chars is not None
+            else getattr(config.profile, "max_history_chars", DEFAULT_MAX_HISTORY_CHARS)
+        )
 
     def _require_safe_hardware(self) -> None:
         hw = check_hardware(self.config.max_temp_c, self.config.min_avail_ram_mb)
@@ -360,10 +394,15 @@ class AgentRunner:
         prompt: str,
         *,
         phase: ExecutionPhase = ExecutionPhase.READ_ONLY,
-        max_steps: int = DEFAULT_MAX_STEPS,
+        max_steps: int | None = None,
     ) -> AgentResult:
         """Execute up to `max_steps` bounded LLM turns using routed deterministic tools."""
-        if max_steps < 1:
+        effective_max_steps = (
+            max_steps
+            if max_steps is not None
+            else getattr(self.config.profile, "max_steps", DEFAULT_MAX_STEPS)
+        )
+        if effective_max_steps < 1:
             raise ValueError("max_steps must be at least 1")
 
         available = self.registry.list_tools(phase)
@@ -384,9 +423,9 @@ class AgentRunner:
         deterministic_risk: dict[str, Any] | None = None
         force_final = not candidate_specs
 
-        for step in range(1, max_steps + 1):
+        for step in range(1, effective_max_steps + 1):
             self._require_safe_hardware()
-            can_call_tool = bool(candidate_specs) and not force_final and step < max_steps
+            can_call_tool = bool(candidate_specs) and not force_final and step < effective_max_steps
 
             obs_block = _trim_observations(observations, self.max_history_chars)
             user_prompt = f"CWD: {cwd}\nPhase: {phase.value}\nUser request: {prompt}\n"
@@ -397,7 +436,11 @@ class AgentRunner:
                 tools_doc = _format_tool_descriptions(candidate_specs)
                 system_prompt = (
                     f"You are tensey, a concise Linux local agent in {phase.value.upper()} mode. "
-                    "Use ONLY the listed tools when needed, or return 'final_answer' once you have enough facts. "
+                    "Use ONLY the listed tools when needed, or return 'final_answer' once every command or target in the user request has been checked. "
+                    "If the user asks about multiple commands or targets, call the tool for every unchecked one before returning 'final_answer'. "
+                    "When the user asks whether a command is safe, risky, or dangerous and 'evaluate_command_risk' is available, call 'evaluate_command_risk' on that exact command before returning 'final_answer'. "
+                    "Never claim a command or script is missing or not found unless you called man_lookup on it first. "
+                    "If a tool observation shows found=True or installed=True, summarize what it reports and never claim the command is missing. "
                     "Never invent file paths, numbers, or command flags.\n"
                     f"Available tools:\n{tools_doc}\n"
                     "When action='call_tool', set 'tool' to a tool name, fill 'arguments', and set 'answer' to null. "
@@ -506,7 +549,9 @@ class AgentRunner:
             )
             final_system_prompt = (
                 f"You are tensey, a concise Linux local advisor in {phase.value.upper()} mode. "
-                "Provide a clear, direct final answer strictly grounded in the observed tool results. "
+                "Provide a clear, direct final answer strictly grounded in the observed tool results, covering every command or target observed. "
+                "If 'evaluate_command_risk' reported locked=True and safer_alternative=null, state that no safe single-command alternative exists and never invent a recursive chmod/rm command. "
+                "If a tool observation shows found=True or installed=True, summarize what it reports and never claim the command is missing. "
                 f"Never invent paths, numbers, or command flags. {mode_note}"
             )
             final_out = self.client.chat_json(
@@ -529,7 +574,7 @@ class AgentRunner:
             prompt=prompt,
             phase=phase.value,
             routed_tools=routed_names,
-            steps_taken=max_steps,
+            steps_taken=effective_max_steps,
             answer="Unable to complete request within step limit.",
             tool_calls=tool_calls,
             deterministic_risk=deterministic_risk,
