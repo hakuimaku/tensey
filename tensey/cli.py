@@ -13,6 +13,18 @@ from tensey.agent import AgentRunner, DEFAULT_MAX_STEPS, HardwareGuardError
 from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
+from tensey.protocol import (
+    ERR_HARDWARE_GUARD,
+    ERR_INTERNAL,
+    ERR_INVALID_ARGS,
+    ERR_MISSING_MODEL,
+    ERR_SAFETY_VIOLATION,
+    ERR_SERVER_UNAVAILABLE,
+    ERR_SETUP_FAILED,
+    emit_jsonl,
+    make_error,
+    make_ok,
+)
 from tensey.rules import evaluate_command_risk
 from tensey.safety import (
     ExecutionPhase,
@@ -20,6 +32,7 @@ from tensey.safety import (
     build_default_registry,
     lookup_manpage,
 )
+from tensey.setup import run_doctor, run_setup
 
 
 EXPLAIN_SCHEMA = {
@@ -355,6 +368,66 @@ def _interactive_confirm_trash(paths: list[Path]) -> bool:
     return reply.strip().lower() in ("y", "yes")
 
 
+def cmd_doctor(config: TenseyConfig) -> int:
+    print(json.dumps(make_ok("doctor", run_doctor(config)), indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_setup(
+    config: TenseyConfig,
+    *,
+    storage_dir: str | None = None,
+    server_bin: str | None = None,
+    model: str | None = None,
+    level: str | None = None,
+    download: list[str] | None = None,
+    stream: str = "none",
+) -> int:
+    is_jsonl = stream == "jsonl"
+    event_fn = (lambda ev, payload: emit_jsonl(ev, payload)) if is_jsonl else None
+    try:
+        out = run_setup(
+            config,
+            storage_dir=Path(storage_dir).expanduser() if storage_dir else None,
+            server_bin=Path(server_bin).expanduser() if server_bin else None,
+            model=model,
+            level=level,
+            download_models=download,
+            event_fn=event_fn,
+        )
+    except (ValueError, RuntimeError, OSError) as exc:
+        code = ERR_INVALID_ARGS if isinstance(exc, ValueError) else ERR_SETUP_FAILED
+        payload = make_error("setup", code, str(exc))
+        if is_jsonl:
+            emit_jsonl("error", payload)
+        else:
+            print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 1
+
+    payload = make_ok("setup", out)
+    if is_jsonl:
+        emit_jsonl("result", payload)
+    else:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    return 0
+
+
+def _classify_ask_error(config: TenseyConfig, exc: Exception) -> str:
+    if isinstance(exc, HardwareGuardError):
+        return ERR_HARDWARE_GUARD
+    if isinstance(exc, SafetyViolationError):
+        return ERR_SAFETY_VIOLATION
+    if isinstance(exc, ValueError):
+        return ERR_INVALID_ARGS
+    if isinstance(exc, LlamaServerError):
+        if not config.profile.model_path.exists():
+            return ERR_MISSING_MODEL
+        return ERR_SERVER_UNAVAILABLE
+    if isinstance(exc, FileNotFoundError):
+        return ERR_MISSING_MODEL if not config.profile.model_path.exists() else ERR_INVALID_ARGS
+    return ERR_INTERNAL
+
+
 def cmd_ask(
     config: TenseyConfig,
     prompt: str,
@@ -362,19 +435,41 @@ def cmd_ask(
     max_steps: int | None = None,
     allow_confirm: bool = False,
     quiet: bool = False,
+    stream: str = "none",
+    cwd: str | None = None,
 ) -> int:
     phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
     confirm_fn = _interactive_confirm_trash if allow_confirm else None
     registry = build_default_registry(config=config, confirm_fn=confirm_fn)
     client = LlamaServerClient(config)
-    log_fn = None if quiet else (lambda msg: print(msg, file=sys.stderr, flush=True))
-    runner = AgentRunner(config, registry, client, log_fn=log_fn)
+    is_jsonl = stream == "jsonl"
+    log_fn = None if (quiet or is_jsonl) else (lambda msg: print(msg, file=sys.stderr, flush=True))
+    event_fn = (lambda ev, payload: emit_jsonl(ev, payload)) if is_jsonl else None
+    runner = AgentRunner(config, registry, client, log_fn=log_fn, event_fn=event_fn)
     try:
-        result = runner.run(prompt, phase=phase, max_steps=max_steps)
+        result = runner.run(prompt, phase=phase, max_steps=max_steps, cwd=cwd)
     except HardwareGuardError as exc:
-        print(f"Blocked by hardware guard: {exc}", file=sys.stderr)
+        if is_jsonl:
+            emit_jsonl("error", make_error("ask", ERR_HARDWARE_GUARD, str(exc)))
+        else:
+            print(f"Blocked by hardware guard: {exc}", file=sys.stderr)
         return 2
-    print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+    except (
+        LlamaServerError,
+        FileNotFoundError,
+        NotADirectoryError,
+        ValueError,
+        SafetyViolationError,
+        OSError,
+    ) as exc:
+        if is_jsonl:
+            emit_jsonl("error", make_error("ask", _classify_ask_error(config, exc), str(exc)))
+            return 1
+        raise
+    if is_jsonl:
+        emit_jsonl("result", make_ok("ask", result.to_dict()))
+    else:
+        print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
     return 0
 
 
@@ -395,6 +490,24 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="subcommand", required=True)
 
     sub.add_parser("status", help="Show hardware, thermal, and server status")
+    sub.add_parser("doctor", help="Verify config, llama-server, models, and hardware (v1 JSON)")
+
+    stp = sub.add_parser("setup", help="Initialize config, storage dirs, and optional model downloads")
+    stp.add_argument("--storage-dir", default=None, help="Override TENSEY_STORAGE_DIR in ~/.config/tensey/.env")
+    stp.add_argument("--server-bin", default=None, help="Override TENSEY_LLAMA_SERVER in ~/.config/tensey/.env")
+    stp.add_argument(
+        "--download",
+        action="append",
+        choices=VALID_MODELS,
+        default=[],
+        help="Download GGUF model(s) (repeatable: 1.5b, 3b, 7b)",
+    )
+    stp.add_argument(
+        "--stream",
+        choices=("none", "jsonl"),
+        default="none",
+        help="Output format (none=single JSON, jsonl=streaming progress events)",
+    )
 
     srv = sub.add_parser("server", help="Manage local llama-server lifecycle")
     srv.add_argument("action", choices=("start", "stop", "status"))
@@ -451,6 +564,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Suppress live agent working logs on stderr",
     )
+    ask.add_argument(
+        "--stream",
+        choices=("none", "jsonl"),
+        default="none",
+        help="Output format (none=single JSON, jsonl=streaming events on stdout)",
+    )
+    ask.add_argument(
+        "--cwd",
+        default=None,
+        help="Working directory context passed to the agent",
+    )
 
     return parser
 
@@ -463,6 +587,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.subcommand == "status":
             return cmd_status(config)
+        if args.subcommand == "doctor":
+            return cmd_doctor(config)
+        if args.subcommand == "setup":
+            return cmd_setup(
+                config,
+                storage_dir=args.storage_dir,
+                server_bin=args.server_bin,
+                model=args.model,
+                level=args.level,
+                download=args.download,
+                stream=args.stream,
+            )
         if args.subcommand == "server":
             return cmd_server(config, args.action)
         if args.subcommand == "explain":
@@ -487,6 +623,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 max_steps=args.max_steps,
                 allow_confirm=args.allow_confirm,
                 quiet=args.quiet,
+                stream=args.stream,
+                cwd=args.cwd,
             )
     except (LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
         print(f"Error: {exc}", file=sys.stderr)

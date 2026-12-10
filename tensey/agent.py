@@ -631,6 +631,7 @@ class AgentRunner:
         max_tool_output_chars: int | None = None,
         max_history_chars: int | None = None,
         log_fn: Callable[[str], None] | None = None,
+        event_fn: Callable[[str, dict[str, Any]], None] | None = None,
         prefetch: bool = True,
     ) -> None:
         self.config = config
@@ -647,11 +648,16 @@ class AgentRunner:
             else getattr(config.profile, "max_history_chars", DEFAULT_MAX_HISTORY_CHARS)
         )
         self.log_fn = log_fn
+        self.event_fn = event_fn
         self.prefetch = prefetch
 
     def _log(self, message: str) -> None:
         if self.log_fn is not None:
             self.log_fn(message)
+
+    def _emit(self, event: str, **payload: Any) -> None:
+        if self.event_fn is not None:
+            self.event_fn(event, payload)
 
     def _build_meta(self, run_start: float, llm_turn_timings_s: list[float]) -> AgentMeta:
         total_s = max(0.0, time.monotonic() - run_start)
@@ -694,6 +700,7 @@ class AgentRunner:
         *,
         phase: ExecutionPhase = ExecutionPhase.READ_ONLY,
         max_steps: int | None = None,
+        cwd: str | Path | None = None,
     ) -> AgentResult:
         """Execute up to `max_steps` bounded LLM turns using routed deterministic tools."""
         run_start = time.monotonic()
@@ -719,10 +726,19 @@ class AgentRunner:
             f"[tensey] profile={self.config.profile.name} phase={phase.value} "
             f"max_steps={effective_max_steps} routed_tools={routed_names}"
         )
+        self._emit(
+            "start",
+            profile=self.config.profile.name,
+            model=self.config.profile.model,
+            level=self.config.profile.level,
+            phase=phase.value,
+            max_steps=effective_max_steps,
+            routed_tools=routed_names,
+        )
 
         self._require_safe_hardware()
 
-        cwd = os.getcwd()
+        resolved_cwd = str(Path(cwd).expanduser()) if cwd is not None else os.getcwd()
         observations: list[str] = []
         tool_calls: list[ToolCallRecord] = []
         seen_calls: set[tuple[str, str]] = set()
@@ -738,6 +754,7 @@ class AgentRunner:
                 seen_calls.add((pf_spec.name, args_json))
                 t_tool = time.monotonic()
                 self._log(f"[tensey] prefetch: running {pf_spec.name} args={args_json}...")
+                self._emit("tool_start", step=0, tool=pf_spec.name, arguments=pf_args, prefetch=True)
                 try:
                     raw_output = self.registry.execute(pf_spec.name, phase, **pf_args)
                     tool_s = max(0.0, time.monotonic() - t_tool)
@@ -760,6 +777,15 @@ class AgentRunner:
                         f"[tensey] prefetch: {pf_spec.name} ok "
                         f"({tool_s:.2f}s, compacted={len(compact)} chars{trunc_tag})"
                     )
+                    self._emit(
+                        "tool_end",
+                        step=0,
+                        tool=pf_spec.name,
+                        ok=True,
+                        error=None,
+                        elapsed_s=round(tool_s, 3),
+                        prefetch=True,
+                    )
                     observations.append(f"[prefetch] {pf_spec.name} -> {compact}")
                     force_final = True
                 except (
@@ -773,6 +799,15 @@ class AgentRunner:
                 ) as exc:
                     tool_s = max(0.0, time.monotonic() - t_tool)
                     self._log(f"[tensey] prefetch: {pf_spec.name} error ({tool_s:.2f}s): {exc}")
+                    self._emit(
+                        "tool_end",
+                        step=0,
+                        tool=pf_spec.name,
+                        ok=False,
+                        error=str(exc),
+                        elapsed_s=round(tool_s, 3),
+                        prefetch=True,
+                    )
                     tool_calls.append(
                         ToolCallRecord(
                             step=0,
@@ -786,8 +821,11 @@ class AgentRunner:
 
         t_server = time.monotonic()
         self._log("[tensey] ensuring llama-server is running...")
+        self._emit("server_starting", url=self.config.base_url, profile=self.config.profile.name)
         self.client.ensure_running()
-        self._log(f"[tensey] llama-server ready ({time.monotonic() - t_server:.2f}s)")
+        server_s = max(0.0, time.monotonic() - t_server)
+        self._log(f"[tensey] llama-server ready ({server_s:.2f}s)")
+        self._emit("server_ready", url=self.config.base_url, elapsed_s=round(server_s, 3))
 
         def _finish(steps_taken: int, answer: str) -> AgentResult:
             meta = self._build_meta(run_start, llm_turn_timings_s)
@@ -811,7 +849,7 @@ class AgentRunner:
             can_call_tool = bool(candidate_specs) and not force_final and step < effective_max_steps
 
             obs_block = _trim_observations(observations, self.max_history_chars)
-            user_prompt = f"CWD: {cwd}\nPhase: {phase.value}\nUser request: {prompt}\n"
+            user_prompt = f"CWD: {resolved_cwd}\nPhase: {phase.value}\nUser request: {prompt}\n"
             if obs_block:
                 user_prompt += f"\nTool observations:\n{obs_block}\n"
 
@@ -830,6 +868,7 @@ class AgentRunner:
                     "When action='final_answer', set 'tool' to null, 'arguments' to {}, and fill 'answer' covering EVERY command or target observed in Tool observations (and accurately note any unimplemented subcommands)."
                 )
                 self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (tool decision)...")
+                self._emit("thinking", step=step, max_steps=effective_max_steps, mode="tool_decision")
                 t_llm = time.monotonic()
                 step_out = self.client.chat_json(
                     system_prompt,
@@ -906,6 +945,7 @@ class AgentRunner:
 
                 t_tool = time.monotonic()
                 self._log(f"[tensey] step {step}/{effective_max_steps}: running {spec.name}...")
+                self._emit("tool_start", step=step, tool=spec.name, arguments=clean_args, prefetch=False)
                 try:
                     raw_output = self.registry.execute(spec.name, phase, **clean_args)
                     tool_s = max(0.0, time.monotonic() - t_tool)
@@ -930,6 +970,15 @@ class AgentRunner:
                         f"[tensey] step {step}/{effective_max_steps}: {spec.name} ok "
                         f"({tool_s:.2f}s, compacted={len(compact)} chars{trunc_tag})"
                     )
+                    self._emit(
+                        "tool_end",
+                        step=step,
+                        tool=spec.name,
+                        ok=True,
+                        error=None,
+                        elapsed_s=round(tool_s, 3),
+                        prefetch=False,
+                    )
                     observations.append(f"[step {step}] {spec.name} -> {compact}")
                 except (
                     SafetyViolationError,
@@ -942,6 +991,15 @@ class AgentRunner:
                 ) as exc:
                     tool_s = max(0.0, time.monotonic() - t_tool)
                     self._log(f"[tensey] step {step}/{effective_max_steps}: {spec.name} error ({tool_s:.2f}s): {exc}")
+                    self._emit(
+                        "tool_end",
+                        step=step,
+                        tool=spec.name,
+                        ok=False,
+                        error=str(exc),
+                        elapsed_s=round(tool_s, 3),
+                        prefetch=False,
+                    )
                     tool_calls.append(
                         ToolCallRecord(
                             step=step,
@@ -986,6 +1044,7 @@ class AgentRunner:
                 else FINAL_ANSWER_SCHEMA
             )
             self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (final synthesis)...")
+            self._emit("thinking", step=step, max_steps=effective_max_steps, mode="final_synthesis")
             t_llm = time.monotonic()
             final_out = self.client.chat_json(
                 final_system_prompt,
