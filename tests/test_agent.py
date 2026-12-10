@@ -15,6 +15,7 @@ from tensey.agent import (
     AgentRunner,
     FINAL_ANSWER_SCHEMA,
     HardwareGuardError,
+    _sanitize_tool_arguments,
     compact_tool_output,
     route_tools,
 )
@@ -261,6 +262,99 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
 class TestAgentRunner(unittest.TestCase):
     def _make_config(self, tmp: str):
         return load_config("1.5b", "medium", env_file=Path(tmp) / "missing.env")
+
+    def test_sanitize_tool_arguments_coerces_and_validates_types(self) -> None:
+        reg = build_default_registry()
+        scan_spec = reg.get("scan", ExecutionPhase.READ_ONLY)
+        self.assertIsNotNone(scan_spec)
+        assert scan_spec is not None
+
+        cleaned = _sanitize_tool_arguments(
+            scan_spec,
+            {
+                "path": "/tmp/demo",
+                "top_n": "10",
+                "max_depth": "1",
+                "duplicates": "true",
+                "exclude_hidden": "false",
+                "min_dup_size_bytes": "1048576",
+                "max_files": "null",
+                "timeout_s": "2.5",
+            },
+        )
+        self.assertEqual(
+            cleaned,
+            {
+                "path": "/tmp/demo",
+                "top_n": 10,
+                "max_depth": 1,
+                "duplicates": True,
+                "exclude_hidden": False,
+                "min_dup_size_bytes": 1048576,
+                "max_files": None,
+                "timeout_s": 2.5,
+            },
+        )
+        self.assertIs(type(cleaned["max_depth"]), int)
+        self.assertIs(type(cleaned["duplicates"]), bool)
+
+        for bad_args in (
+            {"path": "/tmp/demo", "max_depth": "deep"},
+            {"path": "/tmp/demo", "top_n": True},
+            {"path": "/tmp/demo", "timeout_s": "nan"},
+            {"path": "/tmp/demo", "duplicates": "maybe"},
+            {"path": 123},
+        ):
+            with self.assertRaises(ValueError, msg=f"Expected ValueError for {bad_args}"):
+                _sanitize_tool_arguments(scan_spec, bad_args)
+
+        trash_spec = reg.get("move_to_trash", ExecutionPhase.CONFIRM_REQUIRED)
+        self.assertIsNotNone(trash_spec)
+        assert trash_spec is not None
+        self.assertEqual(
+            _sanitize_tool_arguments(trash_spec, {"paths": "/tmp/a.txt"}),
+            {"paths": ["/tmp/a.txt"]},
+        )
+        with self.assertRaises(ValueError):
+            _sanitize_tool_arguments(trash_spec, {"paths": [123]})
+
+    def test_scan_with_stringified_max_depth_succeeds_without_type_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "hello.txt").write_text("hello", encoding="utf-8")
+            cfg = self._make_config(tmp)
+            reg = build_default_registry(config=cfg)
+            mock_client = mock.MagicMock()
+            mock_client.chat_json.side_effect = [
+                {
+                    "action": "call_tool",
+                    "tool": "scan",
+                    "arguments": {
+                        "path": tmp,
+                        "top_n": 10,
+                        "max_depth": "1",
+                        "duplicates": True,
+                        "exclude_hidden": True,
+                        "min_dup_size_bytes": 1048576,
+                        "max_files": 50,
+                        "timeout_s": 60,
+                    },
+                    "answer": None,
+                },
+                {
+                    "action": "final_answer",
+                    "tool": None,
+                    "arguments": {},
+                    "answer": "Scanned directory successfully: 1 file found.",
+                },
+            ]
+            runner = AgentRunner(cfg, reg, mock_client)
+            with mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()):
+                result = runner.run(f"scan check this folder: {tmp}", max_steps=4)
+
+            self.assertEqual(len(result.tool_calls), 1)
+            self.assertIsNone(result.tool_calls[0].error)
+            self.assertEqual(result.tool_calls[0].arguments["max_depth"], 1)
+            self.assertEqual(result.tool_calls[0].output["files_scanned"], 1)
 
     def test_tool_call_then_final_answer_preserves_deterministic_risk(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

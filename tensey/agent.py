@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -435,8 +436,97 @@ def _format_multi_target_answer(targets: list[str], payload: dict[str, Any]) -> 
     return "\n".join(parts)
 
 
+def _coerce_schema_value(key: str, value: Any, prop_schema: dict[str, Any]) -> Any:
+    """Coerce and validate a single tool argument against its JSON Schema property."""
+    expected_type = prop_schema.get("type")
+    if expected_type is None:
+        return value
+
+    allowed_types = expected_type if isinstance(expected_type, list) else [expected_type]
+    allows_null = "null" in allowed_types
+    non_null_types = [t for t in allowed_types if t != "null"]
+
+    if value is None:
+        if allows_null:
+            return None
+        raise ValueError(f"Argument {key!r} cannot be null.")
+
+    if allows_null and isinstance(value, str) and value.strip().lower() in ("", "null", "none"):
+        return None
+
+    if not non_null_types:
+        return value
+
+    last_error: ValueError | None = None
+    for target_type in non_null_types:
+        if target_type == "integer":
+            if isinstance(value, int) and not isinstance(value, bool):
+                return value
+            if isinstance(value, float) and math.isfinite(value) and value.is_integer():
+                return int(value)
+            if isinstance(value, str):
+                text = value.strip()
+                try:
+                    return int(text)
+                except ValueError:
+                    try:
+                        parsed = float(text)
+                    except ValueError:
+                        parsed = None
+                    if parsed is not None and math.isfinite(parsed) and parsed.is_integer():
+                        return int(parsed)
+            last_error = ValueError(f"Argument {key!r} must be an integer, got {value!r}.")
+        elif target_type == "number":
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                if math.isfinite(value):
+                    return float(value) if isinstance(value, float) else value
+            elif isinstance(value, str):
+                try:
+                    parsed = float(value.strip())
+                except ValueError:
+                    parsed = None
+                if parsed is not None and math.isfinite(parsed):
+                    return parsed
+            last_error = ValueError(f"Argument {key!r} must be a number, got {value!r}.")
+        elif target_type == "boolean":
+            if isinstance(value, bool):
+                return value
+            if isinstance(value, str):
+                lower = value.strip().lower()
+                if lower in ("true", "1", "yes"):
+                    return True
+                if lower in ("false", "0", "no"):
+                    return False
+            elif isinstance(value, int) and value in (0, 1):
+                return bool(value)
+            last_error = ValueError(f"Argument {key!r} must be a boolean, got {value!r}.")
+        elif target_type == "string":
+            if isinstance(value, str):
+                return value
+            last_error = ValueError(f"Argument {key!r} must be a string, got {value!r}.")
+        elif target_type == "array":
+            if isinstance(value, str):
+                items_list: list[Any] = [value]
+            elif isinstance(value, list):
+                items_list = value
+            else:
+                last_error = ValueError(f"Argument {key!r} must be an array, got {value!r}.")
+                continue
+            item_schema = prop_schema.get("items")
+            if isinstance(item_schema, dict):
+                return [
+                    _coerce_schema_value(f"{key}[{idx}]", item, item_schema)
+                    for idx, item in enumerate(items_list)
+                ]
+            return items_list
+        else:
+            return value
+
+    raise last_error or ValueError(f"Invalid value for argument {key!r}: {value!r}.")
+
+
 def _sanitize_tool_arguments(spec: ToolSpec, raw_args: Any) -> dict[str, Any]:
-    """Validate and filter LLM-supplied arguments against ToolSpec.parameters_schema."""
+    """Validate and coerce LLM-supplied arguments against ToolSpec.parameters_schema."""
     if raw_args is None:
         raw_args = {}
     if not isinstance(raw_args, dict):
@@ -460,9 +550,7 @@ def _sanitize_tool_arguments(spec: ToolSpec, raw_args: Any) -> dict[str, Any]:
             if allows_null:
                 cleaned[key] = None
             continue
-        if expected_type == "array" and isinstance(value, str):
-            value = [value]
-        cleaned[key] = value
+        cleaned[key] = _coerce_schema_value(key, value, prop_schema)
 
     missing = [key for key in required if key not in cleaned or cleaned[key] in (None, "")]
     if missing:
@@ -679,6 +767,7 @@ class AgentRunner:
                     FileNotFoundError,
                     NotADirectoryError,
                     ValueError,
+                    TypeError,
                     RuntimeError,
                     OSError,
                 ) as exc:
@@ -847,6 +936,7 @@ class AgentRunner:
                     FileNotFoundError,
                     NotADirectoryError,
                     ValueError,
+                    TypeError,
                     RuntimeError,
                     OSError,
                 ) as exc:
