@@ -14,9 +14,11 @@ from typing import Any, Sequence
 from tensey.agent import AgentMeta, AgentResult, AgentRunner
 from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
 from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
+from tensey.conversations import CURRENT, ConversationConflict, ConversationError, ConversationStore
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.protocol import (
+    ERR_CONVERSATION_CONFLICT,
     ERR_HARDWARE_GUARD,
     ERR_INTERNAL,
     ERR_INVALID_ARGS,
@@ -416,6 +418,8 @@ def cmd_setup(
 
 
 def _classify_ask_error(config: TenseyConfig, exc: Exception) -> str:
+    if isinstance(exc, ConversationConflict):
+        return ERR_CONVERSATION_CONFLICT
     if isinstance(exc, HardwareGuardError):
         return ERR_HARDWARE_GUARD
     if isinstance(exc, SafetyViolationError):
@@ -431,15 +435,43 @@ def _classify_ask_error(config: TenseyConfig, exc: Exception) -> str:
     return ERR_INTERNAL
 
 
+def _conversation_messages(
+    client: LlamaServerClient,
+    system: dict[str, str],
+    user: dict[str, str],
+    turns: list[tuple[str, str]],
+    budget: int,
+) -> list[dict[str, str]]:
+    history = []
+    for prompt, answer in turns:
+        history.extend(({"role": "user", "content": prompt}, {"role": "assistant", "content": answer}))
+    messages = [system, *history, user]
+    if budget > 0 and client.chat_input_tokens(messages) <= budget:
+        return messages
+
+    base = [system, user]
+    if budget <= 0 or not history or client.chat_input_tokens(base) > budget:
+        raise ValueError("The chat prompt is too long for this profile. Shorten it or choose a larger context.")
+
+    # Keep a suffix of complete turns so every answer retains its corresponding question.
+    low, high = 0, len(turns)
+    while high - low > 1:
+        count = (low + high) // 2
+        candidate = [system, *history[-2 * count :], user]
+        if client.chat_input_tokens(candidate) <= budget:
+            low, base = count, candidate
+        else:
+            high = count
+    return base
+
+
 def _run_chat(
     config: TenseyConfig,
     client: LlamaServerClient,
     prompt: str,
     event_fn: Callable[[str, dict[str, Any]], None] | None,
+    turns: list[tuple[str, str]] | None = None,
 ) -> AgentResult:
-    if not prompt.strip():
-        raise ValueError("Chat prompt must not be empty")
-
     started = time.monotonic()
     profile = config.profile
     system_prompt = (
@@ -466,12 +498,14 @@ def _run_chat(
     client.ensure_running()
     if event_fn:
         event_fn("server_ready", {"url": config.base_url})
-        event_fn("thinking", {"step": 1, "max_steps": 1})
 
-    messages = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": prompt},
-    ]
+    system = {"role": "system", "content": system_prompt}
+    user = {"role": "user", "content": prompt}
+    messages = [system, user] if turns is None else _conversation_messages(
+        client, system, user, turns, profile.ctx_size - profile.max_tokens - 1,
+    )
+    if event_fn:
+        event_fn("thinking", {"step": 1, "max_steps": 1})
     inference_start = time.monotonic()
     if event_fn:
         answer = client.chat_text(messages, on_delta=lambda text: event_fn("answer_delta", {"text": text}))
@@ -507,6 +541,7 @@ def cmd_ask(
     stream: str = "none",
     cwd: str | None = None,
     chat: bool = False,
+    conversation: str | None = None,
 ) -> int:
     decode_samples: list[tuple[int, float] | None] = []
     client = LlamaServerClient(config, on_decode=decode_samples.append)
@@ -514,16 +549,38 @@ def cmd_ask(
     log_fn = None if (quiet or is_jsonl) else (lambda msg: print(msg, file=sys.stderr, flush=True))
     event_fn = (lambda ev, payload: emit_jsonl(ev, payload)) if is_jsonl else None
     try:
+        store = None
+        snapshot = None
+        if conversation is not None and not chat:
+            raise ValueError("--conversation requires --chat")
         if chat:
             if allow_confirm or max_steps is not None or cwd is not None:
                 raise ValueError("--chat cannot be combined with --allow-confirm, --max-steps, or --cwd")
-            result = _run_chat(config, client, prompt, event_fn)
+            if not prompt.strip():
+                raise ValueError("Chat prompt must not be empty")
+            if conversation is not None:
+                store = ConversationStore()
+                snapshot = store.snapshot(conversation, max_history_bytes=config.profile.ctx_size * 16)
+            result = _run_chat(config, client, prompt, event_fn, snapshot.turns if snapshot else None)
         else:
             phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
             confirm_fn = _interactive_confirm_trash if allow_confirm else None
             registry = build_default_registry(config=config, confirm_fn=confirm_fn)
             runner = AgentRunner(config, registry, client, log_fn=log_fn, event_fn=event_fn)
             result = runner.run(prompt, phase=phase, max_steps=max_steps, cwd=cwd)
+        data = result.to_dict()
+        observed = [sample for sample in decode_samples if sample is not None]
+        if observed and len(observed) == len(decode_samples):
+            tokens = sum(count for count, _ in observed)
+            time_s = sum(elapsed_ms for _, elapsed_ms in observed) / 1000
+            data["meta"]["decode"] = {
+                "tokens": tokens,
+                "time_s": round(time_s, 6),
+                "tokens_per_s": round(tokens / time_s, 2) if time_s > 0 else None,
+            }
+        if store is not None and snapshot is not None:
+            data["conversation_revision"] = store.append(snapshot, prompt, result.answer, data["meta"])
+            data["conversation_id"] = snapshot.conversation_id
     except HardwareGuardError as exc:
         if is_jsonl:
             emit_jsonl("error", make_error("ask", ERR_HARDWARE_GUARD, str(exc)))
@@ -532,6 +589,7 @@ def cmd_ask(
         return 2
     except (
         LlamaServerError,
+        ConversationError,
         FileNotFoundError,
         NotADirectoryError,
         ValueError,
@@ -542,20 +600,28 @@ def cmd_ask(
             emit_jsonl("error", make_error("ask", _classify_ask_error(config, exc), str(exc)))
             return 1
         raise
-    data = result.to_dict()
-    observed = [sample for sample in decode_samples if sample is not None]
-    if observed and len(observed) == len(decode_samples):
-        tokens = sum(count for count, _ in observed)
-        time_s = sum(elapsed_ms for _, elapsed_ms in observed) / 1000
-        data["meta"]["decode"] = {
-            "tokens": tokens,
-            "time_s": round(time_s, 6),
-            "tokens_per_s": round(tokens / time_s, 2) if time_s > 0 else None,
-        }
     if is_jsonl:
         emit_jsonl("result", make_ok("ask", data))
     else:
         print(json.dumps(data, indent=2, ensure_ascii=False))
+    return 0
+
+
+def cmd_conversation(action: str, selector: str, limit: int | None) -> int:
+    store = ConversationStore()
+    if action == "list":
+        data = store.list()
+    elif action == "show":
+        if limit is not None and limit < 1:
+            raise ValueError("--limit must be at least 1")
+        data = store.show(selector, limit)
+    elif action == "new":
+        data = {"conversation_id": store.new(), "revision": 0, "turns": []}
+    elif action == "use":
+        data = {"conversation_id": store.use(selector)}
+    else:
+        data = {"conversation_id": store.delete(selector)}
+    print(json.dumps(make_ok("conversation", data), ensure_ascii=False, indent=2))
     return 0
 
 
@@ -634,6 +700,7 @@ def build_parser() -> argparse.ArgumentParser:
     ask = sub.add_parser("ask", help="Run the bounded local agent loop (default: read-only)")
     ask.add_argument("prompt", help="Natural-language request for tensey")
     ask.add_argument("--chat", action="store_true", help="Ask the model directly with persona and no tools")
+    ask.add_argument("--conversation", metavar="ID|current", help="Use a saved conversation with --chat")
     ask.add_argument(
         "--max-steps",
         type=int,
@@ -663,15 +730,26 @@ def build_parser() -> argparse.ArgumentParser:
         help="Working directory context passed to the agent",
     )
 
+    conversation = sub.add_parser("conversation", help="Manage local chat history")
+    actions = conversation.add_subparsers(dest="action", required=True)
+    actions.add_parser("new", help="Create and select a new conversation")
+    actions.add_parser("list", help="List saved conversations and the current selection")
+    show = actions.add_parser("show", help="Show a saved conversation or the current one")
+    show.add_argument("selector", nargs="?", default=CURRENT, metavar="ID|current")
+    show.add_argument("--limit", type=int, help="Show only this many recent complete turns")
+    actions.add_parser("use", help="Select a saved conversation as current").add_argument("selector", metavar="ID")
+    actions.add_parser("delete", help="Delete a saved conversation and its turns").add_argument("selector", metavar="ID")
+
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    config = load_config(model=args.model, level=args.level)
-
     try:
+        if args.subcommand == "conversation":
+            return cmd_conversation(args.action, getattr(args, "selector", CURRENT), getattr(args, "limit", None))
+        config = load_config(model=args.model, level=args.level)
         if args.subcommand == "status":
             return cmd_status(config)
         if args.subcommand == "doctor":
@@ -713,11 +791,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 stream=args.stream,
                 cwd=args.cwd,
                 chat=args.chat,
+                conversation=args.conversation,
             )
     except HardwareGuardError as exc:
         print(f"Blocked by hardware guard: {exc}", file=sys.stderr)
         return 2
-    except (LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
+    except (ConversationError, LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
     return 1

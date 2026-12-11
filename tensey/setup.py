@@ -141,6 +141,7 @@ def run_doctor(
         },
         "hardware": asdict(hw),
         "capabilities": {
+            "chat_conversations": True,
             "gio_trash": shutil.which("gio") is not None,
             "phases": ["read_only", "confirm_required"],
         },

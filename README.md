@@ -84,9 +84,24 @@ python3 -m tensey ask --chat "Why is `gio trash` safer than `rm` for user files?
 python3 -m tensey ask "Move ./old.log to trash" --allow-confirm
 ```
 
-`ask --chat` makes one model request using the persona and the supplied prompt. Include any relevant context in the prompt. It supports `--stream jsonl` and returns `phase: "chat"` with empty tool lists. The agent-only flags `--allow-confirm`, `--max-steps`, and `--cwd` are unavailable in this mode.
+`ask --chat` answers using the chat persona and supports `--stream jsonl`. It returns `phase: "chat"` with empty tool lists. Use `--conversation` to include history from a saved chat. The agent-only flags `--allow-confirm`, `--max-steps`, and `--cwd` are unavailable in chat mode.
 
 With `--chat --stream jsonl`, each `answer_delta` event carries new text in `text`. The final `result` still contains the complete `answer`. When llama-server reports decode timings for the full request, both modes include `meta.decode` with generated `tokens`, decode `time_s`, and overall `tokens_per_s`. Agent totals include its model calls and retries.
+
+### Saved chats
+
+```bash
+python3 -m tensey conversation new
+python3 -m tensey ask --chat --conversation current "Tôi dùng Niri trên Arch."
+python3 -m tensey ask --chat --conversation current --stream jsonl "Vậy chỉnh phím tắt ở đâu?"
+python3 -m tensey conversation show
+python3 -m tensey conversation list
+python3 -m tensey conversation use CONVERSATION_ID
+```
+
+`current` selects the active chat and creates one on first use if necessary. Use `ask --chat --conversation CONVERSATION_ID` to write to a specific chat or `conversation show CONVERSATION_ID` to read it. `conversation delete CONVERSATION_ID` removes that conversation and its turns. HakuSpace Chat uses the current selection, and **New chat** creates a fresh selection while keeping previous chats available via the CLI.
+
+Tensey stores completed turns locally in `$XDG_STATE_HOME/tensey/conversations.sqlite3` (`~/.local/state/tensey/conversations.sqlite3` by default). Each saved reply includes `conversation_id` and `conversation_revision` in its result. Tensey includes recent complete turns that fit the model's context budget and keeps older turns in the transcript. If two requests race for the same revision, the first commit wins. The other returns `CONVERSATION_CONFLICT` in JSONL and can be retried against the updated history. Chat requests without `--conversation` run independently.
 
 ## Benchmark (3 Models × 3 Levels × 3 Prompts)
 

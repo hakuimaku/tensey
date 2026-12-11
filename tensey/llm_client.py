@@ -295,14 +295,14 @@ class LlamaServerClient:
         )
 
     @contextmanager
-    def _open_chat(
-        self, payload: dict[str, Any], run_id: str | None,
+    def _open_request(
+        self, endpoint: str, payload: dict[str, Any], run_id: str | None,
     ) -> Iterator[http.client.HTTPResponse]:
         if isinstance(run_id, str) and (message := self._failure_message(run_id)):
             raise HardwareGuardError(message)
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
-            f"{self.config.base_url}/v1/chat/completions",
+            f"{self.config.base_url}{endpoint}",
             data=data,
             headers={"Content-Type": "application/json"},
             method="POST",
@@ -344,7 +344,7 @@ class LlamaServerClient:
     def _request_chat(
         self, payload: dict[str, Any], run_id: str | None,
     ) -> tuple[str, str | None]:
-        with self._open_chat(payload, run_id) as resp:
+        with self._open_request("/v1/chat/completions", payload, run_id) as resp:
             body = json.loads(resp.read())
 
         try:
@@ -366,7 +366,7 @@ class LlamaServerClient:
     ) -> str:
         parts: list[str] = []
         timings = None
-        with self._open_chat({**payload, "stream": True}, run_id) as resp:
+        with self._open_request("/v1/chat/completions", {**payload, "stream": True}, run_id) as resp:
             for line in resp:
                 if not line.startswith(b"data:"):
                     continue
@@ -392,6 +392,22 @@ class LlamaServerClient:
                 raise EOFError("chat stream ended before [DONE]")
         self._report_decode(timings)
         return "".join(parts)
+
+    def chat_input_tokens(self, messages: list[dict[str, str]]) -> int:
+        """Count the model's formatted chat prompt, including special tokens."""
+        run_id = (self._read_state() or {}).get("run_id")
+        with self._open_request("/apply-template", {"messages": messages}, run_id) as resp:
+            body = json.loads(resp.read())
+        prompt = body.get("prompt") if isinstance(body, dict) else None
+        if not isinstance(prompt, str):
+            raise LlamaServerError("llama-server did not return a formatted chat prompt.")
+        payload = {"content": prompt, "add_special": True, "parse_special": True}
+        with self._open_request("/tokenize", payload, run_id) as resp:
+            body = json.loads(resp.read())
+        tokens = body.get("tokens") if isinstance(body, dict) else None
+        if not isinstance(tokens, list) or not tokens:
+            raise LlamaServerError("llama-server did not return chat prompt tokens.")
+        return len(tokens)
 
     def chat_text(
         self,
