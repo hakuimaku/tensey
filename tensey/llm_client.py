@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import fcntl
 import hashlib
+import http.client
 import json
+import math
 import os
 import signal
 import subprocess
@@ -13,6 +15,8 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +32,14 @@ class LlamaServerError(RuntimeError):
 class LlamaServerClient:
     """Manages local llama-server and performs chat completions."""
 
-    def __init__(self, config: TenseyConfig) -> None:
+    def __init__(
+        self,
+        config: TenseyConfig,
+        *,
+        on_decode: Callable[[tuple[int, float] | None], None] | None = None,
+    ) -> None:
         self.config = config
+        self._on_decode = on_decode
 
     def health(self) -> bool:
         """Return True if llama-server responds with a valid OK payload on /health."""
@@ -284,9 +294,10 @@ class LlamaServerClient:
             f"llama-server (pid {pid}) did not exit after SIGTERM and SIGKILL; keeping PID file."
         )
 
-    def _request_chat(
+    @contextmanager
+    def _open_chat(
         self, payload: dict[str, Any], run_id: str | None,
-    ) -> tuple[str, str | None]:
+    ) -> Iterator[http.client.HTTPResponse]:
         if isinstance(run_id, str) and (message := self._failure_message(run_id)):
             raise HardwareGuardError(message)
         data = json.dumps(payload).encode("utf-8")
@@ -298,7 +309,7 @@ class LlamaServerClient:
         )
         try:
             with urllib.request.urlopen(req, timeout=self.config.request_timeout_s) as resp:
-                body = json.loads(resp.read().decode("utf-8"))
+                yield resp
         except urllib.error.HTTPError as exc:
             detail = ""
             try:
@@ -307,7 +318,7 @@ class LlamaServerClient:
                 pass
             msg = f"llama-server HTTP {exc.code}: {detail or exc.reason}"
             raise LlamaServerError(msg) from exc
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+        except (OSError, http.client.HTTPException, EOFError, json.JSONDecodeError, UnicodeError) as exc:
             if isinstance(run_id, str):
                 # The connection may close before the supervisor records a cgroup OOM.
                 for _ in range(3):
@@ -315,6 +326,26 @@ class LlamaServerClient:
                         raise HardwareGuardError(message) from exc
                     time.sleep(0.1)
             raise LlamaServerError(f"llama-server request failed: {exc}") from exc
+
+    def _report_decode(self, timings: Any) -> None:
+        if self._on_decode is None:
+            return
+        if isinstance(timings, dict):
+            tokens = timings.get("predicted_n")
+            elapsed_ms = timings.get("predicted_ms")
+            if (
+                type(tokens) is int and tokens >= 0
+                and type(elapsed_ms) in (int, float) and math.isfinite(elapsed_ms) and elapsed_ms >= 0
+            ):
+                self._on_decode((tokens, elapsed_ms))
+                return
+        self._on_decode(None)
+
+    def _request_chat(
+        self, payload: dict[str, Any], run_id: str | None,
+    ) -> tuple[str, str | None]:
+        with self._open_chat(payload, run_id) as resp:
+            body = json.loads(resp.read())
 
         try:
             choice = body["choices"][0]
@@ -324,25 +355,63 @@ class LlamaServerClient:
             finish_reason = choice.get("finish_reason")
         except (KeyError, IndexError, TypeError) as exc:
             raise LlamaServerError(f"Unexpected response structure from llama-server: {exc}") from exc
+        self._report_decode(body.get("timings"))
         return message, finish_reason
+
+    def _stream_chat(
+        self,
+        payload: dict[str, Any],
+        run_id: str | None,
+        on_delta: Callable[[str], None],
+    ) -> str:
+        parts: list[str] = []
+        timings = None
+        with self._open_chat({**payload, "stream": True}, run_id) as resp:
+            for line in resp:
+                if not line.startswith(b"data:"):
+                    continue
+                data = line[5:].strip()
+                if data == b"[DONE]":
+                    break
+                chunk = json.loads(data)
+                if not isinstance(chunk, dict):
+                    raise LlamaServerError("Unexpected llama-server chat stream chunk.")
+                if error := chunk.get("error"):
+                    detail = error.get("message", error) if isinstance(error, dict) else error
+                    raise LlamaServerError(f"llama-server chat stream failed: {str(detail)[:200]}")
+                timings = chunk.get("timings", timings)
+                choices = chunk.get("choices") or []
+                try:
+                    content = choices[0].get("delta", {}).get("content") if choices else None
+                except (AttributeError, KeyError, TypeError) as exc:
+                    raise LlamaServerError("Unexpected llama-server chat stream delta.") from exc
+                if isinstance(content, str) and content:
+                    parts.append(content)
+                    on_delta(content)
+            else:
+                raise EOFError("chat stream ended before [DONE]")
+        self._report_decode(timings)
+        return "".join(parts)
 
     def chat_text(
         self,
         messages: list[dict[str, str]],
         *,
         temperature: float = 0.65,
+        on_delta: Callable[[str], None] | None = None,
     ) -> str:
         """Send a chat completion that returns plain text."""
         state = self._read_state()
         run_id = state.get("run_id") if state else None
-        content, _ = self._request_chat(
-            {
-                "messages": messages,
-                "temperature": temperature,
-                "max_tokens": self.config.profile.max_tokens,
-            },
-            run_id,
-        )
+        payload = {
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": self.config.profile.max_tokens,
+        }
+        if on_delta is None:
+            content, _ = self._request_chat(payload, run_id)
+        else:
+            content = self._stream_chat(payload, run_id, on_delta)
         if not content.strip():
             raise LlamaServerError("llama-server returned an empty chat response.")
         return content

@@ -86,6 +86,8 @@ python3 -m tensey ask "Move ./old.log to trash" --allow-confirm
 
 `ask --chat` makes one model request using the persona and the supplied prompt. Include any relevant context in the prompt. It supports `--stream jsonl` and returns `phase: "chat"` with empty tool lists. The agent-only flags `--allow-confirm`, `--max-steps`, and `--cwd` are unavailable in this mode.
 
+With `--chat --stream jsonl`, each `answer_delta` event carries new text in `text`. The final `result` still contains the complete `answer`. When llama-server reports decode timings for the full request, both modes include `meta.decode` with generated `tokens`, decode `time_s`, and overall `tokens_per_s`. Agent totals include its model calls and retries.
+
 ## Benchmark (3 Models × 3 Levels × 3 Prompts)
 
 Measured on CPU-only `llama-server` with:

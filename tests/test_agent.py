@@ -812,8 +812,17 @@ class TestAgentRunner(unittest.TestCase):
 class TestCliAskAndOfflineEval(unittest.TestCase):
     def test_cli_chat_sends_one_text_request_without_creating_a_tool_registry(self) -> None:
         prompt = "Máy mình đang bao nhiêu độ?\nContext: lần đo hôm qua là 45°C."
-        answer = "Mình có số đo hôm qua, còn nhiệt độ hiện tại thì chưa biết."
-        body = {"choices": [{"finish_reason": "stop", "message": {"content": answer}}]}
+        parts = ["Mình có số đo hôm qua,", " còn nhiệt độ hiện tại thì chưa biết."]
+        answer = "".join(parts)
+        chunks = [
+            {"choices": [{"delta": {"role": "assistant", "content": None}}]},
+            {"choices": [{"delta": {"reasoning_content": "Private reasoning"}}]},
+            {"choices": [{"delta": {"content": parts[0]}}], "timings": {"predicted_n": 9, "predicted_ms": 100}},
+            {"choices": [{"delta": {"content": parts[1]}}]},
+            {"choices": [{"finish_reason": "stop", "delta": {}}], "timings": {"predicted_n": 30, "predicted_ms": 1500}},
+        ]
+        body = "".join(f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n" for chunk in chunks)
+        body += "data: [DONE]\n\n"
         with (
             mock.patch.dict("os.environ", {"TENSEY_PERSONA": "on", "TENSEY_OPEN_TOOLS": "on"}),
             mock.patch("tensey.cli.check_hardware", return_value=_healthy_hw()),
@@ -823,7 +832,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
             mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
             mock.patch(
                 "tensey.llm_client.urllib.request.urlopen",
-                return_value=io.BytesIO(json.dumps(body).encode("utf-8")),
+                return_value=io.BytesIO(body.encode("utf-8")),
             ) as request,
             redirect_stdout(io.StringIO()) as stdout,
         ):
@@ -835,6 +844,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
         ensure_running.assert_called_once()
         request.assert_called_once()
         payload = json.loads(request.call_args.args[0].data)
+        self.assertIs(payload["stream"], True)
         self.assertNotIn("tools", payload)
         self.assertNotIn("response_format", payload)
         self.assertIn("23/12/2024", payload["messages"][0]["content"])
@@ -843,13 +853,44 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
         events = [json.loads(line) for line in stdout.getvalue().splitlines()]
         self.assertEqual(
             [event["event"] for event in events],
-            ["start", "server_starting", "server_ready", "thinking", "result"],
+            ["start", "server_starting", "server_ready", "thinking", "answer_delta", "answer_delta", "result"],
         )
+        self.assertEqual([event["text"] for event in events if event["event"] == "answer_delta"], parts)
         self.assertEqual(events[-1]["answer"], answer)
         self.assertEqual(events[-1]["phase"], "chat")
         self.assertEqual(events[-1]["routed_tools"], [])
         self.assertEqual(events[-1]["tool_calls"], [])
         self.assertEqual(events[-1]["meta"]["profile"], "3b/high")
+        self.assertEqual(events[-1]["meta"]["decode"], {"tokens": 30, "time_s": 1.5, "tokens_per_s": 20.0})
+
+    def test_cli_agent_sums_decode_time_and_tokens_across_requests_without_streaming(self) -> None:
+        chunks = [
+            {"choices": [{"finish_reason": "length", "message": {"content": '{"answer": "cut'}}],
+             "timings": {"predicted_n": 10, "predicted_ms": 1000}},
+            {"choices": [{"finish_reason": "stop", "message": {"content": '{"answer": "Tool-backed reply."}'}}],
+             "timings": {"predicted_n": 50, "predicted_ms": 2000}},
+        ]
+        with (
+            mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+            mock.patch("tensey.hardware.check_hardware", return_value=_healthy_hw()),
+            mock.patch("tensey.llm_client.LlamaServerClient.ensure_running"),
+            mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
+            mock.patch(
+                "tensey.llm_client.urllib.request.urlopen",
+                side_effect=[io.BytesIO(json.dumps(chunk).encode("utf-8")) for chunk in chunks],
+            ) as request,
+            redirect_stdout(io.StringIO()) as stdout,
+        ):
+            rc = main(["ask", "--stream", "jsonl", "Check CPU temperature"])
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(request.call_count, 2)
+        for call in request.call_args_list:
+            self.assertNotIn("stream", json.loads(call.args[0].data))
+        events = [json.loads(line) for line in stdout.getvalue().splitlines()]
+        self.assertNotIn("answer_delta", [event["event"] for event in events])
+        self.assertEqual(events[-1]["answer"], "Tool-backed reply.")
+        self.assertEqual(events[-1]["meta"]["decode"], {"tokens": 60, "time_s": 3.0, "tokens_per_s": 20.0})
 
     def test_cli_chat_rejects_agent_flags_without_running_inference(self) -> None:
         for flag in (["--allow-confirm"], ["--max-steps", "1"], ["--cwd", "."]):

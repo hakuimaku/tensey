@@ -468,11 +468,15 @@ def _run_chat(
         event_fn("server_ready", {"url": config.base_url})
         event_fn("thinking", {"step": 1, "max_steps": 1})
 
-    inference_start = time.monotonic()
-    answer = client.chat_text([
+    messages = [
         {"role": "system", "content": system_prompt},
         {"role": "user", "content": prompt},
-    ])
+    ]
+    inference_start = time.monotonic()
+    if event_fn:
+        answer = client.chat_text(messages, on_delta=lambda text: event_fn("answer_delta", {"text": text}))
+    else:
+        answer = client.chat_text(messages)
     finished = time.monotonic()
     inference_time = finished - inference_start
     return AgentResult(
@@ -504,7 +508,8 @@ def cmd_ask(
     cwd: str | None = None,
     chat: bool = False,
 ) -> int:
-    client = LlamaServerClient(config)
+    decode_samples: list[tuple[int, float] | None] = []
+    client = LlamaServerClient(config, on_decode=decode_samples.append)
     is_jsonl = stream == "jsonl"
     log_fn = None if (quiet or is_jsonl) else (lambda msg: print(msg, file=sys.stderr, flush=True))
     event_fn = (lambda ev, payload: emit_jsonl(ev, payload)) if is_jsonl else None
@@ -537,10 +542,20 @@ def cmd_ask(
             emit_jsonl("error", make_error("ask", _classify_ask_error(config, exc), str(exc)))
             return 1
         raise
+    data = result.to_dict()
+    observed = [sample for sample in decode_samples if sample is not None]
+    if observed and len(observed) == len(decode_samples):
+        tokens = sum(count for count, _ in observed)
+        time_s = sum(elapsed_ms for _, elapsed_ms in observed) / 1000
+        data["meta"]["decode"] = {
+            "tokens": tokens,
+            "time_s": round(time_s, 6),
+            "tokens_per_s": round(tokens / time_s, 2) if time_s > 0 else None,
+        }
     if is_jsonl:
-        emit_jsonl("result", make_ok("ask", result.to_dict()))
+        emit_jsonl("result", make_ok("ask", data))
     else:
-        print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False))
     return 0
 
 

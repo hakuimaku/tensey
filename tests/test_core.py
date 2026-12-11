@@ -608,6 +608,18 @@ class TestClientLifecycleAndJson(unittest.TestCase):
             self.assertIn("finish_reason='length'", str(ctx.exception))
             self.assertNotIn("huge_debug_blob", str(ctx.exception))
 
+    def test_chat_text_rejects_a_stream_that_ends_before_the_terminal_event(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp, "1.5b", "medium")
+            on_delta = mock.Mock()
+            with mock.patch(
+                "tensey.llm_client.urllib.request.urlopen",
+                return_value=io.BytesIO(b'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n'),
+            ):
+                with self.assertRaisesRegex(LlamaServerError, "ended before"):
+                    client.chat_text([{"role": "user", "content": "hi"}], on_delta=on_delta)
+            on_delta.assert_called_once_with("partial")
+
 
 class TestCliExplainAndMan(unittest.TestCase):
     def test_collect_man_snippet_unwraps_wrappers_and_uses_double_dash(self) -> None:
