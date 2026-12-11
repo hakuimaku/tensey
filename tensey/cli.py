@@ -6,11 +6,14 @@ import argparse
 import json
 import os
 import sys
+import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Sequence
+from typing import Any, Sequence
 
-from tensey.agent import AgentRunner, DEFAULT_MAX_STEPS
+from tensey.agent import AgentMeta, AgentResult, AgentRunner
 from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
+from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.protocol import (
@@ -428,6 +431,68 @@ def _classify_ask_error(config: TenseyConfig, exc: Exception) -> str:
     return ERR_INTERNAL
 
 
+def _run_chat(
+    config: TenseyConfig,
+    client: LlamaServerClient,
+    prompt: str,
+    event_fn: Callable[[str, dict[str, Any]], None] | None,
+) -> AgentResult:
+    if not prompt.strip():
+        raise ValueError("Chat prompt must not be empty")
+
+    started = time.monotonic()
+    profile = config.profile
+    system_prompt = (
+        "You are Tensey, a local chatbot. Reply in the user's language unless asked otherwise. "
+        "Match the level of detail to the question. Answer from your knowledge and the supplied context. "
+        "You have no tools or live access to the user's machine, files, clock, or the web. "
+        "Never claim to have checked or changed anything. Say when you lack the facts to answer."
+    )
+    if config.persona_mode != "off":
+        persona = build_persona_block(
+            persona_file=CHAT_PERSONA_FILE,
+            max_persona_chars=persona_char_budget(profile.ctx_size),
+        )
+        if persona:
+            system_prompt += f"\n\n{persona}"
+
+    if event_fn:
+        event_fn("start", {"phase": "chat", "profile": profile.name, "routed_tools": []})
+    hardware = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
+    if not hardware.can_run_local:
+        raise HardwareGuardError(hardware.reason)
+    if event_fn:
+        event_fn("server_starting", {"url": config.base_url, "profile": profile.name})
+    client.ensure_running()
+    if event_fn:
+        event_fn("server_ready", {"url": config.base_url})
+        event_fn("thinking", {"step": 1, "max_steps": 1})
+
+    inference_start = time.monotonic()
+    answer = client.chat_text([
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": prompt},
+    ])
+    finished = time.monotonic()
+    inference_time = finished - inference_start
+    return AgentResult(
+        prompt=prompt,
+        phase="chat",
+        routed_tools=[],
+        steps_taken=1,
+        answer=answer,
+        tool_calls=[],
+        meta=AgentMeta(
+            model=profile.model,
+            level=profile.level,
+            profile=profile.name,
+            inference_time_s=inference_time,
+            total_time_s=finished - started,
+            llm_turn_timings_s=[inference_time],
+        ),
+    )
+
+
 def cmd_ask(
     config: TenseyConfig,
     prompt: str,
@@ -437,17 +502,23 @@ def cmd_ask(
     quiet: bool = False,
     stream: str = "none",
     cwd: str | None = None,
+    chat: bool = False,
 ) -> int:
-    phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
-    confirm_fn = _interactive_confirm_trash if allow_confirm else None
-    registry = build_default_registry(config=config, confirm_fn=confirm_fn)
     client = LlamaServerClient(config)
     is_jsonl = stream == "jsonl"
     log_fn = None if (quiet or is_jsonl) else (lambda msg: print(msg, file=sys.stderr, flush=True))
     event_fn = (lambda ev, payload: emit_jsonl(ev, payload)) if is_jsonl else None
-    runner = AgentRunner(config, registry, client, log_fn=log_fn, event_fn=event_fn)
     try:
-        result = runner.run(prompt, phase=phase, max_steps=max_steps, cwd=cwd)
+        if chat:
+            if allow_confirm or max_steps is not None or cwd is not None:
+                raise ValueError("--chat cannot be combined with --allow-confirm, --max-steps, or --cwd")
+            result = _run_chat(config, client, prompt, event_fn)
+        else:
+            phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
+            confirm_fn = _interactive_confirm_trash if allow_confirm else None
+            registry = build_default_registry(config=config, confirm_fn=confirm_fn)
+            runner = AgentRunner(config, registry, client, log_fn=log_fn, event_fn=event_fn)
+            result = runner.run(prompt, phase=phase, max_steps=max_steps, cwd=cwd)
     except HardwareGuardError as exc:
         if is_jsonl:
             emit_jsonl("error", make_error("ask", ERR_HARDWARE_GUARD, str(exc)))
@@ -547,6 +618,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     ask = sub.add_parser("ask", help="Run the bounded local agent loop (default: read-only)")
     ask.add_argument("prompt", help="Natural-language request for tensey")
+    ask.add_argument("--chat", action="store_true", help="Ask the model directly with persona and no tools")
     ask.add_argument(
         "--max-steps",
         type=int,
@@ -625,6 +697,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 quiet=args.quiet,
                 stream=args.stream,
                 cwd=args.cwd,
+                chat=args.chat,
             )
     except HardwareGuardError as exc:
         print(f"Blocked by hardware guard: {exc}", file=sys.stderr)

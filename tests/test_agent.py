@@ -810,6 +810,62 @@ class TestAgentRunner(unittest.TestCase):
 
 
 class TestCliAskAndOfflineEval(unittest.TestCase):
+    def test_cli_chat_sends_one_text_request_without_creating_a_tool_registry(self) -> None:
+        prompt = "Máy mình đang bao nhiêu độ?\nContext: lần đo hôm qua là 45°C."
+        answer = "Mình có số đo hôm qua, còn nhiệt độ hiện tại thì chưa biết."
+        body = {"choices": [{"finish_reason": "stop", "message": {"content": answer}}]}
+        with (
+            mock.patch.dict("os.environ", {"TENSEY_PERSONA": "on", "TENSEY_OPEN_TOOLS": "on"}),
+            mock.patch("tensey.cli.check_hardware", return_value=_healthy_hw()),
+            mock.patch("tensey.cli.build_default_registry") as registry,
+            mock.patch("tensey.cli.AgentRunner") as runner,
+            mock.patch("tensey.llm_client.LlamaServerClient.ensure_running") as ensure_running,
+            mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
+            mock.patch(
+                "tensey.llm_client.urllib.request.urlopen",
+                return_value=io.BytesIO(json.dumps(body).encode("utf-8")),
+            ) as request,
+            redirect_stdout(io.StringIO()) as stdout,
+        ):
+            rc = main(["--model", "3b", "--level", "high", "ask", "--chat", "--stream", "jsonl", prompt])
+
+        self.assertEqual(rc, 0)
+        registry.assert_not_called()
+        runner.assert_not_called()
+        ensure_running.assert_called_once()
+        request.assert_called_once()
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertNotIn("tools", payload)
+        self.assertNotIn("response_format", payload)
+        self.assertIn("23/12/2024", payload["messages"][0]["content"])
+        self.assertEqual(payload["messages"][1:], [{"role": "user", "content": prompt}])
+
+        events = [json.loads(line) for line in stdout.getvalue().splitlines()]
+        self.assertEqual(
+            [event["event"] for event in events],
+            ["start", "server_starting", "server_ready", "thinking", "result"],
+        )
+        self.assertEqual(events[-1]["answer"], answer)
+        self.assertEqual(events[-1]["phase"], "chat")
+        self.assertEqual(events[-1]["routed_tools"], [])
+        self.assertEqual(events[-1]["tool_calls"], [])
+        self.assertEqual(events[-1]["meta"]["profile"], "3b/high")
+
+    def test_cli_chat_rejects_agent_flags_without_running_inference(self) -> None:
+        for flag in (["--allow-confirm"], ["--max-steps", "1"], ["--cwd", "."]):
+            with (
+                self.subTest(flag=flag),
+                mock.patch("tensey.cli.build_default_registry") as registry,
+                mock.patch("tensey.llm_client.LlamaServerClient.ensure_running") as ensure_running,
+                redirect_stdout(io.StringIO()) as stdout,
+            ):
+                rc = main(["ask", "--chat", "--stream", "jsonl", *flag, "hello"])
+
+                self.assertEqual(rc, 1)
+                self.assertEqual(json.loads(stdout.getvalue())["error"]["code"], "INVALID_ARGS")
+                registry.assert_not_called()
+                ensure_running.assert_not_called()
+
     def test_package_install_questions_use_grounded_guidance_in_the_users_language(self) -> None:
         for prompt, language, evidence in (
             ("cách cài gg chrome trên arch", "bằng tiếng Việt", "chưa xác minh"),

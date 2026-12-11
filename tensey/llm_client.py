@@ -1,4 +1,4 @@
-"""On-demand llama-server lifecycle and structured HTTP client."""
+"""On-demand llama-server lifecycle and chat completion client."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class LlamaServerError(RuntimeError):
 
 
 class LlamaServerClient:
-    """Manages local llama-server and performs schema-constrained chat completions."""
+    """Manages local llama-server and performs chat completions."""
 
     def __init__(self, config: TenseyConfig) -> None:
         self.config = config
@@ -284,6 +284,69 @@ class LlamaServerClient:
             f"llama-server (pid {pid}) did not exit after SIGTERM and SIGKILL; keeping PID file."
         )
 
+    def _request_chat(
+        self, payload: dict[str, Any], run_id: str | None,
+    ) -> tuple[str, str | None]:
+        if isinstance(run_id, str) and (message := self._failure_message(run_id)):
+            raise HardwareGuardError(message)
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.config.base_url}/v1/chat/completions",
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=self.config.request_timeout_s) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = exc.read().decode("utf-8", errors="replace").strip()[:200]
+            except OSError:
+                pass
+            msg = f"llama-server HTTP {exc.code}: {detail or exc.reason}"
+            raise LlamaServerError(msg) from exc
+        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+            if isinstance(run_id, str):
+                # The connection may close before the supervisor records a cgroup OOM.
+                for _ in range(3):
+                    if message := self._failure_message(run_id):
+                        raise HardwareGuardError(message) from exc
+                    time.sleep(0.1)
+            raise LlamaServerError(f"llama-server request failed: {exc}") from exc
+
+        try:
+            choice = body["choices"][0]
+            message = choice["message"]["content"]
+            if not isinstance(message, str):
+                raise TypeError("message content is not a string")
+            finish_reason = choice.get("finish_reason")
+        except (KeyError, IndexError, TypeError) as exc:
+            raise LlamaServerError(f"Unexpected response structure from llama-server: {exc}") from exc
+        return message, finish_reason
+
+    def chat_text(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.65,
+    ) -> str:
+        """Send a chat completion that returns plain text."""
+        state = self._read_state()
+        run_id = state.get("run_id") if state else None
+        content, _ = self._request_chat(
+            {
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": self.config.profile.max_tokens,
+            },
+            run_id,
+        )
+        if not content.strip():
+            raise LlamaServerError("llama-server returned an empty chat response.")
+        return content
+
     def chat_json(
         self,
         system_prompt: str,
@@ -302,8 +365,6 @@ class LlamaServerClient:
         run_id = state.get("run_id") if state else None
 
         for attempt in range(max_retries + 1):
-            if isinstance(run_id, str) and (message := self._failure_message(run_id)):
-                raise HardwareGuardError(message)
             payload = {
                 "messages": [
                     {"role": "system", "content": system_prompt},
@@ -320,41 +381,7 @@ class LlamaServerClient:
                     },
                 },
             }
-            data = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
-                f"{self.config.base_url}/v1/chat/completions",
-                data=data,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=self.config.request_timeout_s) as resp:
-                    body = json.loads(resp.read().decode("utf-8"))
-            except urllib.error.HTTPError as exc:
-                detail = ""
-                try:
-                    detail = exc.read().decode("utf-8", errors="replace").strip()[:200]
-                except OSError:
-                    pass
-                msg = f"llama-server HTTP {exc.code}: {detail or exc.reason}"
-                raise LlamaServerError(msg) from exc
-            except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-                if isinstance(run_id, str):
-                    # The connection may close before the supervisor records a cgroup OOM.
-                    for _ in range(3):
-                        if message := self._failure_message(run_id):
-                            raise HardwareGuardError(message) from exc
-                        time.sleep(0.1)
-                raise LlamaServerError(f"llama-server request failed: {exc}") from exc
-
-            try:
-                choice = body["choices"][0]
-                finish_reason = choice.get("finish_reason")
-                content = choice["message"]["content"]
-                if not isinstance(content, str):
-                    raise TypeError("message content is not a string")
-            except (KeyError, IndexError, TypeError) as exc:
-                raise LlamaServerError(f"Unexpected response structure from llama-server: {exc}") from exc
+            content, finish_reason = self._request_chat(payload, run_id)
 
             try:
                 parsed = json.loads(content)

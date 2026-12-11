@@ -77,9 +77,14 @@ python3 -m tensey --model 1.5b --level medium ask "Check CPU temperature and ava
 python3 -m tensey --model 3b --level high ask "what is lut command"
 python3 -m tensey --model 7b --level high ask "Compare lut, markitdown, and wallpaper_set.sh"
 
+# Chat with the selected model and Tensey's persona
+python3 -m tensey ask --chat "Why is `gio trash` safer than `rm` for user files?"
+
 # Mutating XDG Trash workflow (prompts [y/N] on normalized paths)
 python3 -m tensey ask "Move ./old.log to trash" --allow-confirm
 ```
+
+`ask --chat` makes one model request using the persona and the supplied prompt. Include any relevant context in the prompt. It supports `--stream jsonl` and returns `phase: "chat"` with empty tool lists. The agent-only flags `--allow-confirm`, `--max-steps`, and `--cwd` are unavailable in this mode.
 
 ## Benchmark (3 Models × 3 Levels × 3 Prompts)
 

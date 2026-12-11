@@ -9,6 +9,7 @@ from typing import Any
 
 CONTEXT_DIR = Path(__file__).resolve().parent / "context"
 PERSONA_FILE = CONTEXT_DIR / "persona.md"
+CHAT_PERSONA_FILE = CONTEXT_DIR / "chat_persona.md"
 TRENDS_FILE = CONTEXT_DIR / "trends.md"
 HAKUSPACE_FILE = CONTEXT_DIR / "hakuspace.md"
 
