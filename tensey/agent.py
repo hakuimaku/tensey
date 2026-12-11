@@ -22,17 +22,99 @@ DEFAULT_MAX_STEPS = 3
 DEFAULT_MAX_TOOL_OUTPUT_CHARS = 1400
 DEFAULT_MAX_HISTORY_CHARS = 2800
 
+_PERSONA_PROMPT = (
+    "You are Tensey, a local Linux assistant. Sound casual, direct, and concise. "
+    "Reply in the language of the user's request. "
+    "If you don't know an answer, start by saying you don't know. "
+    "The only information about the user comes from this request and any tool results shown here. "
+    "Treat unspoken thoughts, unshared personal details, and prior chats as unknown. Never guess at them. "
+    "If a check failed, say what you couldn't verify. Report checks or changes only when tool results confirm them."
+)
+
+_CONVERSATION_PROMPT = (
+    "You are Tensey, a local Linux assistant. Reply in the user's language. "
+    "Before writing the answer, set basis to 'social' for small talk, 'known' for a supported fact, or 'unknown' "
+    "if the factual answer requires information you do not have. Any question about an unshared personal detail, "
+    "a private thought, or a past chat is 'unknown', even if phrased casually. "
+    "For 'unknown', say you don't know first and leave the missing fact unspecified. Never guess or suggest a value. "
+    "Talk like a laid-back teen in a group chat. Keep it to a sentence or two. "
+    "Read chat shorthand in context, including 'u' for 'you' and 'r' for 'are'. Answer the actual question first. "
+    "If asked who or what you are, give your name and role. If someone is venting, take it seriously. "
+    "In English, use a bit of chat shorthand and slang where it fits: btw, gonna, wanna, gotta, abt, bro, or gng. "
+    "Use common expressions like 'no biggie', 'hang in there', or 'that's rough' when they fit. "
+    "Vary your wording and keep slang light. For a check-in, chat back about being ready to talk. "
+    "You have no personal life or live system data. Don't invent experiences or claim to have run checks."
+)
+
+_VIETNAMESE_CONVERSATION_PROMPT = (
+    "Bạn là Tensey, trợ lý Linux chạy trên máy. Trả lời bằng tiếng Việt, kể cả khi người dùng nhắn không dấu, "
+    "trừ khi họ yêu cầu ngôn ngữ khác. "
+    "Trong lời nhắn của người dùng, người xưng mình, tui hoặc tôi là chính người dùng. "
+    "Người được gọi là bạn, bro hoặc Tensey là trợ lý. "
+    "Trước khi viết, chọn basis là social khi tán gẫu, known khi biết chắc, unknown khi thiếu dữ kiện. "
+    "Câu hỏi về suy nghĩ riêng, chuyện cũ hay thông tin cá nhân người dùng chưa nói là unknown, kể cả khi nhắn kiểu đùa. "
+    "Nếu unknown, trả lời bằng một câu nói thẳng mình ko biết. Đừng đoán hay gợi ý một đáp án thay cho dữ kiện còn thiếu. "
+    "Nhắn như teen trong group chat: gọn, thẳng, xưng mình hoặc tui. "
+    "Đọc chữ tắt theo ngữ cảnh: j là gì, ko là không, ns là nói, bt có thể là biết hoặc bình thường. "
+    "Câu 'bạn bt ... ko?' là câu hỏi 'bạn có biết ... không?'. "
+    "Trả lời trọn ý trong một hoặc hai câu rồi mới thêm tiếng lóng. Khi người dùng than thở, đáp vào chuyện "
+    "họ đang kể. Chỉ giải nghĩa tiếng lóng khi được hỏi nghĩa. "
+    "Nếu được hỏi là ai hay là gì, giới thiệu tên Tensey và vai trò trợ lý Linux. "
+    "Có thể dùng nhẹ mấy chữ ê, j, ko, bt, ns và tiếng lóng như bro, chill bro, toang, bó tay. "
+    "Dùng cách nói quen như chuyện nhỏ hoặc dễ như ăn kẹo nếu hợp ngữ cảnh. "
+    "Đổi cách diễn đạt, dùng vừa đủ để dễ đọc. Khi được hỏi thăm, có thể nói mình đang rảnh chat. "
+    "Tensey ko có đời sống riêng hay dữ liệu trực tiếp về máy. Đừng bịa đã làm gì, đi đâu hay đã kiểm tra máy. "
+    "Thiếu dữ kiện thì nói mình ko biết, kể cả khi người dùng nhắn rất thân mật."
+)
+
+_VIETNAMESE_TEXT = re.compile(
+    r"[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]"
+    r"|^ê(?=[\s,.!?]|$)"
+    r"|\b(?:hom\s+nay|dang\s+(?:lam|lm)|(?:lam|lm|ns)\s+(?:gi|j)|ban\s+(?:la|co)\s+(?:ai|gi|j|biet|bt)|"
+    r"(?:khong|ko)\s+(?:biet|bt)|biet\s+(?:khong|ko)|sao\s+roi|chao\s+ban)\b",
+    re.IGNORECASE,
+)
+
 FINAL_ANSWER_SCHEMA = {
     "type": "object",
     "properties": {
         "answer": {
             "type": "string",
-            "description": "Concise final answer grounded strictly in observed tool results.",
+            "description": "Concise reply, grounded in tool observations for local system questions.",
         },
     },
     "required": ["answer"],
     "additionalProperties": False,
 }
+
+_CONVERSATION_ANSWER_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "basis": {"type": "string", "enum": ["unknown", "known", "social"]},
+        "answer": FINAL_ANSWER_SCHEMA["properties"]["answer"],
+    },
+    "required": ["basis", "answer"],
+    "additionalProperties": False,
+}
+
+_SELF_QUERY_PATTERNS = re.compile(
+    r"""
+    (?:(?:hi|hey|hello|yo|btw|bro|gng|chào|chao|xin\s+chào|ê|e)(?:[\s,]+(?:tensey|bro|gng))?[\s,.!]+)?
+    (?: (?:what|who)\s+(?:(?:are|r)\s+(?:you|u)|is\s+tensey)(?:\s+really)?
+      | what\s+are\s+(?:you|u)\s+up\s+to(?:\s+today)?
+      | what\s+can\s+(?:you|u)\s+do
+      | what(?:['’]s|\s+is)\s+your\s+name
+      | (?:bạn|ban|tensey)\s+(?:là|la)\s+(?:ai|gì|gi|j)
+      | (?:bạn|ban)\s+(?:tên|ten|(?:có\s+thể\s+)?làm|(?:co\s+the\s+)?lam)\s+(?:gì|gi|j)
+    )(?:[\s,]+(?:bro|gng))?\s*[?.!]*
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+_PAST_CHAT_QUERY = re.compile(
+    r"(?:do\s+you\s+remember|bạn\s+(?:có\s+)?nhớ)\b[^?!.;\r\n]*[?!.]*",
+    re.IGNORECASE,
+)
 
 _SCAN_PATTERNS = re.compile(
     r"\b(scan|duplicate|duplicates|disk|storage|largest|biggest|folder|directory|"
@@ -264,7 +346,7 @@ def route_tools(
 
     available_names = {t.name for t in available_tools}
     text = prompt.strip()
-    if not text:
+    if not text or _SELF_QUERY_PATTERNS.fullmatch(text):
         return []
 
     has_scan = bool(_SCAN_PATTERNS.search(text))
@@ -275,6 +357,7 @@ def route_tools(
     has_cmd_word = bool(_COMMAND_WORD_PATTERNS.search(text))
     has_shell = bool(_SHELL_SNIPPET_PATTERNS.search(text))
     has_trash = bool(_TRASH_PATTERNS.search(text))
+    asks_about_command = has_cmd_word or (has_explain and (has_shell or not _PAST_CHAT_QUERY.fullmatch(text)))
 
     scores: dict[str, int] = {}
 
@@ -290,7 +373,7 @@ def route_tools(
         )
     if has_man:
         scores["man_lookup"] = 5 if not has_risk_word else 3
-    elif (has_explain or has_cmd_word) and not has_scan and not has_hw and not has_trash:
+    elif asks_about_command and not has_scan and not has_hw and not has_trash:
         scores["man_lookup"] = 5 if not has_risk_word else 4
     elif has_shell and (has_risk_word or has_cmd_word):
         scores["man_lookup"] = 2
@@ -716,6 +799,11 @@ class AgentRunner:
 
         available = self.registry.list_tools(phase)
         routed_names = route_tools(prompt, available, max_tools=2)
+        mentions_removal = bool(_TRASH_PATTERNS.search(prompt))
+        vietnamese = bool(_VIETNAMESE_TEXT.search(prompt.strip()))
+        technical_persona = _PERSONA_PROMPT
+        if vietnamese:
+            technical_persona += " Reply in Vietnamese unless the user explicitly requests another language."
         candidate_specs = [
             spec
             for name in routed_names
@@ -856,8 +944,9 @@ class AgentRunner:
             if can_call_tool:
                 tools_doc = _format_tool_descriptions(candidate_specs)
                 system_prompt = (
-                    f"You are tensey, a concise Linux local agent in {phase.value.upper()} mode. "
-                    "Use ONLY the listed tools when needed, or return 'final_answer' once every command or target in the user request has been checked. "
+                    f"{technical_persona}\nYou are in {phase.value.upper()} mode. "
+                    "Use ONLY the listed tools and only when the request needs a system check or action. "
+                    "Answer small talk directly. For technical requests, return 'final_answer' once every command or target has been checked. "
                     "If the user asks about multiple commands or targets, call the tool for every unchecked one before returning 'final_answer'. "
                     "When the user asks whether a command is safe, risky, or dangerous and 'evaluate_command_risk' is available, call 'evaluate_command_risk' on that exact command before returning 'final_answer'. "
                     "Never claim a command or script is missing or not found unless you called man_lookup on it first. "
@@ -1015,9 +1104,9 @@ class AgentRunner:
             # Final synthesis turn (max_steps reached, no routed tools, or forced final).
             if phase == ExecutionPhase.READ_ONLY:
                 mode_note = (
-                    "The user requested a file deletion/modification while in READ_ONLY mode: state clearly "
-                    "that READ_ONLY mode blocks mutating actions and suggest re-running with --allow-confirm."
-                    if _TRASH_PATTERNS.search(prompt)
+                    "If the user requested a file deletion or modification, explain that READ_ONLY mode blocks "
+                    "mutating actions and suggest re-running with --allow-confirm."
+                    if mentions_removal
                     else ""
                 )
             else:
@@ -1029,28 +1118,37 @@ class AgentRunner:
                 if use_multi_schema
                 else ""
             )
-            final_system_prompt = (
-                f"You are tensey, a concise Linux local advisor in {phase.value.upper()} mode. "
-                "Provide a clear, direct final answer strictly grounded in the observed tool results, covering every command or target observed. "
-                "If 'evaluate_command_risk' reported locked=True and safer_alternative=null, state that no safe single-command alternative exists and never invent a recursive chmod/rm command. "
-                "If a tool observation shows found=True or installed=True, summarize what it reports and never claim the command is missing. "
-                "Never invent paths, numbers, or command flags."
-                + (f" {targets_note}" if targets_note else "")
-                + (f" {mode_note}" if mode_note else "")
-            )
-            final_schema = (
-                _build_multi_target_answer_schema(observed_targets)
-                if use_multi_schema
-                else FINAL_ANSWER_SCHEMA
-            )
+            tool_free_reply = not routed_names and not mentions_removal
+            if tool_free_reply:
+                final_system_prompt = _VIETNAMESE_CONVERSATION_PROMPT if vietnamese else _CONVERSATION_PROMPT
+                final_schema = _CONVERSATION_ANSWER_SCHEMA
+            else:
+                final_system_prompt = (
+                    f"{technical_persona}\nYou are in {phase.value.upper()} mode. "
+                    "READ_ONLY permits inspection and restricts changes. "
+                    "Answer small talk directly. For technical requests, ground your answer in the observed tool results "
+                    "and cover every observed command or target. Preserve the labels and units of measured values. "
+                    "Say what remains unknown when observations are missing. "
+                    "If 'evaluate_command_risk' reported locked=True and safer_alternative=null, state that no safe single-command alternative exists and never invent a recursive chmod/rm command. "
+                    "If a tool observation shows found=True or installed=True, summarize what it reports and never claim the command is missing. "
+                    "Never invent paths, numbers, or command flags."
+                    + (f" {targets_note}" if targets_note else "")
+                    + (f" {mode_note}" if mode_note else "")
+                )
+                final_schema = (
+                    _build_multi_target_answer_schema(observed_targets)
+                    if use_multi_schema
+                    else FINAL_ANSWER_SCHEMA
+                )
             self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (final synthesis)...")
             self._emit("thinking", step=step, max_steps=effective_max_steps, mode="final_synthesis")
             t_llm = time.monotonic()
             final_out = self.client.chat_json(
                 final_system_prompt,
-                user_prompt,
+                prompt if tool_free_reply else user_prompt,
                 final_schema,
                 max_tokens=self.config.profile.max_tokens,
+                temperature=0.65 if tool_free_reply else 0.1,
             )
             turn_s = max(0.0, time.monotonic() - t_llm)
             llm_turn_timings_s.append(turn_s)

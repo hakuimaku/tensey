@@ -521,7 +521,7 @@ class TestClientLifecycleAndJson(unittest.TestCase):
     def test_chat_json_retries_on_length_truncation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             client, _ = self._make_client(tmp, "1.5b", "medium")
-            seen_max_tokens: list[int] = []
+            seen_settings: list[tuple[int, float]] = []
 
             class FakeResp:
                 def __init__(self, payload: dict) -> None:
@@ -543,14 +543,14 @@ class TestClientLifecycleAndJson(unittest.TestCase):
 
             def fake_urlopen(req: object, timeout: float = 60.0) -> FakeResp:
                 body = json.loads(req.data.decode("utf-8"))  # type: ignore[attr-defined]
-                seen_max_tokens.append(body["max_tokens"])
+                seen_settings.append((body["max_tokens"], body["temperature"]))
                 return next(responses)
 
             with mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=fake_urlopen):
-                out = client.chat_json("sys", "usr", {"type": "object"}, max_tokens=150)
+                out = client.chat_json("sys", "usr", {"type": "object"}, max_tokens=150, temperature=0.65)
 
             self.assertEqual(out, {"summary": "complete"})
-            self.assertEqual(seen_max_tokens, [150, 300])
+            self.assertEqual(seen_settings, [(150, 0.65), (300, 0.65)])
 
     def test_chat_json_concise_error_when_always_truncated(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

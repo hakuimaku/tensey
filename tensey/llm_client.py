@@ -228,6 +228,8 @@ class LlamaServerClient:
         json_schema: dict[str, Any],
         max_tokens: int | None = None,
         max_retries: int = 1,
+        *,
+        temperature: float = 0.1,
     ) -> dict[str, Any]:
         """Send a single-turn completion constrained by JSON Schema with bounded retry."""
         effective_max_tokens = max_tokens or self.config.profile.max_tokens
@@ -239,7 +241,7 @@ class LlamaServerClient:
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
-                "temperature": 0.1,
+                "temperature": temperature,
                 "max_tokens": effective_max_tokens,
                 "response_format": {
                     "type": "json_schema",

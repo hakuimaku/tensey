@@ -215,6 +215,23 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
         self.assertEqual(route_tools("Move ./old.log to trash", confirm), ["move_to_trash"])
         self.assertEqual(route_tools("Chuyển ./old.log vào thùng rác", confirm), ["move_to_trash"])
 
+    def test_conversation_bypasses_command_lookup_without_hiding_technical_requests(self) -> None:
+        tools = build_default_registry().list_tools(ExecutionPhase.READ_ONLY)
+
+        for prompt in (
+            "What are you?", "Hey Tensey, what are you up to today?", "What is Tensey?",
+            "Bạn là gì?", "Chào Tensey, bạn có thể làm gì?",
+            "Bạn nhớ biệt danh mình kể hôm qua là gì không?",
+            "btw what are u, gng?", "bro who r u?", "ê bro, ban la j?",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(route_tools(prompt, tools), [])
+
+        self.assertEqual(route_tools("Hi, can you check my RAM?", tools), ["hardware_status"])
+        self.assertEqual(route_tools("ê bro, kiểm tra RAM hộ", tools), ["hardware_status"])
+        self.assertIn("man_lookup", route_tools("What are you? Also explain the ls command.", tools))
+        self.assertIn("man_lookup", route_tools("Bạn có nhớ lệnh lut làm gì không?", tools))
+
     def test_compact_tool_output_bounds_size(self) -> None:
         huge_man = {"binary": "tar", "found": True, "excerpt": "A" * 5000}
         compacted = compact_tool_output("man_lookup", huge_man, max_chars=400)
@@ -479,7 +496,6 @@ class TestAgentRunner(unittest.TestCase):
     def test_missing_man_target_in_draft_answer_forces_final_synthesis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = self._make_config(tmp)
-            reg = build_default_registry(config=cfg)
             mock_client = mock.MagicMock()
             mock_client.chat_json.side_effect = [
                 {"action": "call_tool", "tool": "man_lookup", "arguments": {"command": "lut"}, "answer": None},
@@ -496,7 +512,6 @@ class TestAgentRunner(unittest.TestCase):
                 },
             ]
             logs: list[str] = []
-            runner = AgentRunner(cfg, reg, mock_client, log_fn=logs.append)
             with (
                 mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
                 mock.patch(
@@ -523,6 +538,8 @@ class TestAgentRunner(unittest.TestCase):
                     ],
                 ),
             ):
+                reg = build_default_registry(config=cfg)
+                runner = AgentRunner(cfg, reg, mock_client, log_fn=logs.append)
                 result = runner.run("what lut and markitdown command do", max_steps=4)
 
             self.assertEqual(result.steps_taken, 4)
@@ -583,6 +600,37 @@ class TestAgentRunner(unittest.TestCase):
 
 
 class TestCliAskAndOfflineEval(unittest.TestCase):
+    def test_cli_small_talk_uses_generated_answer_without_tools(self) -> None:
+        for prompt, slang in (
+            ("btw what are u, bro?", "gonna"),
+            ("ê bro, bạn là j?", "toang"),
+            ("hom nay ban sao roi?", "toang"),
+            ("e bro, dang lm j?", "toang"),
+            ("Ê, bạn bt mình vừa nghĩ ra biệt danh j ko?", "toang"),
+        ):
+            with self.subTest(prompt=prompt):
+                with (
+                    mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                    mock.patch("tensey.cli.LlamaServerClient") as mock_cls,
+                    redirect_stdout(io.StringIO()) as stdout,
+                ):
+                    client = mock_cls.return_value
+                    client.chat_json.return_value = {"basis": "known", "answer": "Model-generated reply."}
+                    rc = main(["ask", prompt, "--quiet"])
+
+                self.assertEqual(rc, 0)
+                data = json.loads(stdout.getvalue())
+                self.assertEqual(data["answer"], client.chat_json.return_value["answer"])
+                self.assertNotIn("basis", data)
+                self.assertEqual(data["tool_calls"], [])
+                client.ensure_running.assert_called_once()
+                client.chat_json.assert_called_once()
+                call = client.chat_json.call_args
+                self.assertIn(slang, call.args[0])
+                self.assertEqual(call.args[1], prompt)
+                self.assertEqual(call.args[2]["required"], ["basis", "answer"])
+                self.assertGreater(call.kwargs["temperature"], 0.1)
+
     def test_cli_ask_defaults_read_only_and_handles_guard_exit_2(self) -> None:
         stdout = io.StringIO()
         stderr_logs = io.StringIO()
@@ -603,6 +651,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
         self.assertEqual(data["phase"], "read_only")
         self.assertEqual(data["steps_taken"], 1)
         self.assertEqual(data["tool_calls"][0]["tool"], "hardware_status")
+        self.assertEqual(mock_cls.return_value.chat_json.call_args.kwargs["temperature"], 0.1)
         self.assertEqual(data["meta"]["model"], "3b")
         self.assertEqual(data["meta"]["level"], "high")
         self.assertEqual(data["meta"]["profile"], "3b/high")
