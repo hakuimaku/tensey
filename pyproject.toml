@@ -15,3 +15,6 @@ tensey = "tensey.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["tensey*"]
+
+[tool.setuptools.package-data]
+tensey = ["context/*.md"]

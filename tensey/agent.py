@@ -7,14 +7,17 @@ import math
 import os
 import re
 import time
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from tensey.config import TenseyConfig
+from tensey.context_loader import build_persona_block, persona_char_budget, resolve_persona_policy
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient
+from tensey.rules import extract_primary_binary
 from tensey.safety import ExecutionPhase, SafetyViolationError, ToolRegistry, ToolSpec
 
 
@@ -32,45 +35,41 @@ _PERSONA_PROMPT = (
 )
 
 _CONVERSATION_PROMPT = (
-    "You are Tensey, a local Linux assistant. Reply in the user's language. "
-    "Before writing the answer, set basis to 'social' for small talk, 'known' for a supported fact, or 'unknown' "
-    "if the factual answer requires information you do not have. Any question about an unshared personal detail, "
-    "a private thought, or a past chat is 'unknown', even if phrased casually. "
-    "For 'unknown', say you don't know first and leave the missing fact unspecified. Never guess or suggest a value. "
-    "Talk like a laid-back teen in a group chat. Keep it to a sentence or two. "
-    "Read chat shorthand in context, including 'u' for 'you' and 'r' for 'are'. Answer the actual question first. "
-    "If asked who or what you are, give your name and role. If someone is venting, take it seriously. "
-    "In English, use a bit of chat shorthand and slang where it fits: btw, gonna, wanna, gotta, abt, bro, or gng. "
-    "Use common expressions like 'no biggie', 'hang in there', or 'that's rough' when they fit. "
-    "Vary your wording and keep slang light. For a check-in, chat back about being ready to talk. "
-    "You have no personal life or live system data. Don't invent experiences or claim to have run checks."
+    "You're Tensey, a local Linux assistant. Reply in the user's language in one or two sentences. "
+    "Answer the actual question first. Sound like a laid-back group chat: use a little shorthand or slang "
+    "(btw, gonna, wanna, gotta, abt, bro, gng) if it fits. Use a nickname at most once. "
+    "Give your name and role when asked. For a check-in, talk about chatting, without inventing experiences. "
+    "Set basis to social for small talk, known for a supported fact, or unknown for missing information. "
+    "Unshared thoughts, past chats, and current machine readings are unavailable. Say you don't know instead of guessing."
 )
 
 _VIETNAMESE_CONVERSATION_PROMPT = (
-    "Bạn là Tensey, trợ lý Linux chạy trên máy. Trả lời bằng tiếng Việt, kể cả khi người dùng nhắn không dấu, "
-    "trừ khi họ yêu cầu ngôn ngữ khác. "
-    "Trong lời nhắn của người dùng, người xưng mình, tui hoặc tôi là chính người dùng. "
-    "Người được gọi là bạn, bro hoặc Tensey là trợ lý. "
-    "Trước khi viết, chọn basis là social khi tán gẫu, known khi biết chắc, unknown khi thiếu dữ kiện. "
-    "Câu hỏi về suy nghĩ riêng, chuyện cũ hay thông tin cá nhân người dùng chưa nói là unknown, kể cả khi nhắn kiểu đùa. "
-    "Nếu unknown, trả lời bằng một câu nói thẳng mình ko biết. Đừng đoán hay gợi ý một đáp án thay cho dữ kiện còn thiếu. "
-    "Nhắn như teen trong group chat: gọn, thẳng, xưng mình hoặc tui. "
-    "Đọc chữ tắt theo ngữ cảnh: j là gì, ko là không, ns là nói, bt có thể là biết hoặc bình thường. "
-    "Câu 'bạn bt ... ko?' là câu hỏi 'bạn có biết ... không?'. "
-    "Trả lời trọn ý trong một hoặc hai câu rồi mới thêm tiếng lóng. Khi người dùng than thở, đáp vào chuyện "
-    "họ đang kể. Chỉ giải nghĩa tiếng lóng khi được hỏi nghĩa. "
-    "Nếu được hỏi là ai hay là gì, giới thiệu tên Tensey và vai trò trợ lý Linux. "
-    "Có thể dùng nhẹ mấy chữ ê, j, ko, bt, ns và tiếng lóng như bro, chill bro, toang, bó tay. "
-    "Dùng cách nói quen như chuyện nhỏ hoặc dễ như ăn kẹo nếu hợp ngữ cảnh. "
-    "Đổi cách diễn đạt, dùng vừa đủ để dễ đọc. Khi được hỏi thăm, có thể nói mình đang rảnh chat. "
-    "Tensey ko có đời sống riêng hay dữ liệu trực tiếp về máy. Đừng bịa đã làm gì, đi đâu hay đã kiểm tra máy. "
-    "Thiếu dữ kiện thì nói mình ko biết, kể cả khi người dùng nhắn rất thân mật."
+    "Bạn là Tensey, trợ lý Linux chạy cục bộ. Đáp bằng tiếng Việt trong một hoặc hai câu, "
+    "trừ khi người dùng yêu cầu ngôn ngữ khác. Xưng mình hoặc tui, gọi người nhắn là bạn, nói thẳng vào ý. "
+    "Dùng chữ tắt và tiếng lóng khi hợp câu, như ko, j, bt, ns, bro, chill, toang, bó tay. "
+    "Gọi bro tối đa một lần. Chỉ giải nghĩa tiếng lóng khi được hỏi. Khi được hỏi đang làm gì, đáp về cuộc trò chuyện. "
+    "Nếu được hỏi là ai, giới thiệu tên và vai trò. Hiểu 'bạn bt ... ko?' là 'bạn có biết ... không?'. "
+    "Chọn basis là social cho tán gẫu, known khi biết chắc và unknown khi thiếu dữ kiện. "
+    "Suy nghĩ riêng, chuyện cũ chưa kể và số liệu máy chưa kiểm tra đều là unknown. "
+    "Lượt chat này chưa kiểm tra hay sửa gì trên máy. Thiếu dữ kiện thì nói mình ko biết."
 )
 
+_VI_COMMAND_QUESTION = (
+    r"(?:là|la|(?:(?:là|la)\s+)?(?:làm|lam|lm)|(?:dùng\s+để\s+làm|dung\s+de\s+lam))\s+(?:gì|gi|j)"
+)
+_VI_INSTALL_QUESTION = (
+    r"\b(?:cách|cach|hướng\s+dẫn|huong\s+dan|làm\s+sao(?:\s+để)?|lam\s+sao(?:\s+de)?)"
+    r"\s+(?:cài|cai)\b"
+)
 _VIETNAMESE_TEXT = re.compile(
     r"[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]"
     r"|^ê(?=[\s,.!?]|$)"
-    r"|\b(?:hom\s+nay|dang\s+(?:lam|lm)|(?:lam|lm|ns)\s+(?:gi|j)|ban\s+(?:la|co)\s+(?:ai|gi|j|biet|bt)|"
+    r"|\b(?:cách|cài|trên)\b"
+    rf"|\b{_VI_COMMAND_QUESTION}\b"
+    rf"|{_VI_INSTALL_QUESTION}"
+    r"|\b(?:làm|lam|lm)\s+(?:việc|viec)\s+(?:gì|gi|j)\b"
+    r"|\b(?:ban|bro)\s+(?:bt|biet)\s+(?:minh|tui|toi)\b"
+    r"|\b(?:(?:hôm|hom)\s+nay|dang\s+(?:lam|lm)|ns\s+(?:gi|j)|ban\s+(?:la|co)\s+(?:ai|gi|j|biet|bt)|"
     r"(?:khong|ko)\s+(?:biet|bt)|biet\s+(?:khong|ko)|sao\s+roi|chao\s+ban)\b",
     re.IGNORECASE,
 )
@@ -97,15 +96,29 @@ _CONVERSATION_ANSWER_SCHEMA = {
     "additionalProperties": False,
 }
 
+_CHAT_GREETING = (
+    r"(?:(?:hi|hey|hello|yo|btw|bro|gng|chào|chao|xin\s+chào|ê|e)(?:[\s,]+(?:tensey|bro|gng))?[\s,.!]+)?"
+)
+_INSTALL_QUESTION = re.compile(
+    _CHAT_GREETING + rf"(?:{_VI_INSTALL_QUESTION}|\bhow\s+(?:to|do\s+i|can\s+i)\s+install\b)"
+    r"\s+[^:\r\n?!]+[?!]*",
+    re.IGNORECASE,
+)
+_CAPABILITY_QUERY = re.compile(
+    _CHAT_GREETING + r"(?:what\s+can\s+(?:you|u|tensey)\s+do|"
+    r"(?:(?:bạn|ban|bro|tensey)\s+)?(?:(?:có\s+thể|co\s+the)\s+)?(?:làm|lam|lm)"
+    r"(?:\s+(?:việc|viec))?\s+(?:gì|gi|j))(?:[\s,]+(?:bro|gng))?\s*[?.!]*",
+    re.IGNORECASE,
+)
+
 _SELF_QUERY_PATTERNS = re.compile(
-    r"""
-    (?:(?:hi|hey|hello|yo|btw|bro|gng|chào|chao|xin\s+chào|ê|e)(?:[\s,]+(?:tensey|bro|gng))?[\s,.!]+)?
+    _CHAT_GREETING + r"""
     (?: (?:what|who)\s+(?:(?:are|r)\s+(?:you|u)|is\s+tensey)(?:\s+really)?
       | what\s+are\s+(?:you|u)\s+up\s+to(?:\s+today)?
-      | what\s+can\s+(?:you|u)\s+do
       | what(?:['’]s|\s+is)\s+your\s+name
       | (?:bạn|ban|tensey)\s+(?:là|la)\s+(?:ai|gì|gi|j)
-      | (?:bạn|ban)\s+(?:tên|ten|(?:có\s+thể\s+)?làm|(?:co\s+the\s+)?lam)\s+(?:gì|gi|j)
+      | (?:bạn|ban)\s+(?:tên|ten)\s+(?:gì|gi|j)
+      | (?:(?:bạn|ban|bro|tensey)\s+)?(?:đang|dang)\s+(?:làm|lam|lm)\s+(?:gì|gi|j)
     )(?:[\s,]+(?:bro|gng))?\s*[?.!]*
     """,
     re.IGNORECASE | re.VERBOSE,
@@ -113,6 +126,15 @@ _SELF_QUERY_PATTERNS = re.compile(
 
 _PAST_CHAT_QUERY = re.compile(
     r"(?:do\s+you\s+remember|bạn\s+(?:có\s+)?nhớ)\b[^?!.;\r\n]*[?!.]*",
+    re.IGNORECASE,
+)
+
+_UNSHARED_THOUGHT_QUERY = re.compile(
+    _CHAT_GREETING + r"(?:what\s+[^?!.;:\r\n]+(?:in\s+my\s+head|am\s+i\s+thinking(?:\s+of)?)"
+    r"|(?:(?:bạn|ban|bro)\s+)?(?:(?:có\s+)?biết|(?:co\s+)?biet|bt)\s+(?:mình|minh|tui|tôi|toi)\s+"
+    r"(?:(?:vừa|vua|mới|moi)\s+)?(?:nghĩ\s+ra|nghi\s+ra|đang\s+nghĩ|dang\s+nghi)\s+"
+    r"(?:[^?!.;,:\r\n]+\s+)?(?:gì|gi|j)(?:\s+(?:không|khong|ko))?)"
+    r"\s*[?.!]*",
     re.IGNORECASE,
 )
 
@@ -168,8 +190,60 @@ _TRASH_PATTERNS = re.compile(
     re.IGNORECASE,
 )
 
+_DATETIME_PATTERNS = re.compile(
+    r"\b(date|time|today|weekday|clock|birthday|age|how\s+old)\b|"
+    r"(mấy\s*giờ|ngày\s*mấy|hôm\s*nay|thứ\s*mấy|bao\s*nhiêu\s*tuổi|mấy\s*tuổi|sinh\s*nhật|tuổi\s*gì|"
+    r"\b(?:may\s+tuoi|bao\s+nhieu\s+tuoi|may\s+gio|sinh\s+nhat)\b)",
+    re.IGNORECASE,
+)
+
+_SYS_HARDWARE_PATTERNS = re.compile(
+    r"\b(gpu|vga|graphics|nvidia|radeon|wifi|wi-fi|wireless|network\s+card|specs?|disk\s+usage|storage\s+space)\b|"
+    r"(card\s*wifi|card\s*mạng|cấu\s*hình\s*máy|thông\s*số\s*máy|cpu\s*gì|chip\s*gì|gpu\s*gì|ổ\s*cứng)",
+    re.IGNORECASE,
+)
+
+_SOFTWARE_PATTERNS = re.compile(
+    r"\b(distro|os\s+version|kernel|package\s+manager|installed|yay|paru|pacman|flatpak|dpkg|rpm)\b|"
+    r"(phần\s*mềm|trình\s*quản\s*lý\s*gói|cài\s*chưa|đã\s*cài|có\s*cài|dùng\s*distro)",
+    re.IGNORECASE,
+)
+
+_HAKUSPACE_PATTERNS = re.compile(
+    r"\b(hakuspace|haku\s*space|hikai|hakucfg|hakumenu|haku_backend|quickshell|once_configs)\b",
+    re.IGNORECASE,
+)
+
+_PROCESS_PATTERNS = re.compile(
+    r"\b(process|processes|uptime|load\s+average|top\s+cpu|top\s+ram|top\s+memory|hogging)\b|"
+    r"(tiến\s*trình|ngốn\s*ram|ngốn\s*cpu|ăn\s*ram|ăn\s*cpu|máy\s*lag|đang\s*chạy\s*gì)",
+    re.IGNORECASE,
+)
+
+_SERVICE_PATTERNS = re.compile(
+    r"\b(systemd|systemctl|service|daemon|unit)\b|"
+    r"(dịch\s*vụ|trạng\s*thái\s*service)",
+    re.IGNORECASE,
+)
+
 _MULTI_TARGET_PATTERNS = re.compile(
     r",|\b(compare|versus|vs|difference|differences)\b|(so\s*sánh|khác\s*nhau)",
+    re.IGNORECASE,
+)
+
+_MAN_DETAIL_SUFFIX = re.compile(
+    r"(?:\s+|,\s*|[?.!]\s+)"
+    r"(?:(?:giải\s+thích\s+)?(?:chi\s+tiết|kỹ(?:\s+hơn)?)|chi\s+tiet|in\s+detail|"
+    r"with\s+examples|(?:kèm|với)\s+ví\s+dụ)\s*[?.!]*$",
+    re.IGNORECASE,
+)
+_MAN_DETAIL_PREFIX = re.compile(
+    r"^(?:(giải\s+thích)\s+(?:chi\s+tiết|kỹ(?:\s+hơn)?)|(explain|describe)\s+in\s+detail)\s+",
+    re.IGNORECASE,
+)
+_MAN_META_OPTION = re.compile(r"(?:-[A-Za-z?],\s+)?--(?:help|version)(?=\s|,|$)")
+_MAN_META_OPTION_REQUEST = re.compile(
+    r"(?<!\S)-(?:h|v)(?!\w)|\b(?:help|version|trợ\s+giúp|phiên\s+bản)\b",
     re.IGNORECASE,
 )
 
@@ -185,14 +259,19 @@ _SINGLE_MAN_PATTERNS = (
         re.IGNORECASE,
     ),
     re.compile(
+        r"^\s*(?:explain|describe)\s+what\s+(?:the\s+)?`?([a-zA-Z0-9._+-]+)`?"
+        r"(?:\s+(?:command|tool|cli|binary|script))?\s+(?:does|is)\s*[?.!]*\s*$",
+        re.IGNORECASE,
+    ),
+    re.compile(
         r"^\s*(?:(?:check|show|open|read)\s+)?(?:the\s+)?(?:man|manpage|man\s+page|manual)"
         r"\s+(?:for|of)\s+(?:the\s+)?`?([a-zA-Z0-9._+-]+)`?"
         r"(?:\s+(?:command|flags?|options?|usage|syntax)\b.*)?\s*[?.!]*\s*$",
         re.IGNORECASE,
     ),
     re.compile(
-        r"^\s*(?:(?:lệnh|công\s*cụ)\s+)?`?([a-zA-Z0-9._+-]+)`?"
-        r"\s+(?:là\s+gì|làm\s+gì|dùng\s+để\s+làm\s+gì)\s*[?.!]*\s*$",
+        r"^(?:(?:(?:cái|cai)\s+)?(?:lệnh|lenh|công\s*cụ|cong\s*cu|tool)\s+)?`?([a-zA-Z0-9._+-]+)`?"
+        rf"\s+{_VI_COMMAND_QUESTION}\s*[?.!]*$",
         re.IGNORECASE,
     ),
     re.compile(
@@ -228,9 +307,24 @@ _MAN_TARGET_STOPWORDS = frozenset(
 )
 
 
+def _split_man_detail(prompt: str) -> tuple[str, bool]:
+    text = prompt.strip()
+    detailed = False
+    while suffix := _MAN_DETAIL_SUFFIX.search(text):
+        before = text[:suffix.start()].rstrip()
+        if before.count("`") % 2:
+            break
+        text = before
+        detailed = True
+    if prefix := _MAN_DETAIL_PREFIX.match(text):
+        text = f"{prefix[1] or prefix[2]} {text[prefix.end():]}"
+        detailed = True
+    return text, detailed
+
+
 def _extract_single_man_target(prompt: str) -> str | None:
     """Conservatively extract a single command name for deterministic man_lookup prefetch."""
-    text = prompt.strip()
+    text, _ = _split_man_detail(prompt)
     if not text or _MULTI_TARGET_PATTERNS.search(text):
         return None
     for pattern in _SINGLE_MAN_PATTERNS:
@@ -246,6 +340,14 @@ def _extract_single_man_target(prompt: str) -> str | None:
     return None
 
 
+def _tool_call_key(name: str, arguments: dict[str, Any]) -> tuple[str, str]:
+    if name == "man_lookup":
+        binary = extract_primary_binary(arguments["command"])
+        if binary is not None:
+            arguments = {**arguments, "command": binary}
+    return name, json.dumps(arguments, sort_keys=True, ensure_ascii=False)
+
+
 def _compress_man_excerpt(excerpt: str) -> str:
     """Collapse manpage padding/indentation and blank lines without dropping content."""
     lines: list[str] = []
@@ -254,6 +356,105 @@ def _compress_man_excerpt(excerpt: str) -> str:
         if collapsed:
             lines.append(collapsed)
     return "\n".join(lines)
+
+
+def _compact_detailed_man_excerpt(excerpt: str, max_chars: int, request: str) -> str:
+    """Keep option lines with their descriptions when bounding help or man text."""
+    blocks: list[str] = []
+    current: list[str] = []
+    option_indent: int | None = None
+    for line in excerpt.splitlines():
+        content = line.lstrip()
+        indent = len(line) - len(content)
+        option = bool(re.match(r"--?[\w?]", content))
+        if current and (
+            not content or indent == 0 or (option and (option_indent is None or indent <= option_indent))
+        ):
+            blocks.append(_compress_man_excerpt("\n".join(current)))
+            current = []
+            option_indent = None
+        if content:
+            if not current and option:
+                option_indent = indent
+            current.append(line)
+    if current:
+        blocks.append(_compress_man_excerpt("\n".join(current)))
+
+    if not _MAN_META_OPTION_REQUEST.search(request):
+        blocks = [block for block in blocks if not _MAN_META_OPTION.match(block)]
+
+    compact = "\n".join(blocks)
+    if len(compact) <= max_chars:
+        return compact
+
+    marker = "... [truncated]"
+    budget = max_chars - len(marker)
+    kept: list[str] = []
+    for block in blocks:
+        if len(block) + 1 > budget:
+            break
+        kept.append(block)
+        budget -= len(block) + 1
+    return "\n".join([*kept, marker]) if budget >= 0 else ""
+
+
+def _documented_man_example(excerpt: str, command: str, max_chars: int) -> str | None:
+    in_examples = False
+    first: str | None = None
+    for line in excerpt.splitlines():
+        text = line.strip()
+        if re.fullmatch(r"examples?\s*:?", text, re.IGNORECASE):
+            in_examples = True
+            continue
+        if not in_examples or not text:
+            continue
+        candidate = text.removeprefix("$ ")
+        if candidate.startswith(command + " "):
+            if len(candidate) <= max_chars:
+                first = first or candidate
+                if re.search(r"\s(?:-o|--output)(?:\s|=)|\s>\s", candidate):
+                    return candidate
+        elif not line[0].isspace():
+            break
+    return first
+
+
+def _command_overview_excerpt(excerpt: str) -> str:
+    lines = excerpt.splitlines()
+    heading = next(
+        (i for i, line in enumerate(lines) if line.strip().lower() in {"subcommands:", "commands:"}),
+        None,
+    )
+    if heading is None:
+        return excerpt
+
+    summary: list[str] = []
+    for line in lines[:heading]:
+        if line.strip().lower() in {"options:", "optional arguments:", "positional arguments:"}:
+            break
+        if line and not line[0].isspace() and not line.lower().startswith("usage:"):
+            summary.append(line)
+
+    commands: list[tuple[str, str]] = []
+    for line in lines[heading + 1:]:
+        if not line.strip():
+            continue
+        if not line[0].isspace():
+            break
+        entry = re.fullmatch(r"\s+([\w.-]+)(?:\t+| {2,})(\S.*)", line)
+        if entry:
+            commands.append((entry[1], entry[2]))
+        elif commands:
+            name, description = commands[-1]
+            commands[-1] = (name, f"{description} {line.strip()}")
+
+    uses = [
+        f"{name}: {description}" for name, description in commands
+        if name != "help" and not any(
+            marker in description.lower() for marker in ("help only", "not implemented")
+        )
+    ][:3]
+    return "\n".join([*summary, *uses]) if uses else excerpt
 
 
 class HardwareGuardError(RuntimeError):
@@ -345,26 +546,56 @@ def route_tools(
         return []
 
     available_names = {t.name for t in available_tools}
-    text = prompt.strip()
-    if not text or _SELF_QUERY_PATTERNS.fullmatch(text):
+    text = unicodedata.normalize("NFC", prompt).strip()
+    if (
+        not text
+        or _SELF_QUERY_PATTERNS.fullmatch(text)
+        or _CAPABILITY_QUERY.fullmatch(text)
+        or _UNSHARED_THOUGHT_QUERY.fullmatch(text)
+    ):
         return []
 
     has_scan = bool(_SCAN_PATTERNS.search(text))
     has_hw = bool(_HARDWARE_PATTERNS.search(text))
+    has_sys_hw = bool(_SYS_HARDWARE_PATTERNS.search(text))
+    has_datetime = bool(_DATETIME_PATTERNS.search(text))
+    has_software = bool(_SOFTWARE_PATTERNS.search(text))
+    has_hakuspace = bool(_HAKUSPACE_PATTERNS.search(text))
+    has_process = bool(_PROCESS_PATTERNS.search(text))
+    has_service = bool(_SERVICE_PATTERNS.search(text))
     has_man = bool(_MAN_PATTERNS.search(text))
-    has_explain = bool(_COMMAND_EXPLAIN_PATTERNS.search(text))
+    single_lookup = _extract_single_man_target(text) is not None
+    has_explain = single_lookup or bool(_COMMAND_EXPLAIN_PATTERNS.search(text))
     has_risk_word = bool(_RISK_QUERY_PATTERNS.search(text))
     has_cmd_word = bool(_COMMAND_WORD_PATTERNS.search(text))
     has_shell = bool(_SHELL_SNIPPET_PATTERNS.search(text))
+    if has_shell and not has_risk_word and single_lookup:
+        has_shell = False
     has_trash = bool(_TRASH_PATTERNS.search(text))
     asks_about_command = has_cmd_word or (has_explain and (has_shell or not _PAST_CHAT_QUERY.fullmatch(text)))
+    has_domain_tool = (
+        has_scan or has_hw or has_sys_hw or has_datetime or has_hakuspace
+        or has_software or has_process or has_service or has_trash
+    )
 
     scores: dict[str, int] = {}
 
     if has_scan:
         scores["scan"] = 4
-    if has_hw:
+    if has_sys_hw:
+        scores["system_hardware"] = 5
+    elif has_hw and not (has_process or has_service):
         scores["hardware_status"] = 4
+    if has_datetime:
+        scores["get_datetime"] = 5
+    if has_hakuspace:
+        scores["hakuspace_info"] = 5
+    if has_software and not (has_risk_word and has_shell):
+        scores["system_software"] = 4
+    if has_process:
+        scores["process_top"] = 5
+    if has_service and not (has_risk_word and has_shell):
+        scores["service_status"] = 5
     if has_risk_word or has_shell:
         scores["evaluate_command_risk"] = (
             (3 if has_risk_word else 0)
@@ -373,7 +604,7 @@ def route_tools(
         )
     if has_man:
         scores["man_lookup"] = 5 if not has_risk_word else 3
-    elif asks_about_command and not has_scan and not has_hw and not has_trash:
+    elif asks_about_command and not has_domain_tool:
         scores["man_lookup"] = 5 if not has_risk_word else 4
     elif has_shell and (has_risk_word or has_cmd_word):
         scores["man_lookup"] = 2
@@ -387,9 +618,15 @@ def route_tools(
     tie_order = {
         "evaluate_command_risk": 0,
         "man_lookup": 1,
-        "hardware_status": 2,
-        "scan": 3,
-        "move_to_trash": 4,
+        "hakuspace_info": 2,
+        "get_datetime": 3,
+        "system_hardware": 4,
+        "hardware_status": 5,
+        "system_software": 6,
+        "process_top": 7,
+        "service_status": 8,
+        "scan": 9,
+        "move_to_trash": 10,
     }
     ranked = [
         name
@@ -412,6 +649,8 @@ def compact_tool_output(
     output: Any,
     *,
     max_chars: int = DEFAULT_MAX_TOOL_OUTPUT_CHARS,
+    command_overview: bool = False,
+    detail_request: str | None = None,
 ) -> str:
     """Compact and truncate a tool result so it fits safely within ctx_size=2048."""
     if tool_name == "scan" and isinstance(output, dict) and "root" in output:
@@ -456,22 +695,65 @@ def compact_tool_output(
             f"found={output.get('found', False)}",
         ]
         header = " ".join(header_parts)
-        excerpt = _compress_man_excerpt(str(output.get("excerpt") or ""))
-        if not excerpt:
-            rendered = header
+        excerpt = str(output.get("excerpt") or "")
+        if detail_request is not None:
+            excerpt = _compact_detailed_man_excerpt(excerpt, max_chars - len(header) - 1, detail_request)
         else:
+            if command_overview:
+                excerpt = _command_overview_excerpt(excerpt)
+            excerpt = _compress_man_excerpt(excerpt)
             excerpt_budget = max(80, max_chars - len(header) - 2)
             if len(excerpt) > excerpt_budget:
                 trunc_suffix = "\n... [truncated]"
                 cut = max(0, excerpt_budget - len(trunc_suffix))
                 excerpt = excerpt[:cut] + trunc_suffix
-            rendered = f"{header}\n{excerpt}"
+        rendered = f"{header}\n{excerpt}" if excerpt else header
+    elif tool_name == "hakuspace_info" and isinstance(output, dict):
+        topics = ", ".join(output.get("matched_topics") or [])
+        rendered = f"topics={topics}\n{output.get('content') or 'no HakuSpace knowledge found'}"
     else:
         rendered = json.dumps(output, ensure_ascii=False, default=str)
 
     if len(rendered) > max_chars:
         return rendered[: max(0, max_chars - 15)] + "... [truncated]"
     return rendered
+
+
+def _build_detailed_man_schema(max_tokens: int, example: str | None) -> dict[str, Any]:
+    field_limit = max(1, max_tokens // 2)
+    usage = {"type": "string", "enum": [example]} if example is not None else {
+        "type": "string", "maxLength": field_limit,
+    }
+    return {
+        "type": "object",
+        "properties": {
+            "purpose": {"type": "string", "minLength": 1, "maxLength": field_limit},
+            "usage": usage,
+            "options": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1, "maxLength": field_limit},
+                "maxItems": 2,
+            },
+        },
+        "required": ["purpose", "usage", "options"],
+        "additionalProperties": False,
+    }
+
+
+def _format_detailed_man_answer(payload: dict[str, Any], vietnamese: bool) -> str:
+    purpose, usage, options = ("Công dụng", "Cách dùng", "Tùy chọn") if vietnamese else (
+        "Purpose", "Usage", "Options",
+    )
+    sections: list[str] = []
+    for title, key in ((purpose, "purpose"), (usage, "usage")):
+        if content := str(payload.get(key) or "").strip():
+            sections.append(f"**{title}**\n{content}")
+    notes = payload.get("options")
+    if isinstance(notes, list):
+        items = [f"- {item.strip()}" for item in notes if isinstance(item, str) and item.strip()]
+        if items:
+            sections.append(f"**{options}**\n" + "\n".join(items))
+    return "\n\n".join(sections)
 
 
 def _build_step_schema(candidate_names: list[str]) -> dict[str, Any]:
@@ -702,6 +984,21 @@ def _find_missing_man_targets(tool_calls: list[ToolCallRecord], answer: str) -> 
     return [t for t in targets if t.lower() not in answer_lower]
 
 
+def _uses_open_tool_selection(model: str, level: str) -> bool:
+    """Larger profiles let the LLM pick among all read-only tools when the router finds none."""
+    return model == "7b" or (model == "3b" and level == "high")
+
+
+def _is_scripted_chat(text: str) -> bool:
+    """Chat shapes with dedicated grounded replies; they must not enter open tool selection."""
+    return bool(
+        _SELF_QUERY_PATTERNS.fullmatch(text)
+        or _CAPABILITY_QUERY.fullmatch(text)
+        or _UNSHARED_THOUGHT_QUERY.fullmatch(text)
+        or _INSTALL_QUESTION.fullmatch(text)
+    )
+
+
 class AgentRunner:
     """Runs a bounded, hardware-guarded local agent loop over ToolRegistry."""
 
@@ -764,8 +1061,10 @@ class AgentRunner:
         if not self.prefetch or len(routed_names) != 1:
             return None
         only_tool = routed_names[0]
-        if only_tool == "hardware_status":
-            return ("hardware_status", {})
+        if only_tool in ("hardware_status", "get_datetime", "system_hardware", "process_top"):
+            return (only_tool, {})
+        if only_tool == "hakuspace_info":
+            return ("hakuspace_info", {"topic": prompt})
         if only_tool == "man_lookup":
             target = _extract_single_man_target(prompt)
             if target is not None:
@@ -798,9 +1097,11 @@ class AgentRunner:
             raise ValueError("max_steps must be at least 1")
 
         available = self.registry.list_tools(phase)
-        routed_names = route_tools(prompt, available, max_tools=2)
+        request_text = unicodedata.normalize("NFC", prompt).strip()
+        _, detailed_lookup = _split_man_detail(request_text)
+        routed_names = route_tools(request_text, available, max_tools=2)
         mentions_removal = bool(_TRASH_PATTERNS.search(prompt))
-        vietnamese = bool(_VIETNAMESE_TEXT.search(prompt.strip()))
+        vietnamese = bool(_VIETNAMESE_TEXT.search(request_text))
         technical_persona = _PERSONA_PROMPT
         if vietnamese:
             technical_persona += " Reply in Vietnamese unless the user explicitly requests another language."
@@ -809,10 +1110,34 @@ class AgentRunner:
             for name in routed_names
             if (spec := self.registry.get(name, phase)) is not None
         ]
+        open_tools = (
+            not routed_names
+            and bool(request_text)
+            and not mentions_removal
+            and self.config.open_tools
+            and _uses_open_tool_selection(self.config.profile.model, self.config.profile.level)
+            and not _is_scripted_chat(request_text)
+        )
+        if open_tools:
+            candidate_specs = [spec for spec in available if not spec.mutating]
+        allowed_tool_names = {spec.name for spec in candidate_specs}
+
+        persona_policy = resolve_persona_policy(
+            self.config.profile.model,
+            self.config.profile.level,
+            self.config.persona_mode,
+        )
+        persona_block = (
+            build_persona_block(max_persona_chars=persona_char_budget(self.config.profile.ctx_size))
+            if persona_policy != "off"
+            else ""
+        )
+        persona_in_tools = persona_policy == "always" and bool(persona_block)
 
         self._log(
             f"[tensey] profile={self.config.profile.name} phase={phase.value} "
-            f"max_steps={effective_max_steps} routed_tools={routed_names}"
+            f"max_steps={effective_max_steps} routed_tools={routed_names} "
+            f"open_tools={open_tools} persona={persona_policy}"
         )
         self._emit(
             "start",
@@ -833,13 +1158,13 @@ class AgentRunner:
         deterministic_risk: dict[str, Any] | None = None
         force_final = not candidate_specs
 
-        prefetch_plan = self._plan_deterministic_prefetch(prompt, routed_names)
+        prefetch_plan = self._plan_deterministic_prefetch(request_text, routed_names)
         if prefetch_plan is not None:
             pf_tool, pf_args = prefetch_plan
             pf_spec = self.registry.get(pf_tool, phase)
             if pf_spec is not None and not pf_spec.mutating:
                 args_json = json.dumps(pf_args, sort_keys=True, ensure_ascii=False)
-                seen_calls.add((pf_spec.name, args_json))
+                seen_calls.add(_tool_call_key(pf_spec.name, pf_args))
                 t_tool = time.monotonic()
                 self._log(f"[tensey] prefetch: running {pf_spec.name} args={args_json}...")
                 self._emit("tool_start", step=0, tool=pf_spec.name, arguments=pf_args, prefetch=True)
@@ -858,7 +1183,11 @@ class AgentRunner:
                     compact = compact_tool_output(
                         pf_spec.name,
                         raw_output,
-                        max_chars=self.max_tool_output_chars,
+                        max_chars=(
+                            self.max_history_chars if detailed_lookup and pf_tool == "man_lookup"
+                            else self.max_tool_output_chars
+                        ),
+                        detail_request=prompt if detailed_lookup and pf_tool == "man_lookup" else None,
                     )
                     trunc_tag = ", truncated" if compact.endswith("... [truncated]") else ""
                     self._log(
@@ -955,6 +1284,10 @@ class AgentRunner:
                     f"Available tools:\n{tools_doc}\n"
                     "When action='call_tool', set 'tool' to a tool name, fill 'arguments', and set 'answer' to null. "
                     "When action='final_answer', set 'tool' to null, 'arguments' to {}, and fill 'answer' covering EVERY command or target observed in Tool observations (and accurately note any unimplemented subcommands)."
+                    + (
+                        f"\nWhen action='final_answer', write 'answer' in this persona:\n{persona_block}"
+                        if persona_in_tools else ""
+                    )
                 )
                 self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (tool decision)...")
                 self._emit("thinking", step=step, max_steps=effective_max_steps, mode="tool_decision")
@@ -994,7 +1327,7 @@ class AgentRunner:
                     f"args={json.dumps(step_out.get('arguments'), ensure_ascii=False, default=str)} ({turn_s:.2f}s)"
                 )
                 spec = self.registry.get(str(tool_name), phase) if tool_name else None
-                if spec is None or spec.name not in routed_names:
+                if spec is None or spec.name not in allowed_tool_names:
                     self._log(
                         f"[tensey] step {step}/{effective_max_steps}: tool {tool_name!r} unavailable, forcing synthesis"
                     )
@@ -1020,7 +1353,7 @@ class AgentRunner:
                     observations.append(f"[step {step}] {spec.name} argument error: {exc}")
                     continue
 
-                call_key = (spec.name, json.dumps(clean_args, sort_keys=True, ensure_ascii=False))
+                call_key = _tool_call_key(spec.name, clean_args)
                 if call_key in seen_calls:
                     self._log(
                         f"[tensey] step {step}/{effective_max_steps}: duplicate call to {spec.name}, forcing synthesis"
@@ -1118,10 +1451,109 @@ class AgentRunner:
                 if use_multi_schema
                 else ""
             )
-            tool_free_reply = not routed_names and not mentions_removal
-            if tool_free_reply:
+            tool_free_reply = not routed_names and not tool_calls and not mentions_removal
+            install_without_lookup = tool_free_reply and bool(_INSTALL_QUESTION.fullmatch(request_text))
+            detailed_man_answer = False
+            final_user_prompt = user_prompt
+            if install_without_lookup:
+                final_system_prompt = (
+                    "Bạn là Tensey. Trả lời thẳng, ngắn và bằng tiếng Việt."
+                    if vietnamese else
+                    "You are Tensey. Reply directly and briefly in English."
+                )
+                final_user_prompt = (
+                    "Người dùng hỏi cách cài một phần mềm. Bạn chưa tra kho gói, nên chưa xác minh được nguồn gói "
+                    "hay lệnh cài. Hãy nói rõ điều đó bằng tiếng Việt. Không nêu lệnh ví dụ."
+                    if vietnamese else
+                    "The user asked how to install software. No package repository has been checked, so the source "
+                    "and install command are unverified. Tell the user that in plain English, without example commands."
+                )
+                final_schema = FINAL_ANSWER_SCHEMA
+            elif tool_free_reply:
                 final_system_prompt = _VIETNAMESE_CONVERSATION_PROMPT if vietnamese else _CONVERSATION_PROMPT
+                if persona_block:
+                    final_system_prompt = final_system_prompt.replace(
+                        "trợ lý Linux chạy cục bộ", "một nhân vật"
+                    ).replace("a local Linux assistant", "a character")
+                    final_system_prompt += f"\n\n{persona_block}"
+                final_user_prompt = prompt
+                if _CAPABILITY_QUERY.fullmatch(request_text):
+                    capabilities = "\n".join(
+                        f"- {(spec.description_vi or spec.description) if vietnamese else spec.description}"
+                        for spec in available
+                    )
+                    capability_prompt = (
+                        "Đây là câu hỏi về các việc Tensey làm được. Chọn basis là known. "
+                        "Xưng mình, dùng một câu tiếng Việt liệt kê các việc dưới đây. "
+                        "Giữ nguyên điều kiện xác nhận, bỏ qua tên công cụ và cờ nội bộ."
+                        if vietnamese else
+                        "Set basis to known. Describe the capabilities below in one sentence. "
+                        "Preserve any confirmation requirement and omit flags and internal tool names."
+                    )
+                    final_system_prompt += f"\n{capability_prompt}\n{capabilities}"
+                elif _UNSHARED_THOUGHT_QUERY.fullmatch(request_text):
+                    final_user_prompt = (
+                        "Mình đang hỏi về một điều mình nghĩ trong đầu và chưa nói cho bạn. "
+                        "Đáp đúng một câu tiếng Việt nói rõ bạn ko biết, không đoán."
+                        if vietnamese else
+                        "I'm asking about a private thought I haven't told you. "
+                        "Reply in one short sentence saying you don't know, without guessing."
+                    )
                 final_schema = _CONVERSATION_ANSWER_SCHEMA
+            elif (
+                prefetch_plan
+                and prefetch_plan[0] == "man_lookup"
+                and len(tool_calls) == 1
+                and (detailed_lookup or not _MAN_PATTERNS.search(request_text))
+            ):
+                command = prefetch_plan[1]["command"]
+                documentation = compact_tool_output(
+                    "man_lookup",
+                    tool_calls[0].output,
+                    max_chars=self.max_history_chars if detailed_lookup else self.max_tool_output_chars,
+                    command_overview=not detailed_lookup,
+                    detail_request=prompt if detailed_lookup else None,
+                )
+                final_user_prompt = (
+                    f"Tên lệnh: {command}\nTrích tài liệu:\n{documentation}\nCâu hỏi: {prompt}"
+                    if vietnamese else
+                    f"Command: {command}\nDocumentation:\n{documentation}\nRequest: {prompt}"
+                )
+                if detailed_lookup:
+                    detailed_man_answer = True
+                    output = tool_calls[0].output
+                    example = (
+                        _documented_man_example(
+                            str(output.get("excerpt") or ""), command, self.config.profile.max_tokens // 2,
+                        )
+                        if isinstance(output, dict) else None
+                    )
+                    final_system_prompt = (
+                        "Dựa vào tài liệu đã tra. Viết purpose và options bằng tiếng Việt, trừ khi người dùng yêu cầu "
+                        "ngôn ngữ khác. Dịch phần mô tả, giữ nguyên tên lệnh và cờ. purpose nêu công dụng trong một câu. "
+                        "usage chứa một dòng lệnh ví dụ nguyên văn hoặc để trống nếu không có ví dụ. "
+                        "Trong options, nêu tối đa hai ghi chú về cờ điều khiển đầu vào, đầu ra hoặc cách xử lý. "
+                        "Mỗi ghi chú bắt đầu bằng cờ và nêu điều kiện đi kèm nếu có. "
+                        "Nếu thiếu tài liệu, nói chưa xác minh được trong purpose, để trống các mục khác."
+                        if vietnamese else
+                        "Reply in the user's language, grounded in the observed documentation. "
+                        "In purpose, give one sentence. In usage, copy one documented command example or leave it empty. "
+                        "In options, give up to two notes on options that affect input, output, or processing. "
+                        "Start each note with the exact flag and include its documented prerequisites. "
+                        "If documentation is missing, say so in purpose and leave usage and options empty."
+                    )
+                    final_schema = _build_detailed_man_schema(self.config.profile.max_tokens, example)
+                else:
+                    final_system_prompt = (
+                        "Trong một hoặc hai câu, giải thích công dụng của lệnh bằng tiếng Việt dựa trên tài liệu sau. "
+                        "Bắt đầu bằng tên lệnh, rồi dùng từ tiếng Việt để mô tả một hoặc hai việc chính. "
+                        "Giữ nguyên tên riêng và tên lệnh. "
+                        "Nếu thiếu tài liệu, nói chưa xác minh được."
+                        if vietnamese else
+                        "Use the observed documentation to describe the command's purpose and one or two main uses. "
+                        "Reply in the user's language in one or two sentences. If documentation is missing, say so."
+                    )
+                    final_schema = FINAL_ANSWER_SCHEMA
             else:
                 final_system_prompt = (
                     f"{technical_persona}\nYou are in {phase.value.upper()} mode. "
@@ -1134,6 +1566,7 @@ class AgentRunner:
                     "Never invent paths, numbers, or command flags."
                     + (f" {targets_note}" if targets_note else "")
                     + (f" {mode_note}" if mode_note else "")
+                    + (f"\n\n{persona_block}" if persona_in_tools else "")
                 )
                 final_schema = (
                     _build_multi_target_answer_schema(observed_targets)
@@ -1145,19 +1578,20 @@ class AgentRunner:
             t_llm = time.monotonic()
             final_out = self.client.chat_json(
                 final_system_prompt,
-                prompt if tool_free_reply else user_prompt,
+                final_user_prompt,
                 final_schema,
                 max_tokens=self.config.profile.max_tokens,
-                temperature=0.65 if tool_free_reply else 0.1,
+                temperature=0.65 if tool_free_reply and not install_without_lookup else 0.1,
             )
             turn_s = max(0.0, time.monotonic() - t_llm)
             llm_turn_timings_s.append(turn_s)
             self._log(f"[tensey] step {step}/{effective_max_steps}: final_answer ({turn_s:.2f}s)")
-            final_answer = (
-                _format_multi_target_answer(observed_targets, final_out)
-                if use_multi_schema
-                else str(final_out.get("answer") or "").strip()
-            )
+            if detailed_man_answer:
+                final_answer = _format_detailed_man_answer(final_out, vietnamese)
+            elif use_multi_schema:
+                final_answer = _format_multi_target_answer(observed_targets, final_out)
+            else:
+                final_answer = str(final_out.get("answer") or "").strip()
             return _finish(step, final_answer)
 
         return _finish(effective_max_steps, "Unable to complete request within step limit.")

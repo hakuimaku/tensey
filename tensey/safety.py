@@ -44,6 +44,7 @@ class ToolSpec:
     mutating: bool
     handler: Callable[..., Any]
     parameters_schema: dict[str, Any] = field(default_factory=_default_parameters_schema)
+    description_vi: str | None = None
 
 
 class ToolRegistry:
@@ -307,8 +308,16 @@ def build_default_registry(
     confirm_fn: Callable[[list[Path]], bool] | None = None,
 ) -> ToolRegistry:
     """Create a ToolRegistry populated with deterministic built-in tensey tools."""
+    from tensey.context_loader import query_hakuspace_info
     from tensey.hardware import check_hardware
     from tensey.scanner import scan_directory
+    from tensey.system_tools import (
+        get_datetime_info,
+        get_process_top_info,
+        get_service_status_info,
+        get_system_hardware_info,
+        get_system_software_info,
+    )
 
     max_temp_c = config.max_temp_c if config is not None else 82.0
     min_avail_ram_mb = config.min_avail_ram_mb if config is not None else 3072
@@ -335,6 +344,7 @@ def build_default_registry(
         ToolSpec(
             name="scan",
             description="Deterministically scan a directory for file sizes, extensions, and duplicate files.",
+            description_vi="Quét thư mục để xem kích thước, loại tệp và tìm tệp trùng.",
             mutating=False,
             handler=_scan_handler,
             parameters_schema={
@@ -358,6 +368,7 @@ def build_default_registry(
         ToolSpec(
             name="hardware_status",
             description="Check current CPU temperature, thermal guard status, and available/total RAM.",
+            description_vi="Xem nhiệt độ CPU, trạng thái bảo vệ nhiệt và dung lượng RAM.",
             mutating=False,
             handler=_hardware_handler,
             parameters_schema={
@@ -371,6 +382,7 @@ def build_default_registry(
         ToolSpec(
             name="evaluate_command_risk",
             description="Deterministically evaluate whether a Linux shell command is high risk, low risk, or requires caution.",
+            description_vi="Đánh giá mức rủi ro của lệnh shell.",
             mutating=False,
             handler=_assess_command_tool,
             parameters_schema={
@@ -391,6 +403,7 @@ def build_default_registry(
         ToolSpec(
             name="man_lookup",
             description="Look up what a Linux command or script (including local .sh scripts on PATH) does via man, --help, -h, and whatis.",
+            description_vi="Tra tài liệu về công dụng của lệnh Linux và script cục bộ.",
             mutating=False,
             handler=lookup_manpage,
             parameters_schema={
@@ -403,10 +416,87 @@ def build_default_registry(
             },
         )
     )
+    def _ro_tool(name, description, description_vi, handler, properties=None, required=None):
+        schema: dict[str, Any] = {
+            "type": "object",
+            "properties": properties or {},
+            "additionalProperties": False,
+        }
+        if required:
+            schema["required"] = required
+        registry.register(
+            ToolSpec(
+                name=name,
+                description=description,
+                description_vi=description_vi,
+                mutating=False,
+                handler=handler,
+                parameters_schema=schema,
+            )
+        )
+
+    _ro_tool(
+        "get_datetime",
+        "Get current local date, time, weekday, timezone, and Tensey's exact age since 2024-12-23.",
+        "Xem ngày giờ hiện tại và tuổi chính xác của Tensey.",
+        get_datetime_info,
+    )
+    _ro_tool(
+        "system_hardware",
+        "Inspect detailed hardware: CPU model/cores/temp, RAM, GPU, Wi-Fi/network cards, and root disk usage.",
+        "Xem phần cứng máy: CPU, RAM, GPU, card Wi-Fi/mạng và ổ đĩa.",
+        get_system_hardware_info,
+    )
+    _ro_tool(
+        "system_software",
+        "Inspect OS distro, kernel, WM/desktop, package managers, and optionally check if a package/app is installed.",
+        "Xem distro, kernel, môi trường desktop, trình quản lý gói và kiểm tra một phần mềm đã cài chưa.",
+        get_system_software_info,
+        {
+            "query": {
+                "type": ["string", "null"],
+                "description": "Optional package or binary name to check whether it is installed.",
+            },
+        },
+    )
+    _ro_tool(
+        "hakuspace_info",
+        "Look up curated HakuSpace docs (overview, modes, core scripts, managed configs, management, keybindings, troubleshooting).",
+        "Tra cứu kiến thức về HakuSpace: chế độ shell, script core, config được quản lý, phím tắt.",
+        query_hakuspace_info,
+        {
+            "topic": {
+                "type": ["string", "null"],
+                "description": "Topic or keyword: overview, modes, scripts, configs, management, keybindings, troubleshooting.",
+            },
+        },
+    )
+    _ro_tool(
+        "process_top",
+        "Show system uptime, load average, and top processes by CPU or memory usage.",
+        "Xem uptime, tải hệ thống và các tiến trình ngốn CPU/RAM nhất.",
+        get_process_top_info,
+        {
+            "limit": {"type": "integer", "minimum": 1, "maximum": 15},
+            "sort_by": {"type": "string", "enum": ["cpu", "mem"]},
+        },
+    )
+    _ro_tool(
+        "service_status",
+        "Check read-only systemd service status (active/enabled) for user or system units.",
+        "Kiểm tra trạng thái dịch vụ systemd (chỉ đọc).",
+        get_service_status_info,
+        {
+            "service": {"type": "string", "description": "Systemd unit name (e.g. pipewire, NetworkManager, bluetooth)."},
+            "scope": {"type": "string", "enum": ["auto", "user", "system"]},
+        },
+        ["service"],
+    )
     registry.register(
         ToolSpec(
             name="move_to_trash",
             description="Safely move files or symlinks to XDG Trash via gio trash after explicit user confirmation.",
+            description_vi="Chuyển tệp hoặc liên kết vào thùng rác sau khi người dùng xác nhận.",
             mutating=True,
             handler=_trash_handler,
             parameters_schema={

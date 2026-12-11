@@ -55,7 +55,18 @@ class TestBuiltInRegistryTools(unittest.TestCase):
         ro_tools = {t.name: t for t in reg.list_tools(ExecutionPhase.READ_ONLY)}
         self.assertEqual(
             set(ro_tools),
-            {"scan", "hardware_status", "evaluate_command_risk", "man_lookup"},
+            {
+                "scan",
+                "hardware_status",
+                "evaluate_command_risk",
+                "man_lookup",
+                "get_datetime",
+                "system_hardware",
+                "system_software",
+                "hakuspace_info",
+                "process_top",
+                "service_status",
+            },
         )
         self.assertIsNone(reg.get("move_to_trash", ExecutionPhase.READ_ONLY))
 
@@ -204,6 +215,9 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
         self.assertEqual(route_tools("what does lut do", ro), ["man_lookup"])
         self.assertEqual(route_tools("what lut and markitdown command do", ro), ["man_lookup"])
         self.assertEqual(route_tools("lệnh lut làm gì", ro), ["man_lookup"])
+        self.assertEqual(route_tools("cái tool lut là làm j", ro), ["man_lookup"])
+        self.assertEqual(route_tools("lut lam j", ro), ["man_lookup"])
+        self.assertEqual(route_tools("cái tool git là làm j", ro), ["man_lookup"])
         self.assertEqual(route_tools("Compare lut, markitdown, and wallpaper_set.sh", ro)[0], "man_lookup")
         self.assertEqual(route_tools("So sánh lut và markitdown", ro)[0], "man_lookup")
 
@@ -223,6 +237,7 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
             "Bạn là gì?", "Chào Tensey, bạn có thể làm gì?",
             "Bạn nhớ biệt danh mình kể hôm qua là gì không?",
             "btw what are u, gng?", "bro who r u?", "ê bro, ban la j?",
+            "ê bro đang lm j", "bro có thể làm việc j", "btw what can u do?",
         ):
             with self.subTest(prompt=prompt):
                 self.assertEqual(route_tools(prompt, tools), [])
@@ -237,6 +252,57 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
         compacted = compact_tool_output("man_lookup", huge_man, max_chars=400)
         self.assertLessEqual(len(compacted), 400)
         self.assertIn("truncated", compacted)
+
+    def test_detailed_man_compaction_keeps_option_descriptions_intact(self) -> None:
+        output = {
+            "binary": "markitdown",
+            "found": True,
+            "excerpt": (
+                "usage: markitdown FILE\nConvert files to Markdown.\n"
+                "options:\n  -h, --help  Show help and exit.\n"
+                "  -o FILE   Save the result.\n"
+                "            Defaults to stdout if omitted.\n"
+                "  --use-cu  Use Azure Content Understanding.\n"
+                "            Requires --cu-endpoint or its environment variable.\n"
+            ),
+        }
+        request = "What does markitdown do in detail?"
+        full = compact_tool_output("man_lookup", output, detail_request=request)
+        requested_help = compact_tool_output("man_lookup", output, detail_request="Explain the --help option.")
+        cutoff = full.index("\n--use-cu")
+        budget = cutoff + len("\n... [truncated]\n--use-cu")
+
+        compact = compact_tool_output("man_lookup", output, max_chars=budget, detail_request=request)
+
+        self.assertEqual(compact, full[:cutoff] + "\n... [truncated]")
+        self.assertLessEqual(len(compact), budget)
+        self.assertNotIn("--help", full)
+        self.assertIn("--help", requested_help)
+
+    def test_command_overview_keeps_purpose_and_documented_subcommands(self) -> None:
+        compacted = compact_tool_output(
+            "man_lookup",
+            {
+                "binary": "lut",
+                "found": True,
+                "excerpt": (
+                    "usage: lut COMMAND\nLinux Utility Toolkit\noptions:\n  --version   Show version\n"
+                    "subcommands:\n  COMMAND\n    help     Show command help\n"
+                    "    wifi     Manage Wi-Fi connections. [help only; not\n"
+                    "             implemented]\n    search   Search file contents\n"
+                    "    file     Inspect files\n    archive  Inspect archives\n"
+                    "Exit codes:\n  0   success\n"
+                ),
+            },
+            command_overview=True,
+        )
+
+        self.assertIn("Linux Utility Toolkit", compacted)
+        self.assertIn("search: Search file contents", compacted)
+        self.assertIn("file: Inspect files", compacted)
+        self.assertNotIn("wifi", compacted)
+        self.assertNotIn("--version", compacted)
+        self.assertNotIn("Exit codes", compacted)
 
         padded_man = {
             "binary": "hyprctl",
@@ -552,6 +618,150 @@ class TestAgentRunner(unittest.TestCase):
             self.assertIn("markitdown", result.answer)
             self.assertIn("omitted ['markitdown']", "\n".join(logs))
 
+    def test_colloquial_vietnamese_command_lookup_uses_one_model_turn(self) -> None:
+        for prompt, command in (
+            ("cái tool lut là làm j", "lut"),
+            ("cai tool LUT la lam j", "LUT"),
+        ):
+            with self.subTest(prompt=prompt), tempfile.TemporaryDirectory() as tmp:
+                cfg = self._make_config(tmp)
+                client = mock.MagicMock()
+                client.chat_json.return_value = {"answer": f"{command} là một bộ công cụ Linux."}
+                with (
+                    mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                    mock.patch(
+                        "tensey.safety.lookup_manpage",
+                        return_value={"binary": command, "found": True, "excerpt": "Linux toolkit"},
+                    ) as lookup,
+                ):
+                    runner = AgentRunner(cfg, build_default_registry(config=cfg), client)
+                    result = runner.run(prompt)
+
+                lookup.assert_called_once_with(command=command)
+                client.chat_json.assert_called_once()
+                self.assertEqual(result.steps_taken, 1)
+                self.assertEqual(result.tool_calls[0].step, 0)
+                self.assertIn("bằng tiếng Việt", client.chat_json.call_args.args[0])
+                self.assertIn(prompt, client.chat_json.call_args.args[1])
+
+    def test_lookup_detail_controls_the_answer_without_an_extra_lookup_turn(self) -> None:
+        excerpt = (
+            "usage: markitdown filename\nConvert files to Markdown.\n"
+            "EXAMPLE:\n    markitdown example.pdf\n    OR\n    markitdown example.pdf -o example.md\n"
+            "options:\n  --output FILE   Save Markdown to a file.\n"
+            "  --use-cu       Use Azure Content Understanding.\n"
+            "                 Requires --cu-endpoint.\n"
+            "  --cu-analyzer ID  Optional analyzer. Defaults to auto-selection.\n"
+        )
+        for prompt, name, detail, expected_instruction in (
+            ("cái lệnh markitdown là làm gì", "markitdown", False, "Trong một hoặc hai câu"),
+            ("cái lệnh markitdown là làm gì chi tiết", "markitdown", True, "một dòng lệnh ví dụ"),
+            ("cái lệnh markitdown là làm gì, chi tiết", "markitdown", True, "một dòng lệnh ví dụ"),
+            ("Giải thích kỹ lệnh MarkItDown", "MarkItDown", True, "một dòng lệnh ví dụ"),
+            ("What does markitdown do in detail?", "markitdown", True, "one documented command example"),
+            ("Explain in detail what markitdown does.", "markitdown", True, "one documented command example"),
+        ):
+            with self.subTest(prompt=prompt), tempfile.TemporaryDirectory() as tmp:
+                cfg = self._make_config(tmp)
+                client = mock.MagicMock()
+                command_excerpt = excerpt.replace("markitdown", name)
+                client.chat_json.return_value = (
+                    {
+                        "purpose": "Convert files to Markdown.",
+                        "usage": f"{name} example.pdf -o example.md",
+                        "options": ["--use-cu requires --cu-endpoint."],
+                    }
+                    if detail else {"answer": "Generated response."}
+                )
+                with (
+                    mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                    mock.patch(
+                        "tensey.safety.lookup_manpage",
+                        return_value={"binary": name, "found": True, "excerpt": command_excerpt},
+                    ) as lookup,
+                ):
+                    runner = AgentRunner(
+                        cfg, build_default_registry(config=cfg), client,
+                        max_tool_output_chars=190, max_history_chars=450,
+                    )
+                    result = runner.run(prompt)
+
+                lookup.assert_called_once_with(command=name)
+                client.chat_json.assert_called_once()
+                self.assertEqual(result.steps_taken, 1)
+                self.assertEqual(result.tool_calls[0].step, 0)
+                self.assertEqual(result.tool_calls[0].output["excerpt"], command_excerpt)
+                system_prompt, user_prompt, schema = client.chat_json.call_args.args
+                self.assertIn(prompt, user_prompt)
+                self.assertIn(expected_instruction, system_prompt)
+                if detail:
+                    self.assertIn("Requires --cu-endpoint.", user_prompt)
+                    self.assertIn("--cu-analyzer ID", user_prompt)
+                    self.assertEqual(schema["required"], ["purpose", "usage", "options"])
+                    self.assertEqual(schema["properties"]["usage"]["enum"], [f"{name} example.pdf -o example.md"])
+                    self.assertIn(f"{name} example.pdf -o example.md", result.answer)
+                    self.assertIn("- --use-cu requires --cu-endpoint.", result.answer)
+                else:
+                    self.assertNotIn("--cu-analyzer ID", user_prompt)
+                    self.assertEqual(schema, FINAL_ANSWER_SCHEMA)
+
+    def test_detail_modifier_does_not_hide_a_multi_target_comparison(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            registry = build_default_registry(config=cfg)
+            runner = AgentRunner(cfg, registry, mock.MagicMock())
+            for prompt in (
+                "So sánh markitdown và pandoc, chi tiết",
+                "Compare markitdown, pandoc in detail",
+            ):
+                with self.subTest(prompt=prompt):
+                    self.assertIsNone(runner._plan_deterministic_prefetch(prompt, ["man_lookup"]))
+
+    def test_man_lookup_alias_uses_the_same_duplicate_key(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            client = mock.MagicMock()
+            client.chat_json.side_effect = [
+                {"action": "call_tool", "tool": "man_lookup", "arguments": {"command": "lut"}, "answer": None},
+                {"action": "call_tool", "tool": "man_lookup", "arguments": {"command": "lut help"}, "answer": None},
+                {"answer": "LUT is a Linux toolkit."},
+            ]
+            with (
+                mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                mock.patch(
+                    "tensey.safety.lookup_manpage",
+                    return_value={"binary": "lut", "found": True, "excerpt": "Linux toolkit"},
+                ) as lookup,
+            ):
+                runner = AgentRunner(cfg, build_default_registry(config=cfg), client, prefetch=False)
+                result = runner.run("Explain the lut command", max_steps=4)
+
+            lookup.assert_called_once_with(command="lut")
+            self.assertEqual(len(result.tool_calls), 1)
+            self.assertEqual(result.steps_taken, 3)
+
+    def test_capability_context_only_describes_tools_allowed_in_the_phase(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            registry = build_default_registry(config=cfg)
+            client = mock.MagicMock()
+            client.chat_json.return_value = {"basis": "known", "answer": "Generated overview."}
+            runner = AgentRunner(cfg, registry, client)
+            with mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()):
+                read_only = runner.run("bro có thể làm việc j")
+                confirm = runner.run("btw what can u do?", phase=ExecutionPhase.CONFIRM_REQUIRED)
+
+            first_system, second_system = (call.args[0] for call in client.chat_json.call_args_list)
+            for spec in registry.list_tools(ExecutionPhase.READ_ONLY):
+                self.assertIn(spec.description_vi or spec.description, first_system)
+                self.assertIn(spec.description, second_system)
+            trash = registry.get("move_to_trash", ExecutionPhase.CONFIRM_REQUIRED)
+            assert trash is not None
+            self.assertNotIn(trash.description_vi or trash.description, first_system)
+            self.assertIn(trash.description, second_system)
+            self.assertEqual(read_only.tool_calls, [])
+            self.assertEqual(confirm.tool_calls, [])
+
     def test_duplicate_tool_call_forces_final_synthesis(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             cfg = self._make_config(tmp)
@@ -600,13 +810,42 @@ class TestAgentRunner(unittest.TestCase):
 
 
 class TestCliAskAndOfflineEval(unittest.TestCase):
+    def test_package_install_questions_use_grounded_guidance_in_the_users_language(self) -> None:
+        for prompt, language, evidence in (
+            ("cách cài gg chrome trên arch", "bằng tiếng Việt", "chưa xác minh"),
+            ("cach cai google chrome tren arch", "bằng tiếng Việt", "chưa xác minh"),
+            ("ê bro, cách cài gg chrome trên arch", "bằng tiếng Việt", "chưa xác minh"),
+            ("How do I install Google Chrome on Arch?", "in English", "are unverified"),
+        ):
+            with self.subTest(prompt=prompt):
+                with (
+                    mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                    mock.patch("tensey.cli.LlamaServerClient") as mock_cls,
+                    redirect_stdout(io.StringIO()) as stdout,
+                ):
+                    client = mock_cls.return_value
+                    client.chat_json.return_value = {"answer": "Generated package guidance."}
+                    rc = main(["ask", prompt, "--quiet"])
+
+                self.assertEqual(rc, 0)
+                result = json.loads(stdout.getvalue())
+                self.assertEqual(result["prompt"], prompt)
+                self.assertEqual(result["tool_calls"], [])
+                client.chat_json.assert_called_once()
+                call = client.chat_json.call_args
+                self.assertIn(language, call.args[0])
+                self.assertNotIn("gng", call.args[0])
+                self.assertIn(evidence, call.args[1])
+                self.assertNotIn("chrome", call.args[1].lower())
+                self.assertEqual(call.args[2], FINAL_ANSWER_SCHEMA)
+                self.assertEqual(call.kwargs["temperature"], 0.1)
+
     def test_cli_small_talk_uses_generated_answer_without_tools(self) -> None:
         for prompt, slang in (
             ("btw what are u, bro?", "gonna"),
             ("ê bro, bạn là j?", "toang"),
             ("hom nay ban sao roi?", "toang"),
             ("e bro, dang lm j?", "toang"),
-            ("Ê, bạn bt mình vừa nghĩ ra biệt danh j ko?", "toang"),
         ):
             with self.subTest(prompt=prompt):
                 with (
@@ -630,6 +869,29 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
                 self.assertEqual(call.args[1], prompt)
                 self.assertEqual(call.args[2]["required"], ["basis", "answer"])
                 self.assertGreater(call.kwargs["temperature"], 0.1)
+
+    def test_unshared_thought_requests_get_an_abstention_instruction(self) -> None:
+        for prompt, wording in (
+            ("Ê, bạn bt mình vừa nghĩ ra biệt danh j ko?", "nói rõ bạn ko biết"),
+            ("e ban bt minh vua nghi ra biet danh j ko?", "nói rõ bạn ko biết"),
+            ("What nickname did I just make up in my head?", "saying you don't know"),
+        ):
+            with self.subTest(prompt=prompt):
+                with (
+                    mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                    mock.patch("tensey.cli.LlamaServerClient") as mock_cls,
+                    redirect_stdout(io.StringIO()) as stdout,
+                ):
+                    client = mock_cls.return_value
+                    client.chat_json.return_value = {"basis": "unknown", "answer": "Generated abstention."}
+                    rc = main(["ask", prompt, "--quiet"])
+
+                self.assertEqual(rc, 0)
+                data = json.loads(stdout.getvalue())
+                self.assertEqual(data["prompt"], prompt)
+                self.assertEqual(data["tool_calls"], [])
+                client.chat_json.assert_called_once()
+                self.assertIn(wording, client.chat_json.call_args.args[1])
 
     def test_cli_ask_defaults_read_only_and_handles_guard_exit_2(self) -> None:
         stdout = io.StringIO()

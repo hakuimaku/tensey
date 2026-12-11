@@ -80,6 +80,7 @@ def get_default_threads(
 
 VALID_MODELS = ("1.5b", "3b", "7b")
 VALID_LEVELS = ("low", "medium", "high")
+VALID_PERSONA_MODES = ("auto", "on", "off")
 
 MODEL_FILES: dict[str, str] = {
     "1.5b": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
@@ -143,6 +144,8 @@ class TenseyConfig:
     log_file: Path
     request_timeout_s: float = 60.0
     startup_timeout_s: float = 30.0
+    persona_mode: str = "auto"
+    open_tools: bool = False
 
     @property
     def base_url(self) -> str:
@@ -232,6 +235,11 @@ def load_config(
     if request_timeout_s <= 0:
         raise ValueError("TENSEY_REQUEST_TIMEOUT_S must be positive")
 
+    persona_mode = (_env_get("TENSEY_PERSONA", "auto", file_env) or "auto").strip().lower()
+    if persona_mode not in VALID_PERSONA_MODES:
+        valid = ", ".join(VALID_PERSONA_MODES)
+        raise ValueError(f"Unknown TENSEY_PERSONA {persona_mode!r}. Valid values: {valid}")
+
     return TenseyConfig(
         server_bin=server_bin,
         host=_env_get("TENSEY_HOST", "127.0.0.1", file_env) or "127.0.0.1",
@@ -244,4 +252,7 @@ def load_config(
         log_file=runtime_dir / "llama-server.log",
         request_timeout_s=request_timeout_s,
         startup_timeout_s=startup_timeout_s,
+        persona_mode=persona_mode,
+        open_tools=(_env_get("TENSEY_OPEN_TOOLS", "off", file_env) or "off").strip().lower()
+        in ("1", "true", "on", "yes"),
     )
