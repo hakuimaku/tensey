@@ -15,7 +15,7 @@ from typing import Any
 
 from tensey.config import TenseyConfig
 from tensey.context_loader import build_persona_block, persona_char_budget, resolve_persona_policy
-from tensey.hardware import check_hardware
+from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient
 from tensey.rules import extract_primary_binary
 from tensey.safety import ExecutionPhase, SafetyViolationError, ToolRegistry, ToolSpec
@@ -455,10 +455,6 @@ def _command_overview_excerpt(excerpt: str) -> str:
         )
     ][:3]
     return "\n".join([*summary, *uses]) if uses else excerpt
-
-
-class HardwareGuardError(RuntimeError):
-    """Raised when thermal or memory guardrails block local LLM inference."""
 
 
 @dataclass(frozen=True)

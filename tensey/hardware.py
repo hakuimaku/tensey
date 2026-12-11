@@ -20,6 +20,10 @@ PREFERRED_HWMON_DRIVERS = ("k10temp", "zenpower", "coretemp", "cpu_thermal", "ac
 _PREFERRED_HWMON_LABEL_TOKENS = ("tdie", "tctl", "package id 0", "package", "cpu")
 
 
+class HardwareGuardError(RuntimeError):
+    """Local inference was blocked or stopped to protect the system."""
+
+
 @dataclass(frozen=True)
 class HardwareStatus:
     """Snapshot of CPU thermal and memory headroom."""

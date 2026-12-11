@@ -2,17 +2,23 @@
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
 import json
 import os
 import signal
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
 from tensey.config import TenseyConfig
+from tensey.hardware import HardwareGuardError
+from tensey.llm_supervisor import MIB, memory_budget_mb, memory_cgroup, require_memory, write_runtime_file
 
 
 class LlamaServerError(RuntimeError):
@@ -68,32 +74,25 @@ class LlamaServerClient:
         return True
 
     def read_pid(self) -> int | None:
-        """Return tracked PID if the process is still alive."""
-        if not self.config.pid_file.exists():
-            return None
+        """Return the tracked server PID only while the executable matches."""
         try:
             pid = int(self.config.pid_file.read_text(encoding="utf-8").strip())
+            if pid > 0 and os.path.samefile(f"/proc/{pid}/exe", self.config.server_bin):
+                return pid if self._is_pid_alive(pid) else None
         except (ValueError, OSError):
-            self.config.pid_file.unlink(missing_ok=True)
-            self.config.state_file.unlink(missing_ok=True)
-            return None
-
-        if self._is_pid_alive(pid):
-            return pid
-
-        self.config.pid_file.unlink(missing_ok=True)
-        self.config.state_file.unlink(missing_ok=True)
+            pass
         return None
 
-    def read_active_state(self) -> dict[str, Any] | None:
-        """Return tracked server state dict if the process is alive and readable."""
-        if self.read_pid() is None or not self.config.state_file.exists():
-            return None
+    def _read_state(self) -> dict[str, Any] | None:
         try:
             data = json.loads(self.config.state_file.read_text(encoding="utf-8"))
             return data if isinstance(data, dict) else None
         except (OSError, json.JSONDecodeError):
             return None
+
+    def read_active_state(self) -> dict[str, Any] | None:
+        """Return tracked server state if the process is alive and readable."""
+        return self._read_state() if self.read_pid() is not None else None
 
     def read_active_profile(self) -> str | None:
         """Return the profile name of the tracked running server, if any."""
@@ -113,78 +112,142 @@ class LlamaServerClient:
         active_profile = state.get("profile")
         return active_profile is None or active_profile == self.config.profile.name
 
-    def ensure_running(self, startup_timeout_s: float | None = None) -> None:
-        """Start llama-server if not already healthy, restarting on server config mismatch."""
-        timeout_s = startup_timeout_s if startup_timeout_s is not None else self.config.startup_timeout_s
-        active_state = self.read_active_state()
-        if self.health():
-            if not self._matches_active_server(active_state):
-                self.stop()
-            else:
-                return
+    @property
+    def _scope_name(self) -> str:
+        key = hashlib.sha256(os.fsencode(self.config.pid_file.resolve())).hexdigest()[:16]
+        return f"tensey-llama-{key}.scope"
 
+    @property
+    def _failure_file(self) -> Path:
+        return self.config.state_file.with_suffix(".failure.json")
+
+    def _failure_message(self, run_id: str) -> str | None:
+        try:
+            failure = json.loads(self._failure_file.read_text(encoding="utf-8"))
+            if isinstance(failure, dict) and failure.get("run_id") == run_id:
+                return str(failure["message"])
+        except (OSError, ValueError, KeyError):
+            pass
+        return None
+
+    def ensure_running(self, startup_timeout_s: float | None = None) -> None:
+        """Start a supervised llama-server or reuse a matching instance."""
+        self.config.pid_file.parent.mkdir(parents=True, exist_ok=True)
+        with self.config.pid_file.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self._ensure_running(startup_timeout_s)
+
+    def _ensure_running(self, startup_timeout_s: float | None) -> None:
+        timeout_s = startup_timeout_s if startup_timeout_s is not None else self.config.startup_timeout_s
         if not self.config.server_bin.exists():
             raise LlamaServerError(f"llama-server binary not found: {self.config.server_bin}")
-        if not self.config.profile.model_path.exists():
-            raise LlamaServerError(f"Model file not found: {self.config.profile.model_path}")
+        profile = self.config.profile
+        if not profile.model_path.exists():
+            raise LlamaServerError(f"Model file not found: {profile.model_path}")
 
-        self.config.pid_file.parent.mkdir(parents=True, exist_ok=True)
-        cmd = [
-            str(self.config.server_bin),
-            "-m", str(self.config.profile.model_path),
-            "--host", self.config.host,
-            "--port", str(self.config.port),
-            "-t", str(self.config.profile.threads),
-            "-c", str(self.config.profile.ctx_size),
-        ]
-        log_fh = self.config.log_file.open("ab")
-        try:
-            proc = subprocess.Popen(
-                cmd,
-                stdin=subprocess.DEVNULL,
-                stdout=log_fh,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
-        finally:
-            log_fh.close()
+        reserve_mb = self.config.min_avail_ram_mb
+        budget_mb = memory_budget_mb(profile.model, profile.model_path.stat().st_size, profile.ctx_size)
+        state = self._read_state() or {}
+        managed = bool(state.get("run_id"))
+        pid = self.read_pid()
+        if self.health():
+            if (
+                managed and pid is not None and self._matches_active_server(state)
+                and state.get("memory_max_mb") == budget_mb and state.get("reserve_mb") == reserve_mb
+            ):
+                try:
+                    memory_cgroup(self._scope_name, budget_mb, pid)
+                except (OSError, HardwareGuardError):
+                    pass
+                else:
+                    return
+            if not managed and pid is None:
+                raise LlamaServerError(f"An untracked server is already listening at {self.config.base_url}.")
 
-        self.config.pid_file.write_text(str(proc.pid), encoding="utf-8")
-        self.config.state_file.write_text(
-            json.dumps(
-                {
-                    "pid": proc.pid,
-                    "profile": self.config.profile.name,
-                    **self.config.profile.server_signature,
-                }
-            ),
-            encoding="utf-8",
+        self._stop()
+        require_memory(reserve_mb, budget_mb)
+        run_id = uuid.uuid4().hex
+        write_runtime_file(
+            self.config.state_file,
+            json.dumps({
+                "run_id": run_id,
+                "profile": profile.name,
+                "memory_max_mb": budget_mb,
+                "reserve_mb": reserve_mb,
+                **profile.server_signature,
+            }),
         )
+        launcher = [
+            "systemd-run", "--user", "--scope", "--quiet", "--expand-environment=no",
+            f"--unit={self._scope_name}", f"--property=MemoryMax={budget_mb * MIB}",
+            "--property=MemorySwapMax=0", "--property=OOMPolicy=continue",
+            "--property=TimeoutStopSec=2s",
+            sys.executable, "-m", "tensey.llm_supervisor", self._scope_name,
+            str(self.config.pid_file), str(self._failure_file), run_id, str(budget_mb), str(reserve_mb),
+            str(self.config.server_bin.resolve()), "-m", str(profile.model_path.resolve()),
+            "--host", self.config.host, "--port", str(self.config.port),
+            "-t", str(profile.threads), "-c", str(profile.ctx_size),
+        ]
+        try:
+            with self.config.log_file.open("ab") as log:
+                proc = subprocess.Popen(
+                    launcher, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                    start_new_session=True,
+                )
+        except OSError as exc:
+            self.config.state_file.unlink(missing_ok=True)
+            raise LlamaServerError(f"Cannot start a memory-limited llama-server: {exc}") from exc
 
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
-            if proc.poll() is not None:
+            returncode = proc.poll()
+            if message := self._failure_message(run_id):
+                raise HardwareGuardError(message)
+            if returncode is not None:
                 self.config.pid_file.unlink(missing_ok=True)
                 self.config.state_file.unlink(missing_ok=True)
                 raise LlamaServerError(
-                    f"llama-server exited early (code {proc.returncode}). Check {self.config.log_file}"
+                    f"Memory-limited llama-server exited early (code {returncode}). "
+                    f"Check the systemd user scope and {self.config.log_file}."
                 )
-            if self.health():
+            if self.read_pid() is not None and self.health():
                 return
             time.sleep(0.25)
 
-        try:
-            self.stop()
-        except LlamaServerError:
-            pass
+        self._stop()
         raise LlamaServerError(
             f"Timed out waiting for llama-server at {self.config.base_url} after {timeout_s:.1f}s"
         )
 
     def stop(self, timeout_s: float = 5.0, kill_timeout_s: float = 2.0) -> bool:
-        """Stop the tracked llama-server process with SIGKILL fallback if needed."""
+        """Stop the managed scope or the tracked server from an older version."""
+        if not self.config.pid_file.parent.is_dir():
+            return False
+        with self.config.pid_file.with_suffix(".lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return self._stop(timeout_s, kill_timeout_s)
+
+    def _stop(self, timeout_s: float = 5.0, kill_timeout_s: float = 2.0) -> bool:
+        state = self._read_state()
+        if state and state.get("run_id"):
+            try:
+                result = subprocess.run(
+                    ["systemctl", "--user", "stop", self._scope_name],
+                    capture_output=True, text=True, timeout=timeout_s + kill_timeout_s,
+                    env={**os.environ, "LC_ALL": "C"},
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise LlamaServerError(f"Cannot stop the llama-server scope: {exc}") from exc
+            if result.returncode == 0 or (self.read_pid() is None and "not loaded" in result.stderr):
+                self.config.pid_file.unlink(missing_ok=True)
+                self.config.state_file.unlink(missing_ok=True)
+                return result.returncode == 0
+            raise LlamaServerError(f"Cannot stop the llama-server scope: {result.stderr.strip()}")
+
         pid = self.read_pid()
         if pid is None:
+            self.config.pid_file.unlink(missing_ok=True)
+            self.config.state_file.unlink(missing_ok=True)
             return False
 
         try:
@@ -235,7 +298,12 @@ class LlamaServerClient:
         effective_max_tokens = max_tokens or self.config.profile.max_tokens
         token_cap = max(effective_max_tokens, min(1024, self.config.profile.ctx_size // 2))
 
+        state = self._read_state()
+        run_id = state.get("run_id") if state else None
+
         for attempt in range(max_retries + 1):
+            if isinstance(run_id, str) and (message := self._failure_message(run_id)):
+                raise HardwareGuardError(message)
             payload = {
                 "messages": [
                     {"role": "system", "content": system_prompt},
@@ -271,6 +339,12 @@ class LlamaServerClient:
                 msg = f"llama-server HTTP {exc.code}: {detail or exc.reason}"
                 raise LlamaServerError(msg) from exc
             except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
+                if isinstance(run_id, str):
+                    # The connection may close before the supervisor records a cgroup OOM.
+                    for _ in range(3):
+                        if message := self._failure_message(run_id):
+                            raise HardwareGuardError(message) from exc
+                        time.sleep(0.1)
                 raise LlamaServerError(f"llama-server request failed: {exc}") from exc
 
             try:

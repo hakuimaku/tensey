@@ -9,9 +9,9 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
-from tensey.agent import AgentRunner, DEFAULT_MAX_STEPS, HardwareGuardError
+from tensey.agent import AgentRunner, DEFAULT_MAX_STEPS
 from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
-from tensey.hardware import check_hardware
+from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.protocol import (
     ERR_HARDWARE_GUARD,
@@ -626,6 +626,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 stream=args.stream,
                 cwd=args.cwd,
             )
+    except HardwareGuardError as exc:
+        print(f"Blocked by hardware guard: {exc}", file=sys.stderr)
+        return 2
     except (LlamaServerError, FileNotFoundError, NotADirectoryError, ValueError, SafetyViolationError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

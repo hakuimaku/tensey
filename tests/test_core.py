@@ -15,6 +15,7 @@ from unittest import mock
 from tensey.cli import EXPLAIN_MIN_MEDIUM_SCHEMA, _collect_man_snippet, main
 from tensey.config import load_config
 from tensey.hardware import (
+    HardwareGuardError,
     HardwareStatus,
     check_hardware,
     detect_physical_cores,
@@ -22,6 +23,7 @@ from tensey.hardware import (
     read_memory_mb,
 )
 from tensey.llm_client import LlamaServerClient, LlamaServerError
+from tensey.llm_supervisor import MIB, memory_budget_mb
 from tensey.rules import evaluate_command_risk, extract_primary_binary
 from tensey.safety import (
     ExecutionPhase,
@@ -416,38 +418,69 @@ class TestClientLifecycleAndJson(unittest.TestCase):
 
     def test_restarts_on_profile_mismatch(self) -> None:
         mock_proc = mock.MagicMock()
-        mock_proc.pid = 99999
         mock_proc.poll.return_value = None
         with tempfile.TemporaryDirectory() as tmp:
             client, _ = self._make_client(tmp, "3b", "medium")
+            client.config.state_file.write_text('{"run_id":"old","model_path":"/other.gguf"}')
             with (
-                mock.patch.object(client, "health", side_effect=[True, True]),
-                mock.patch.object(
-                    client,
-                    "read_active_state",
-                    return_value={"profile": "1.5b/low", "model_path": "/other.gguf", "ctx_size": 2048, "threads": 6},
-                ),
-                mock.patch.object(client, "stop") as mock_stop,
-                mock.patch("tensey.llm_client.subprocess.Popen", return_value=mock_proc),
+                mock.patch.object(client, "health", return_value=True),
+                mock.patch.object(client, "read_pid", side_effect=[99998, 99999]),
+                mock.patch.object(client, "_stop") as mock_stop,
+                mock.patch("tensey.llm_client.require_memory") as guard,
+                mock.patch("tensey.llm_client.subprocess.Popen", return_value=mock_proc) as launch,
             ):
                 client.ensure_running()
                 mock_stop.assert_called_once()
-                self.assertIn("3b/medium", client.config.state_file.read_text(encoding="utf-8"))
+                state_path = client.config.state_file
+                state = json.loads(state_path.read_text())
+                self.assertEqual("3b/medium", state["profile"])
+                guard.assert_called_once_with(client.config.min_avail_ram_mb, state["memory_max_mb"])
+                command = launch.call_args.args[0]
+                self.assertIn(f"--property=MemoryMax={state['memory_max_mb'] * MIB}", command)
+                self.assertIn("--property=MemorySwapMax=0", command)
 
-            # Same server signature (model_path, ctx_size, threads) reuses running server without restart.
+            state_path.write_text(json.dumps({**state, "profile": "3b/low"}))
             with (
                 mock.patch.object(client, "health", return_value=True),
-                mock.patch.object(
-                    client,
-                    "read_active_state",
-                    return_value={"profile": "3b/low", **client.config.profile.server_signature},
-                ),
-                mock.patch.object(client, "stop") as mock_stop,
+                mock.patch.object(client, "read_pid", return_value=99999),
+                mock.patch("tensey.llm_client.memory_cgroup"),
+                mock.patch.object(client, "_stop") as mock_stop,
                 mock.patch("tensey.llm_client.subprocess.Popen") as mock_popen,
             ):
                 client.ensure_running()
                 mock_stop.assert_not_called()
                 mock_popen.assert_not_called()
+
+    def test_preflight_blocks_larger_model_before_launch(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp, "7b", "high")
+            with client.config.profile.model_path.open("r+b") as model:
+                model.truncate(4400 * MIB)
+            budget = memory_budget_mb("7b", 4400 * MIB, client.config.profile.ctx_size)
+            with (
+                mock.patch.object(client, "health", return_value=False),
+                mock.patch("tensey.llm_supervisor.read_memory_mb", return_value=(9000, 16000)),
+                mock.patch("tensey.llm_client.subprocess.Popen") as launch,
+                self.assertRaisesRegex(HardwareGuardError, str(budget + client.config.min_avail_ram_mb)),
+            ):
+                client.ensure_running()
+            launch.assert_not_called()
+
+    def test_chat_reports_memory_guard_after_connection_is_cut(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp)
+            client.config.state_file.write_text('{"run_id":"current"}')
+
+            def interrupted(*args, **kwargs):
+                client._failure_file.write_text('{"run_id":"current","message":"RAM below reserve"}')
+                raise ConnectionResetError()
+
+            with (
+                mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=interrupted) as request,
+                self.assertRaisesRegex(HardwareGuardError, "RAM below reserve"),
+            ):
+                client.chat_json("system", "prompt", {})
+            request.assert_called_once()
 
     def test_health_requires_llama_server_json_ok(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

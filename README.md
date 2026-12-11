@@ -6,7 +6,7 @@ Designed to run standalone via CLI and integrate cleanly as an optional local ag
 ## Architecture Principles
 
 1. **Deterministic-first:** System inspection (CPU temperature, available RAM, directory scanning/hashing with hardlink deduplication, command risk rules, and `man` / `--help` / `-h` / `whatis` lookup) runs in pure Python before any LLM call.
-2. **Hardware-aware:** Checks CPU temperature (`/sys/class/thermal` and `/sys/class/hwmon`) and available RAM before starting `llama-server` and before every LLM turn in the agent loop. Blocks local inference with exit code `2` when thermal or memory guardrails are exceeded.
+2. **Hardware-aware:** Checks CPU temperature and available RAM before local inference. A separate supervisor monitors available RAM while `llama-server` loads a model, serves requests, or stays idle. Memory guard failures exit with code `2`.
 3. **Strict 2-phase safety:**
    - `READ_ONLY` (default): Mutating tools are never exposed in tool schemas or executable through `ToolRegistry`.
    - `CONFIRM_REQUIRED` (`--allow-confirm`): Destructive file actions default to XDG Trash (`gio trash`, never `rm`), preserve symlinks, block protected system/home paths, and require explicit `[y/N]` user confirmation on normalized paths.
@@ -27,7 +27,7 @@ Designed to run standalone via CLI and integrate cleanly as an optional local ag
 `tensey` separates **model size** (`--model`) from **reasoning/resource level** (`--level`).
 Default: `--model 3b --level medium` (overridable in `~/.config/tensey/.env`).
 
-`llama-server` tracks `(model_path, ctx_size, threads)` in its state file and only restarts when server-side parameters change.
+`llama-server` is reused while its model, context, threads, and memory limits match.
 
 | Model | Level | Threads cap | `ctx_size` | `max_tokens` | `max_steps` | `tool_output` | `history` | `req_timeout` |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -42,6 +42,10 @@ Default: `--model 3b --level medium` (overridable in `~/.config/tensey/.env`).
 | | `high` | full cores | `6144` | `750` | `5` | `2800` | `8000` | `240s` |
 
 ## Configuration
+
+Before loading a model, Tensey requires enough available RAM for the model budget plus the desktop reserve (`TENSEY_MIN_AVAIL_RAM_MB`, 3,072 MiB by default). The model budget uses the GGUF file size and allowances for the runtime and configured context. It also becomes the server's cgroup RAM limit. The supervisor checks the desktop reserve every 250 ms and stops the server when the reserve is reached. The cgroup allows zero swap and confines OOM handling to the server scope.
+
+Local inference requires a systemd user manager with cgroup v2 memory and swap controllers. Tensey refuses to start `llama-server` if it cannot verify the limits.
 
 `tensey` uses a single user-scoped config file at `~/.config/tensey/.env` (or `$XDG_CONFIG_HOME/tensey/.env`), automatically loaded on every command. It intentionally does **not** load `.env` from the current working directory.
 
