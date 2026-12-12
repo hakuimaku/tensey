@@ -19,6 +19,7 @@ class TestConversations(unittest.TestCase):
             "XDG_STATE_HOME": state_dir,
             "TENSEY_CTX_SIZE": "512",
             "TENSEY_MAX_TOKENS": "100",
+            "TENSEY_CHAT_MAX_TOKENS": "160",
             "TENSEY_PERSONA": "off",
         }))
 
@@ -46,8 +47,9 @@ class TestConversations(unittest.TestCase):
                 self.assertTrue(payload["add_special"])
                 self.assertTrue(payload["parse_special"])
                 messages = json.loads(payload["content"])
-                return io.BytesIO(json.dumps({"tokens": [1] * (501 if len(messages) > 4 else 200)}).encode())
+                return io.BytesIO(json.dumps({"tokens": [1] * (352 if len(messages) > 4 else 351)}).encode())
             self.assertTrue(req.full_url.endswith("/v1/chat/completions"))
+            self.assertEqual(payload["max_tokens"], 160)
             sent.extend(payload["messages"])
             return io.BytesIO(b'data: {"choices":[{"delta":{"content":"Niri"}}]}\n\ndata: [DONE]\n\n')
 
@@ -80,6 +82,46 @@ class TestConversations(unittest.TestCase):
         self.assertEqual([turn["number"] for turn in selected["turns"]], [3])
         self.assertEqual(store.list()["current_id"], conversation_id)
 
+    def test_saved_chat_keeps_all_short_history_in_non_streaming_mode(self) -> None:
+        store = ConversationStore()
+        conversation_id = store.new()
+        store.append(store.snapshot(conversation_id, 1000), "Use /tmp/test.log", "Understood.", {})
+        reply = {"choices": [{"message": {"content": "/tmp/test.log"}, "finish_reason": "stop"}]}
+        with (
+            patch("tensey.cli.check_hardware"),
+            patch("tensey.llm_client.LlamaServerClient.ensure_running"),
+            patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
+            patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", return_value=80) as count_tokens,
+            patch("tensey.llm_client.urllib.request.urlopen", return_value=io.BytesIO(json.dumps(reply).encode())) as request,
+        ):
+            rc, output = self.run_cli("ask", "--chat", "--conversation", conversation_id, "What path?")
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(output)["answer"], "/tmp/test.log")
+        request.assert_called_once()
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertNotIn("stream", payload)
+        self.assertEqual(payload["max_tokens"], 160)
+        self.assertEqual(payload["messages"][1:], [
+            {"role": "user", "content": "Use /tmp/test.log"},
+            {"role": "assistant", "content": "Understood."},
+            {"role": "user", "content": "What path?"},
+        ])
+        count_tokens.assert_called_once_with(payload["messages"])
+
+    def test_standalone_chat_rejects_oversized_prompt_without_editing_it(self) -> None:
+        prompt = "Analyze this log:\n" + "some/path with spaces: failing\n" * 120
+        with (
+            patch("tensey.cli.check_hardware"),
+            patch("tensey.llm_client.LlamaServerClient.ensure_running"),
+            patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", return_value=352) as count_tokens,
+            patch("tensey.llm_client.urllib.request.urlopen") as request,
+        ):
+            rc, output = self.run_cli("ask", "--chat", "--stream", "jsonl", prompt)
+        self.assertEqual(rc, 1)
+        self.assertEqual(json.loads(output.splitlines()[-1])["error"]["code"], "INVALID_ARGS")
+        self.assertEqual(count_tokens.call_args.args[0][-1], {"role": "user", "content": prompt})
+        request.assert_not_called()
+
     def test_interrupted_stream_and_oversized_input_do_not_append_turns(self) -> None:
         store = ConversationStore()
         conversation_id = store.new()
@@ -87,7 +129,7 @@ class TestConversations(unittest.TestCase):
             patch("tensey.cli.check_hardware"),
             patch("tensey.llm_client.LlamaServerClient.ensure_running"),
             patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
-            patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", side_effect=[50, 500]),
+            patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", side_effect=[351, 352]),
             patch("tensey.llm_client.urllib.request.urlopen", return_value=io.BytesIO(
                 b'data: {"choices":[{"delta":{"content":"Partial"}}]}\n\n',
             )) as request,

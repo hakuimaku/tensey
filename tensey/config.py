@@ -81,6 +81,7 @@ def get_default_threads(
 VALID_MODELS = ("1.5b", "3b", "7b")
 VALID_LEVELS = ("low", "medium", "high")
 VALID_PERSONA_MODES = ("auto", "on", "off")
+CONTEXT_RESERVE_TOKENS = 1
 
 MODEL_FILES: dict[str, str] = {
     "1.5b": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
@@ -88,17 +89,18 @@ MODEL_FILES: dict[str, str] = {
     "7b": "qwen2.5-7b-instruct-q4_k_m.gguf",
 }
 
-# (threads_cap, ctx_size, max_tokens, max_steps, max_tool_output_chars, max_history_chars, request_timeout_s, startup_timeout_s)
-_PROFILE_MATRIX: dict[tuple[str, str], tuple[int | None, int, int, int, int, int, float, float]] = {
-    ("1.5b", "low"):    (6,    2048, 180, 2, 1000, 1600,  60.0, 30.0),
-    ("1.5b", "medium"): (6,    2048, 250, 3, 1400, 2900,  60.0, 30.0),
-    ("1.5b", "high"):   (8,    3072, 320, 4, 1800, 3800,  60.0, 30.0),
-    ("3b",   "low"):    (6,    2048, 220, 3, 1200, 2600,  60.0, 30.0),
-    ("3b",   "medium"): (8,    3072, 320, 4, 1800, 4000,  90.0, 30.0),
-    ("3b",   "high"):   (None, 4096, 480, 5, 2400, 6400, 120.0, 30.0),
-    ("7b",   "low"):    (8,    3072, 300, 3, 1600, 3400, 120.0, 60.0),
-    ("7b",   "medium"): (None, 4096, 500, 4, 2200, 5600, 180.0, 60.0),
-    ("7b",   "high"):   (None, 6144, 750, 5, 2800, 8000, 240.0, 60.0),
+# (threads_cap, ctx_size, max_tokens, chat_max_tokens, max_steps, max_tool_output_chars,
+#  max_history_chars, request_timeout_s, startup_timeout_s)
+_PROFILE_MATRIX: dict[tuple[str, str], tuple[int | None, int, int, int, int, int, int, float, float]] = {
+    ("1.5b", "low"):    (6,    2048, 256,  384, 2,  900, 1400,  60.0, 30.0),
+    ("1.5b", "medium"): (6,    3072, 384,  512, 3, 1200, 2200,  60.0, 30.0),
+    ("1.5b", "high"):   (8,    4096, 448,  640, 3, 1600, 2800,  90.0, 30.0),
+    ("3b",   "low"):    (6,    3072, 320,  448, 3, 1200, 2000,  60.0, 30.0),
+    ("3b",   "medium"): (8,    4096, 448,  640, 4, 1600, 3000, 120.0, 30.0),
+    ("3b",   "high"):   (None, 6144, 640,  896, 5, 2200, 4200, 150.0, 30.0),
+    ("7b",   "low"):    (8,    4096, 384,  512, 3, 1600, 2800, 150.0, 60.0),
+    ("7b",   "medium"): (None, 6144, 640,  768, 4, 2200, 4200, 240.0, 60.0),
+    ("7b",   "high"):   (None, 8192, 768, 1024, 5, 2800, 5600, 300.0, 60.0),
 }
 
 
@@ -113,6 +115,7 @@ class ModelProfile:
     threads: int
     ctx_size: int
     max_tokens: int
+    chat_max_tokens: int
     max_steps: int = 3
     max_tool_output_chars: int = 1200
     max_history_chars: int = 2400
@@ -126,6 +129,7 @@ class ModelProfile:
             "model_path": str(self.model_path),
             "ctx_size": self.ctx_size,
             "threads": self.threads,
+            "parallel": 1,
         }
 
 
@@ -156,7 +160,10 @@ def _env_positive_int(key: str, default: int, file_env: dict[str, str]) -> int:
     raw = _env_get(key, None, file_env)
     if raw is None or raw == "":
         return default
-    value = int(raw)
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{key} must be an integer") from exc
     if value < 1:
         raise ValueError(f"{key} must be at least 1")
     return value
@@ -180,16 +187,28 @@ def get_profile(
 
     env_map = file_env or {}
     models_dir = (storage_dir or get_default_storage_dir(env_map)) / "models"
-    cap, ctx_size, max_tokens, max_steps, max_tool_out, max_hist, req_to, start_to = _PROFILE_MATRIX[(model, level)]
+    (
+        cap, ctx_size, max_tokens, chat_max_tokens, max_steps, max_tool_out, max_hist, req_to, start_to,
+    ) = _PROFILE_MATRIX[(model, level)]
     resolved_threads = threads if threads is not None else get_default_threads(env_map, cap=cap)
+    ctx_size = _env_positive_int("TENSEY_CTX_SIZE", ctx_size, env_map)
+    max_tokens = _env_positive_int("TENSEY_MAX_TOKENS", max_tokens, env_map)
+    if _env_get("TENSEY_MAX_TOKENS", None, env_map):
+        chat_max_tokens = max_tokens
+    chat_max_tokens = _env_positive_int("TENSEY_CHAT_MAX_TOKENS", chat_max_tokens, env_map)
+    for setting, output_tokens in (("TENSEY_MAX_TOKENS", max_tokens), ("TENSEY_CHAT_MAX_TOKENS", chat_max_tokens)):
+        if ctx_size - output_tokens - CONTEXT_RESERVE_TOKENS < 1:
+            raise ValueError(f"{setting} leaves no input space in TENSEY_CTX_SIZE={ctx_size}")
+
     return ModelProfile(
         name=f"{model}/{level}",
         model=model,
         level=level,
         model_path=models_dir / MODEL_FILES[model],
         threads=resolved_threads,
-        ctx_size=_env_positive_int("TENSEY_CTX_SIZE", ctx_size, env_map),
-        max_tokens=_env_positive_int("TENSEY_MAX_TOKENS", max_tokens, env_map),
+        ctx_size=ctx_size,
+        max_tokens=max_tokens,
+        chat_max_tokens=chat_max_tokens,
         max_steps=_env_positive_int("TENSEY_MAX_STEPS", max_steps, env_map),
         max_tool_output_chars=_env_positive_int("TENSEY_MAX_TOOL_OUTPUT_CHARS", max_tool_out, env_map),
         max_history_chars=_env_positive_int("TENSEY_MAX_HISTORY_CHARS", max_hist, env_map),

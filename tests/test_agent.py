@@ -829,6 +829,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
             mock.patch("tensey.cli.build_default_registry") as registry,
             mock.patch("tensey.cli.AgentRunner") as runner,
             mock.patch("tensey.llm_client.LlamaServerClient.ensure_running") as ensure_running,
+            mock.patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", return_value=200) as count_tokens,
             mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
             mock.patch(
                 "tensey.llm_client.urllib.request.urlopen",
@@ -844,6 +845,8 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
         ensure_running.assert_called_once()
         request.assert_called_once()
         payload = json.loads(request.call_args.args[0].data)
+        self.assertEqual(payload["max_tokens"], 896)
+        count_tokens.assert_called_once_with(payload["messages"])
         self.assertIs(payload["stream"], True)
         self.assertNotIn("tools", payload)
         self.assertNotIn("response_format", payload)
@@ -866,6 +869,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
     def test_cli_agent_sums_decode_time_and_tokens_across_requests_without_streaming(self) -> None:
         chunks = [
             {"choices": [{"finish_reason": "length", "message": {"content": '{"answer": "cut'}}],
+             "usage": {"prompt_tokens": 100},
              "timings": {"predicted_n": 10, "predicted_ms": 1000}},
             {"choices": [{"finish_reason": "stop", "message": {"content": '{"answer": "Tool-backed reply."}'}}],
              "timings": {"predicted_n": 50, "predicted_ms": 2000}},
@@ -885,12 +889,41 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
 
         self.assertEqual(rc, 0)
         self.assertEqual(request.call_count, 2)
+        self.assertEqual([json.loads(call.args[0].data)["max_tokens"] for call in request.call_args_list],
+                         [448, 896])
         for call in request.call_args_list:
             self.assertNotIn("stream", json.loads(call.args[0].data))
         events = [json.loads(line) for line in stdout.getvalue().splitlines()]
         self.assertNotIn("answer_delta", [event["event"] for event in events])
         self.assertEqual(events[-1]["answer"], "Tool-backed reply.")
         self.assertEqual(events[-1]["meta"]["decode"], {"tokens": 60, "time_s": 3.0, "tokens_per_s": 20.0})
+
+    def test_cli_agent_does_not_execute_tool_from_incomplete_json(self) -> None:
+        response = {
+            "choices": [{"finish_reason": "length", "message": {
+                "content": '{"action":"call_tool","tool":"scan","arguments":{"path":"/tmp"}',
+            }}],
+            "usage": {"prompt_tokens": 3647},
+        }
+        with (
+            mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+            mock.patch("tensey.llm_client.LlamaServerClient.ensure_running"),
+            mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
+            mock.patch("tensey.safety.ToolRegistry.execute") as execute,
+            mock.patch("tensey.llm_client.urllib.request.urlopen",
+                       return_value=io.BytesIO(json.dumps(response).encode())) as request,
+            redirect_stdout(io.StringIO()) as stdout,
+        ):
+            rc = main(["--model", "3b", "--level", "medium", "ask", "--stream", "jsonl",
+                       "Scan /tmp for duplicate files"])
+        self.assertEqual(rc, 1)
+        request.assert_called_once()
+        execute.assert_not_called()
+        payload = json.loads(request.call_args.args[0].data)
+        self.assertIn("scan", payload["response_format"]["json_schema"]["schema"]["properties"]["tool"]["enum"])
+        event = json.loads(stdout.getvalue().splitlines()[-1])
+        self.assertEqual(event["event"], "error")
+        self.assertIn("truncated", event["error"]["message"])
 
     def test_cli_chat_rejects_agent_flags_without_running_inference(self) -> None:
         for flag in (["--allow-confirm"], ["--max-steps", "1"], ["--cwd", "."]):

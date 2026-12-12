@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
-from tensey.config import TenseyConfig
+from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig
 from tensey.hardware import HardwareGuardError
 from tensey.llm_supervisor import MIB, memory_budget_mb, memory_cgroup, require_memory, write_runtime_file
 
@@ -112,15 +112,9 @@ class LlamaServerClient:
         profile = data.get("profile")
         return profile if isinstance(profile, str) else None
 
-    def _matches_active_server(self, state: dict[str, Any] | None) -> bool:
-        """Check whether the running server matches required model/ctx/threads."""
-        if state is None:
-            return True
-        sig = self.config.profile.server_signature
-        if all(key in state for key in sig):
-            return all(state.get(key) == val for key, val in sig.items())
-        active_profile = state.get("profile")
-        return active_profile is None or active_profile == self.config.profile.name
+    def _matches_active_server(self, state: dict[str, Any]) -> bool:
+        """Require all startup settings so older state without a slot count is replaced."""
+        return all(state.get(key) == value for key, value in self.config.profile.server_signature.items())
 
     @property
     def _scope_name(self) -> str:
@@ -177,6 +171,7 @@ class LlamaServerClient:
         self._stop()
         require_memory(reserve_mb, budget_mb)
         run_id = uuid.uuid4().hex
+        signature = profile.server_signature
         write_runtime_file(
             self.config.state_file,
             json.dumps({
@@ -184,7 +179,7 @@ class LlamaServerClient:
                 "profile": profile.name,
                 "memory_max_mb": budget_mb,
                 "reserve_mb": reserve_mb,
-                **profile.server_signature,
+                **signature,
             }),
         )
         launcher = [
@@ -197,6 +192,7 @@ class LlamaServerClient:
             str(self.config.server_bin.resolve()), "-m", str(profile.model_path.resolve()),
             "--host", self.config.host, "--port", str(self.config.port),
             "-t", str(profile.threads), "-c", str(profile.ctx_size),
+            "--parallel", str(signature["parallel"]),
         ]
         try:
             with self.config.log_file.open("ab") as log:
@@ -343,7 +339,7 @@ class LlamaServerClient:
 
     def _request_chat(
         self, payload: dict[str, Any], run_id: str | None,
-    ) -> tuple[str, str | None]:
+    ) -> tuple[str, str | None, int | None]:
         with self._open_request("/v1/chat/completions", payload, run_id) as resp:
             body = json.loads(resp.read())
 
@@ -356,7 +352,11 @@ class LlamaServerClient:
         except (KeyError, IndexError, TypeError) as exc:
             raise LlamaServerError(f"Unexpected response structure from llama-server: {exc}") from exc
         self._report_decode(body.get("timings"))
-        return message, finish_reason
+        usage = body.get("usage")
+        prompt_tokens = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+        if type(prompt_tokens) is not int or prompt_tokens <= 0:
+            prompt_tokens = None
+        return message, finish_reason, prompt_tokens
 
     def _stream_chat(
         self,
@@ -393,10 +393,18 @@ class LlamaServerClient:
         self._report_decode(timings)
         return "".join(parts)
 
-    def chat_input_tokens(self, messages: list[dict[str, str]]) -> int:
+    def chat_input_tokens(
+        self,
+        messages: list[dict[str, str]],
+        *,
+        response_format: dict[str, Any] | None = None,
+    ) -> int:
         """Count the model's formatted chat prompt, including special tokens."""
         run_id = (self._read_state() or {}).get("run_id")
-        with self._open_request("/apply-template", {"messages": messages}, run_id) as resp:
+        template_params: dict[str, Any] = {"messages": messages}
+        if response_format is not None:
+            template_params["response_format"] = response_format
+        with self._open_request("/apply-template", template_params, run_id) as resp:
             body = json.loads(resp.read())
         prompt = body.get("prompt") if isinstance(body, dict) else None
         if not isinstance(prompt, str):
@@ -405,7 +413,7 @@ class LlamaServerClient:
         with self._open_request("/tokenize", payload, run_id) as resp:
             body = json.loads(resp.read())
         tokens = body.get("tokens") if isinstance(body, dict) else None
-        if not isinstance(tokens, list) or not tokens:
+        if not isinstance(tokens, list) or not tokens or any(type(token) is not int for token in tokens):
             raise LlamaServerError("llama-server did not return chat prompt tokens.")
         return len(tokens)
 
@@ -423,12 +431,12 @@ class LlamaServerClient:
         payload = {
             "messages": messages,
             "temperature": temperature,
-            "max_tokens": self.config.profile.max_tokens,
+            "max_tokens": self.config.profile.chat_max_tokens,
         }
         if grammar is not None:
             payload["grammar"] = grammar
         if on_delta is None:
-            content, _ = self._request_chat(payload, run_id)
+            content, _, _ = self._request_chat(payload, run_id)
         else:
             content = self._stream_chat(payload, run_id, on_delta)
         if not content.strip():
@@ -446,30 +454,31 @@ class LlamaServerClient:
         temperature: float = 0.1,
     ) -> dict[str, Any]:
         """Send a single-turn completion constrained by JSON Schema with bounded retry."""
-        effective_max_tokens = max_tokens or self.config.profile.max_tokens
-        token_cap = max(effective_max_tokens, min(1024, self.config.profile.ctx_size // 2))
-
+        profile = self.config.profile
+        effective_max_tokens = max_tokens or profile.max_tokens
         state = self._read_state()
         run_id = state.get("run_id") if state else None
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "tensey_response",
+                "strict": True,
+                "schema": json_schema,
+            },
+        }
+        input_tokens = None
 
         for attempt in range(max_retries + 1):
-            payload = {
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
+            content, finish_reason, reported_input_tokens = self._request_chat({
+                "messages": messages,
                 "temperature": temperature,
                 "max_tokens": effective_max_tokens,
-                "response_format": {
-                    "type": "json_schema",
-                    "json_schema": {
-                        "name": "tensey_response",
-                        "strict": True,
-                        "schema": json_schema,
-                    },
-                },
-            }
-            content, finish_reason = self._request_chat(payload, run_id)
+                "response_format": response_format,
+            }, run_id)
 
             try:
                 parsed = json.loads(content)
@@ -477,11 +486,24 @@ class LlamaServerClient:
                     raise LlamaServerError("llama-server returned non-object JSON payload.")
                 return parsed
             except json.JSONDecodeError as exc:
-                if attempt < max_retries:
-                    if finish_reason == "length":
-                        effective_max_tokens = min(effective_max_tokens * 2, token_cap)
-                    continue
-                if finish_reason == "length":
+                truncated = finish_reason == "length"
+                minimum_retry_tokens = effective_max_tokens + 1 if truncated else effective_max_tokens
+                retry_max_tokens = (
+                    min(effective_max_tokens * 2, 1024, profile.ctx_size // 2)
+                    if truncated else effective_max_tokens
+                )
+                if attempt < max_retries and retry_max_tokens >= minimum_retry_tokens:
+                    if input_tokens is None:
+                        # Only max_tokens changes between attempts, so the formatted input count can be reused.
+                        input_tokens = reported_input_tokens or self.chat_input_tokens(
+                            messages, response_format=response_format,
+                        )
+                    remaining = profile.ctx_size - input_tokens - CONTEXT_RESERVE_TOKENS
+                    retry_max_tokens = min(retry_max_tokens, remaining)
+                    if retry_max_tokens > 0 and retry_max_tokens >= minimum_retry_tokens:
+                        effective_max_tokens = retry_max_tokens
+                        continue
+                if truncated:
                     raise LlamaServerError(
                         f"llama-server response truncated at max_tokens={effective_max_tokens} "
                         "(finish_reason='length')."

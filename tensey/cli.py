@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from tensey.agent import AgentMeta, AgentResult, AgentRunner
-from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
+from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
 from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
 from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict, ConversationError, ConversationStore
 from tensey.hardware import HardwareGuardError, check_hardware
@@ -119,6 +119,7 @@ def cmd_status(config: TenseyConfig) -> int:
         "ctx_size": config.profile.ctx_size,
         "threads": config.profile.threads,
         "max_tokens": config.profile.max_tokens,
+        "chat_max_tokens": config.profile.chat_max_tokens,
         "max_steps": config.profile.max_steps,
         "model_path": str(config.profile.model_path),
         "model_exists": config.profile.model_path.exists(),
@@ -546,9 +547,8 @@ def _run_chat(
 
     system = {"role": "system", "content": system_prompt}
     user = {"role": "user", "content": prompt}
-    messages = [system, user] if turns is None else _conversation_messages(
-        client, system, user, turns, profile.ctx_size - profile.max_tokens - 1,
-    )
+    input_budget = profile.ctx_size - profile.chat_max_tokens - CONTEXT_RESERVE_TOKENS
+    messages = _conversation_messages(client, system, user, turns or [], input_budget)
     if event_fn:
         event_fn("thinking", {"step": 1, "max_steps": 1})
     inference_start = time.monotonic()

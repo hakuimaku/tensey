@@ -22,24 +22,28 @@ Designed to run standalone via CLI and integrate cleanly as an optional local ag
 | `man_lookup` | `READ_ONLY` | Looks up what a Linux command or local script (including `.sh` scripts on `PATH`) does via `man` → `--help` → `-h` → `whatis` fallback chain. |
 | `move_to_trash` | `CONFIRM_REQUIRED` | Moves files/symlinks to XDG Trash via `gio trash` after explicit user confirmation. |
 
-## Models & Reasoning Levels (3×3 Matrix)
+## Models & Reasoning Levels (Profile Matrix V4)
 
 `tensey` separates **model size** (`--model`) from **reasoning/resource level** (`--level`).
-Default: `--model 3b --level medium` (overridable in `~/.config/tensey/.env`).
+The default is `3b/medium` and can be overridden in `~/.config/tensey/.env`. All three model sizes use Qwen2.5-Instruct Q4_K_M.
 
-`llama-server` is reused while its model, context, threads, and memory limits match.
+V4 is an experimental benchmark baseline. A larger context can hold more input and requires more RAM. Any improvement in reasoning or task success needs to be measured.
 
-| Model | Level | Threads cap | `ctx_size` | `max_tokens` | `max_steps` | `tool_output` | `history` | `req_timeout` |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`1.5b`** (`qwen2.5-1.5b-instruct-q4_k_m`) | `low` | `6` | `2048` | `180` | `2` | `1000` | `1600` | `60s` |
-| | `medium` | `6` | `2048` | `250` | `3` | `1400` | `2900` | `60s` |
-| | `high` | `8` | `3072` | `320` | `4` | `1800` | `3800` | `60s` |
-| **`3b`** (`qwen2.5-3b-instruct-q4_k_m`) | `low` | `6` | `2048` | `220` | `3` | `1200` | `2600` | `60s` |
-| | `medium` | `8` | `3072` | `320` | `4` | `1800` | `4000` | `90s` |
-| | `high` | full cores | `4096` | `480` | `5` | `2400` | `6400` | `120s` |
-| **`7b`** (`qwen2.5-7b-instruct-q4_k_m`) | `low` | `8` | `3072` | `300` | `3` | `1600` | `3400` | `120s` |
-| | `medium` | full cores | `4096` | `500` | `4` | `2200` | `5600` | `180s` |
-| | `high` | full cores | `6144` | `750` | `5` | `2800` | `8000` | `240s` |
+| Model | Level | Threads cap | `ctx_size` | `max_tokens` | `chat_max_tokens` | `max_steps` | `max_tool_output_chars` | `max_history_chars` | Request | Startup |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `1.5b` | `low` | 6 | 2048 | 256 | 384 | 2 | 900 | 1400 | 60 s | 30 s |
+| | `medium` | 6 | 3072 | 384 | 512 | 3 | 1200 | 2200 | 60 s | 30 s |
+| | `high` | 8 | 4096 | 448 | 640 | 3 | 1600 | 2800 | 90 s | 30 s |
+| `3b` | `low` | 6 | 3072 | 320 | 448 | 3 | 1200 | 2000 | 60 s | 30 s |
+| | **`medium`** | **8** | **4096** | **448** | **640** | **4** | **1600** | **3000** | **120 s** | **30 s** |
+| | `high` | full cores | 6144 | 640 | 896 | 5 | 2200 | 4200 | 150 s | 30 s |
+| `7b` | `low` | 8 | 4096 | 384 | 512 | 3 | 1600 | 2800 | 150 s | 60 s |
+| | `medium` | full cores | 6144 | 640 | 768 | 4 | 2200 | 4200 | 240 s | 60 s |
+| | `high` | full cores | 8192 | 768 | 1024 | 5 | 2800 | 5600 | 300 s | 60 s |
+
+`max_tokens` is the initial output ceiling for an Agent JSON request, including requests that can return either a tool call or a final answer. A retry after truncation may raise that ceiling within the input's remaining context, up to 1024 tokens and at most half the context. `chat_max_tokens` is the output ceiling for a plain-text Chat request. `max_history_chars` limits the Agent's tool observations. Chat history uses a token budget.
+
+Agent and Chat share one `ctx_size` and reuse the same `llama-server` when the model, context, threads, slot count, and memory limits match. Tensey launches with `--parallel 1`; existing managed servers without slot metadata restart on first use. The verified llama.cpp build (`d264076`) enables prompt caching by default. The output budgets are per request.
 
 ## Configuration
 
@@ -54,9 +58,11 @@ Local inference requires a systemd user manager with cgroup v2 memory and swap c
 Copy [.env.example](.env.example) to `~/.config/tensey/.env` and edit any knob directly:
 - Paths & defaults: `TENSEY_STORAGE_DIR`, `TENSEY_LLAMA_SERVER`, `TENSEY_MODEL`, `TENSEY_LEVEL`
 - Server & guards: `TENSEY_HOST`, `TENSEY_PORT`, `TENSEY_MAX_TEMP_C`, `TENSEY_MIN_AVAIL_RAM_MB`
-- Optional per-knob overrides: `TENSEY_THREADS`, `TENSEY_CTX_SIZE`, `TENSEY_MAX_TOKENS`, `TENSEY_MAX_STEPS`, `TENSEY_MAX_TOOL_OUTPUT_CHARS`, `TENSEY_MAX_HISTORY_CHARS`, `TENSEY_STARTUP_TIMEOUT_S`, `TENSEY_REQUEST_TIMEOUT_S`
+- Optional per-knob overrides: `TENSEY_THREADS`, `TENSEY_CTX_SIZE`, `TENSEY_MAX_TOKENS`, `TENSEY_CHAT_MAX_TOKENS`, `TENSEY_MAX_STEPS`, `TENSEY_MAX_TOOL_OUTPUT_CHARS`, `TENSEY_MAX_HISTORY_CHARS`, `TENSEY_STARTUP_TIMEOUT_S`, `TENSEY_REQUEST_TIMEOUT_S`
 
-*(Tip: leave timeout overrides commented in `.env` so `7b` automatically uses its `120s/180s/240s` request and `60s` startup timeouts.)*
+`TENSEY_MAX_TOKENS` overrides the Agent budget and also supplies the Chat budget for older configurations. A nonempty `TENSEY_CHAT_MAX_TOKENS` takes priority for Chat. For each variable, the process environment takes priority over the config file. With both overrides unset, each mode uses its own matrix value. Both budgets must be positive integers and leave at least one input token plus the one-token context reserve.
+
+The startup timeout limits how long Tensey waits for a newly launched server to become ready. The request timeout applies to socket I/O for each HTTP request. Streaming can continue past that duration while data arrives; non-streaming may time out while waiting for the full response. Total Agent time includes startup, multiple requests and retries, and tool execution.
 
 ## Quick Start
 
@@ -104,9 +110,13 @@ python3 -m tensey conversation rename CONVERSATION_ID "Tên mới"
 
 For a new unnamed conversation, the first completion generates a short title on its first line and then the reply. In JSONL mode, Tensey saves the title and emits `conversation_title` before the first `answer_delta`. Later replies keep the saved title. Use `conversation rename` to set a different title.
 
-Tensey stores completed turns locally in `$XDG_STATE_HOME/tensey/conversations.sqlite3` (`~/.local/state/tensey/conversations.sqlite3` by default). Each saved reply includes `conversation_id` and `conversation_revision` in its result. Tensey includes recent complete turns that fit the model's context budget and keeps older turns in the transcript. If two requests race for the same revision, the first commit wins. The other returns `CONVERSATION_CONFLICT` in JSONL and can be retried against the updated history. Chat requests without `--conversation` run independently.
+Tensey stores completed turns locally in `$XDG_STATE_HOME/tensey/conversations.sqlite3` (`~/.local/state/tensey/conversations.sqlite3` by default). Each saved reply includes `conversation_id` and `conversation_revision` in its result. SQLite retains the transcript. Each model request uses the newest complete user/assistant pairs that fit after reserving `chat_max_tokens` plus one token for context safety. Tensey counts the formatted prompt with llama-server's tokenizer, including the system prompt and the current message. If those two alone exceed the input budget, the request returns an error. Chat requests without `--conversation` use the same check and run independently.
 
-## Benchmark (3 Models × 3 Levels × 3 Prompts)
+If two requests race for the same revision, the first commit wins. The other returns `CONVERSATION_CONFLICT` in JSONL and can be retried against the updated history.
+
+## Historical Benchmark (Pre-V4 Profiles)
+
+The following measurements use earlier profile settings. V4 needs its own latency, task-success, recall, and memory measurements.
 
 Measured on CPU-only `llama-server` with:
 - **Hardware:** 12th Gen Intel Core i5-1235U (10 physical cores / 12 threads), 15.6 GiB RAM, Arch Linux (`x86_pkg_temp` thermal guard at `82.0°C`).
@@ -137,7 +147,7 @@ Measured on CPU-only `llama-server` with:
 ## Evaluation & Tests
 
 ```bash
-# Run full unit test suite (56 tests, no LLM required)
+# Run full unit test suite (no LLM required)
 python3 -m unittest discover -s tests -v
 
 # Deterministic offline eval (command risk rules, routing, READ_ONLY safety boundary)

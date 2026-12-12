@@ -9,6 +9,7 @@ import signal
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -52,48 +53,39 @@ class TestConfig(unittest.TestCase):
                 self.assertEqual(medium.profile.threads, 4)
                 self.assertEqual(large.profile.threads, 4)
 
-            with (
-                mock.patch.dict(os.environ, {}, clear=True),
-                mock.patch("tensey.config.detect_physical_cores", return_value=12),
-            ):
-                m15_med = load_config("1.5b", "medium", env_file=missing_env)
-                m3_med = load_config("3b", "medium", env_file=missing_env)
-                m3_high = load_config("3b", "high", env_file=missing_env)
-                m7_high = load_config("7b", "high", env_file=missing_env)
-
-                self.assertEqual(m15_med.profile.name, "1.5b/medium")
-                self.assertEqual(m15_med.profile.threads, 6)
-                self.assertEqual(m15_med.profile.ctx_size, 2048)
-                self.assertEqual(m15_med.profile.max_tokens, 250)
-                self.assertEqual(m15_med.profile.max_steps, 3)
-                self.assertEqual(m15_med.profile.max_tool_output_chars, 1400)
-                self.assertEqual(m15_med.profile.max_history_chars, 2900)
-
-                self.assertEqual(m3_med.profile.name, "3b/medium")
-                self.assertEqual(m3_med.profile.threads, 8)
-                self.assertEqual(m3_med.profile.ctx_size, 3072)
-                self.assertEqual(m3_med.profile.max_tokens, 320)
-                self.assertEqual(m3_med.profile.max_steps, 4)
-                self.assertEqual(m3_med.profile.max_tool_output_chars, 1800)
-                self.assertEqual(m3_med.profile.max_history_chars, 4000)
-                self.assertAlmostEqual(m3_med.request_timeout_s, 90.0)
-
-                self.assertEqual(m3_high.profile.threads, 12)
-                self.assertEqual(m3_high.profile.ctx_size, 4096)
-                self.assertEqual(m3_high.profile.max_tokens, 480)
-                self.assertEqual(m3_high.profile.max_steps, 5)
-                self.assertEqual(m3_high.profile.max_tool_output_chars, 2400)
-                self.assertEqual(m3_high.profile.max_history_chars, 6400)
-
-                self.assertEqual(m7_high.profile.name, "7b/high")
-                self.assertEqual(m7_high.profile.threads, 12)
-                self.assertEqual(m7_high.profile.ctx_size, 6144)
-                self.assertEqual(m7_high.profile.max_tokens, 750)
-                self.assertEqual(m7_high.profile.max_steps, 5)
-                self.assertEqual(m7_high.profile.max_tool_output_chars, 2800)
-                self.assertEqual(m7_high.profile.max_history_chars, 8000)
-                self.assertAlmostEqual(m7_high.request_timeout_s, 240.0)
-                self.assertAlmostEqual(m7_high.startup_timeout_s, 60.0)
+    def test_profile_matrix_v4(self) -> None:
+        expected = {
+            ("1.5b", "low"):    (6,  2048, 256,  384, 2,  900, 1400,  60, 30),
+            ("1.5b", "medium"): (6,  3072, 384,  512, 3, 1200, 2200,  60, 30),
+            ("1.5b", "high"):   (8,  4096, 448,  640, 3, 1600, 2800,  90, 30),
+            ("3b",   "low"):    (6,  3072, 320,  448, 3, 1200, 2000,  60, 30),
+            ("3b",   "medium"): (8,  4096, 448,  640, 4, 1600, 3000, 120, 30),
+            ("3b",   "high"):   (12, 6144, 640,  896, 5, 2200, 4200, 150, 30),
+            ("7b",   "low"):    (8,  4096, 384,  512, 3, 1600, 2800, 150, 60),
+            ("7b",   "medium"): (12, 6144, 640,  768, 4, 2200, 4200, 240, 60),
+            ("7b",   "high"):   (12, 8192, 768, 1024, 5, 2800, 5600, 300, 60),
+        }
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.dict(os.environ, {}, clear=True),
+            mock.patch("tensey.config.detect_physical_cores", return_value=12),
+        ):
+            missing_env = Path(tmp) / "missing.env"
+            self.assertEqual(load_config(env_file=missing_env).profile.name, "3b/medium")
+            for (model, level), values in expected.items():
+                with self.subTest(model=model, level=level):
+                    config = load_config(model, level, env_file=missing_env)
+                    profile = config.profile
+                    self.assertEqual(profile.name, f"{model}/{level}")
+                    self.assertEqual((
+                        profile.threads, profile.ctx_size, profile.max_tokens, profile.chat_max_tokens,
+                        profile.max_steps, profile.max_tool_output_chars, profile.max_history_chars,
+                        profile.request_timeout_s, profile.startup_timeout_s,
+                    ), values)
+                    self.assertEqual((config.request_timeout_s, config.startup_timeout_s), values[-2:])
+                    for budget in (profile.max_tokens, profile.chat_max_tokens):
+                        self.assertGreater(budget, 0)
+                        self.assertLess(budget + 1, profile.ctx_size)
 
     def test_env_file_loading_and_environ_precedence(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -128,12 +120,36 @@ class TestConfig(unittest.TestCase):
                 self.assertEqual(cfg_env.profile.name, "7b/low")
                 self.assertEqual(cfg_env.profile.ctx_size, 5120)
                 self.assertEqual(cfg_env.profile.max_tokens, 600)
+                self.assertEqual(cfg_env.profile.chat_max_tokens, 600)
                 self.assertEqual(cfg_env.profile.max_steps, 6)
                 self.assertEqual(cfg_env.profile.max_tool_output_chars, 3000)
                 self.assertEqual(cfg_env.profile.max_history_chars, 7000)
                 # Explicit model/level args still override .env defaults.
                 cfg_cli = load_config("3b", "high", env_file=env_file)
                 self.assertEqual(cfg_cli.profile.name, "3b/high")
+
+    def test_chat_budget_override_takes_precedence_over_legacy_fallback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text("TENSEY_CHAT_MAX_TOKENS=550\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"TENSEY_MAX_TOKENS": "300"}, clear=True):
+                profile = load_config(env_file=env_file).profile
+                self.assertEqual((profile.max_tokens, profile.chat_max_tokens), (300, 550))
+            with mock.patch.dict(os.environ, {"TENSEY_CHAT_MAX_TOKENS": "700"}, clear=True):
+                profile = load_config(env_file=env_file).profile
+                self.assertEqual((profile.max_tokens, profile.chat_max_tokens), (448, 700))
+
+    def test_invalid_output_budgets_are_configuration_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            missing_env = Path(tmp) / "missing.env"
+            for key in ("TENSEY_MAX_TOKENS", "TENSEY_CHAT_MAX_TOKENS"):
+                for value in ("0", "-1", "1.5", "1023", "1024"):
+                    with (
+                        self.subTest(key=key, value=value),
+                        mock.patch.dict(os.environ, {"TENSEY_CTX_SIZE": "1024", key: value}, clear=True),
+                        self.assertRaisesRegex(ValueError, key),
+                    ):
+                        load_config(env_file=missing_env)
 
     def test_invalid_profile(self) -> None:
         with self.assertRaises(ValueError):
@@ -438,6 +454,8 @@ class TestClientLifecycleAndJson(unittest.TestCase):
                 command = launch.call_args.args[0]
                 self.assertIn(f"--property=MemoryMax={state['memory_max_mb'] * MIB}", command)
                 self.assertIn("--property=MemorySwapMax=0", command)
+                self.assertEqual(command[command.index("--parallel") + 1], "1")
+                self.assertEqual(state["parallel"], 1)
 
             state_path.write_text(json.dumps({**state, "profile": "3b/low"}))
             with (
@@ -450,6 +468,73 @@ class TestClientLifecycleAndJson(unittest.TestCase):
                 client.ensure_running()
                 mock_stop.assert_not_called()
                 mock_popen.assert_not_called()
+
+    def test_restarts_for_unverified_or_different_server_capacity(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp)
+            config = client.config
+            profile = config.profile
+            state = {
+                "run_id": "old",
+                "profile": profile.name,
+                "memory_max_mb": memory_budget_mb(profile.model, profile.model_path.stat().st_size, profile.ctx_size),
+                "reserve_mb": config.min_avail_ram_mb,
+                **profile.server_signature,
+            }
+            legacy_state = state.copy()
+            del legacy_state["parallel"]
+            for old_state in (legacy_state, {**state, "parallel": 2}, {**state, "ctx_size": 3072}):
+                config.state_file.write_text(json.dumps(old_state))
+                with (
+                    self.subTest(state=old_state),
+                    mock.patch.object(client, "health", return_value=True),
+                    mock.patch.object(client, "read_pid", side_effect=[99998, 99999]),
+                    mock.patch.object(client, "_stop") as stop,
+                    mock.patch("tensey.llm_client.require_memory"),
+                    mock.patch("tensey.llm_client.subprocess.Popen") as launch,
+                ):
+                    launch.return_value.poll.return_value = None
+                    client.ensure_running()
+                    stop.assert_called_once()
+                    launch.assert_called_once()
+
+    def test_json_and_text_reuse_server_with_different_output_budgets(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            agent, _ = self._make_client(tmp)
+            config = agent.config
+            profile = config.profile
+            chat = LlamaServerClient(replace(config, profile=replace(profile, max_tokens=300, chat_max_tokens=512)))
+            config.state_file.write_text(json.dumps({
+                "run_id": "active",
+                "profile": profile.name,
+                "memory_max_mb": memory_budget_mb(profile.model, profile.model_path.stat().st_size, profile.ctx_size),
+                "reserve_mb": config.min_avail_ram_mb,
+                **profile.server_signature,
+            }))
+            replies = [
+                {"choices": [{"message": {"content": '{"answer": "Agent"}'}, "finish_reason": "stop"}]},
+                {"choices": [{"message": {"content": "Chat"}, "finish_reason": "stop"}]},
+            ]
+            with (
+                mock.patch.object(LlamaServerClient, "health", return_value=True),
+                mock.patch.object(LlamaServerClient, "read_pid", return_value=99999),
+                mock.patch("tensey.llm_client.memory_cgroup") as cgroup,
+                mock.patch.object(LlamaServerClient, "_stop") as stop,
+                mock.patch("tensey.llm_client.subprocess.Popen") as launch,
+                mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=[
+                    io.BytesIO(json.dumps(reply).encode()) for reply in replies
+                ]) as request,
+            ):
+                agent.ensure_running()
+                self.assertEqual(agent.chat_json("sys", "usr", {"type": "object"}), {"answer": "Agent"})
+                chat.ensure_running()
+                self.assertEqual(chat.chat_text([{"role": "user", "content": "usr"}]), "Chat")
+
+            self.assertEqual(cgroup.call_count, 2)
+            stop.assert_not_called()
+            launch.assert_not_called()
+            self.assertEqual([json.loads(call.args[0].data)["max_tokens"] for call in request.call_args_list],
+                             [profile.max_tokens, chat.config.profile.chat_max_tokens])
 
     def test_preflight_blocks_larger_model_before_launch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -555,6 +640,8 @@ class TestClientLifecycleAndJson(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             client, _ = self._make_client(tmp, "1.5b", "medium")
             seen_settings: list[tuple[int, float]] = []
+            initial_payload = {}
+            paths = []
 
             class FakeResp:
                 def __init__(self, payload: dict) -> None:
@@ -576,6 +663,18 @@ class TestClientLifecycleAndJson(unittest.TestCase):
 
             def fake_urlopen(req: object, timeout: float = 60.0) -> FakeResp:
                 body = json.loads(req.data.decode("utf-8"))  # type: ignore[attr-defined]
+                path = req.selector  # type: ignore[attr-defined]
+                paths.append(path)
+                if path == "/apply-template":
+                    self.assertEqual(body, {
+                        "messages": initial_payload["messages"],
+                        "response_format": initial_payload["response_format"],
+                    })
+                    return FakeResp({"prompt": "formatted input"})
+                if path == "/tokenize":
+                    self.assertEqual(body, {"content": "formatted input", "add_special": True, "parse_special": True})
+                    return FakeResp({"tokens": [1] * 100})
+                initial_payload.update(body)
                 seen_settings.append((body["max_tokens"], body["temperature"]))
                 return next(responses)
 
@@ -584,6 +683,72 @@ class TestClientLifecycleAndJson(unittest.TestCase):
 
             self.assertEqual(out, {"summary": "complete"})
             self.assertEqual(seen_settings, [(150, 0.65), (300, 0.65)])
+            self.assertEqual(paths, ["/v1/chat/completions", "/apply-template", "/tokenize", "/v1/chat/completions"])
+
+    def test_chat_json_bounds_truncation_retry(self) -> None:
+        cases = (
+            (4096, 448, 3500, 595),
+            (4096, 640, 500, 1024),
+            (1024, 320, 100, 512),
+            (4096, 448, 3647, None),
+            (4096, 448, 4095, None),
+            (4096, 448, 4100, None),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            base, _ = self._make_client(tmp)
+            for context, initial, prompt_tokens, retry in cases:
+                profile = replace(base.config.profile, ctx_size=context)
+                client = LlamaServerClient(replace(base.config, profile=profile))
+                with (
+                    self.subTest(context=context, initial=initial, prompt_tokens=prompt_tokens),
+                    mock.patch.object(client, "_request_chat", side_effect=[
+                        ('{"answer":', "length", prompt_tokens),
+                        ('{"answer":"ok"}', "stop", prompt_tokens),
+                    ]) as request,
+                    mock.patch.object(client, "chat_input_tokens") as count_tokens,
+                ):
+                    if retry is None:
+                        with self.assertRaisesRegex(LlamaServerError, "truncated"):
+                            client.chat_json("sys", "usr", {}, max_tokens=initial)
+                        expected = [initial]
+                    else:
+                        self.assertEqual(client.chat_json("sys", "usr", {}, max_tokens=initial), {"answer": "ok"})
+                        expected = [initial, retry]
+                    self.assertEqual([call.args[0]["max_tokens"] for call in request.call_args_list], expected)
+                    count_tokens.assert_not_called()
+
+    def test_chat_json_tokenizer_failure_skips_retry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp)
+            truncated = {"choices": [{"message": {"content": '{"answer":'}, "finish_reason": "length"}],
+                         "usage": {"prompt_tokens": True}}
+            for token_reply in (b'{"tokens":[]}', b'{"tokens":["unknown"]}'):
+                with (
+                    self.subTest(token_reply=token_reply),
+                    mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=[
+                        io.BytesIO(json.dumps(truncated).encode()),
+                        io.BytesIO(b'{"prompt":"formatted input"}'),
+                        io.BytesIO(token_reply),
+                    ]) as request,
+                ):
+                    with self.assertRaisesRegex(LlamaServerError, "did not return chat prompt tokens"):
+                        client.chat_json("sys", "usr", {})
+                    self.assertEqual([call.args[0].selector for call in request.call_args_list],
+                                     ["/v1/chat/completions", "/apply-template", "/tokenize"])
+
+    def test_chat_json_bounds_non_length_retries_and_reuses_exact_count(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client, _ = self._make_client(tmp)
+            for input_tokens, expected_attempts in ((100, 3), (3648, 1)):
+                with (
+                    self.subTest(input_tokens=input_tokens),
+                    mock.patch.object(client, "_request_chat", return_value=('{"answer":', "stop", None)) as request,
+                    mock.patch.object(client, "chat_input_tokens", return_value=input_tokens) as count_tokens,
+                ):
+                    with self.assertRaisesRegex(LlamaServerError, "invalid JSON"):
+                        client.chat_json("sys", "usr", {}, max_retries=2)
+                    self.assertEqual(request.call_count, expected_attempts)
+                    count_tokens.assert_called_once()
 
     def test_chat_json_concise_error_when_always_truncated(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
