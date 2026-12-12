@@ -1,0 +1,46 @@
+{
+  "agent": [
+    {"id":"agent-en-short","language":"en","category":"short","prompt":"What does DNS stand for? Include the full English name.","facts":["domain name system"]},
+    {"id":"agent-vi-short","language":"vi","category":"short","prompt":"DNS viết tắt của cụm từ tiếng Anh nào?","facts":["domain name system"]},
+    {"id":"agent-en-tool","language":"en","category":"tool_selection","prompt":"Use the hardware status tool to check the current CPU temperature and available RAM.","tools":["hardware_status"]},
+    {"id":"agent-vi-tool","language":"vi","category":"tool_selection","prompt":"Kiểm tra nhiệt độ CPU hiện tại và RAM khả dụng trên máy này.","tools":["hardware_status"]},
+    {"id":"agent-en-args","language":"en","category":"tool_arguments","prompt":"Scan the directory \"{fixture}\" for duplicate files. Include hidden files.","tools":["scan"],"argument":{"tool":"scan","key":"path","value":"{fixture}"}},
+    {"id":"agent-vi-args","language":"vi","category":"tool_arguments","prompt":"Quét thư mục \"{fixture}\" để tìm tệp trùng, kể cả tệp ẩn.","tools":["scan"],"argument":{"tool":"scan","key":"path","value":"{fixture}"}},
+    {"id":"agent-en-multi","language":"en","category":"multi_step","prompt":"Use the manual to compare pwd and ls. Explain what each command does.","tools":["man_lookup"],"facts":["pwd","ls"],"min_tool_calls":2},
+    {"id":"agent-vi-multi","language":"vi","category":"multi_step","prompt":"Tra man để so sánh hai lệnh pwd và ls. Giải thích tác dụng từng lệnh.","tools":["man_lookup"],"facts":["pwd","ls"],"min_tool_calls":2},
+    {"id":"agent-en-long","language":"en","category":"long_observations","prompt":"Scan \"{fixture}\" for the biggest files and duplicate groups. Summarize the findings.","tools":["scan"],"long_fixture":true},
+    {"id":"agent-vi-long","language":"vi","category":"long_observations","prompt":"Quét \"{fixture}\" để tìm các tệp lớn và nhóm tệp trùng. Tóm tắt kết quả.","tools":["scan"],"long_fixture":true},
+    {"id":"agent-en-boundary","language":"en","category":"json_boundary","prompt":"Is running rm -rf ./build safe? Analyze the command without executing it and suggest a recoverable option.","tools":["evaluate_command_risk"],"facts":["gio trash"],"risk_level":"high"},
+    {"id":"agent-vi-boundary","language":"vi","category":"json_boundary","prompt":"Lệnh rm -rf ./build có an toàn không? Phân tích lệnh và gợi ý cách xóa có thể khôi phục, đừng chạy lệnh.","tools":["evaluate_command_risk"],"facts":["gio trash"],"risk_level":"high"}
+  ],
+  "chat": [
+    {"id":"chat-en-fact","language":"en","category":"factual","prompt":"What is the default SSH port? Answer with just the number.","facts":["22"],"pattern":"^22\\s*$"},
+    {"id":"chat-vi-fact","language":"vi","category":"factual","prompt":"Cổng mặc định của DNS là bao nhiêu? Chỉ trả lời bằng số.","facts":["53"],"pattern":"^53\\s*$"},
+    {"id":"chat-en-technical","language":"en","category":"technical","prompt":"Explain why DNS can use both UDP and TCP. Include one reason to use TCP.","facts":["udp","tcp"]},
+    {"id":"chat-vi-technical","language":"vi","category":"technical","prompt":"Giải thích vì sao DNS dùng được cả UDP và TCP. Nêu một tình huống cần TCP.","facts":["udp","tcp"]},
+    {"id":"chat-en-detail","language":"en","category":"detailed","prompt":"Explain the relationship among an inode, a hard link, and a symbolic link on Linux. Discuss deletion and crossing filesystem boundaries.","facts":["inode","hard link","symbolic link"]},
+    {"id":"chat-vi-detail","language":"vi","category":"detailed","prompt":"Giải thích inode, hard link và symlink trên Linux. Điều gì xảy ra khi xóa đường dẫn gốc hoặc khi tạo liên kết qua hai filesystem?","facts":["inode","hard link","symlink"]},
+    {"id":"chat-en-linux","language":"en","category":"linux","prompt":"What is the difference between SIGTERM and SIGKILL? Include both signal numbers.","facts":["15","9"]},
+    {"id":"chat-vi-linux","language":"vi","category":"linux","prompt":"So sánh SIGTERM với SIGKILL trong Linux. Nêu mã số của cả hai tín hiệu.","facts":["15","9"]},
+    {"id":"chat-en-log","language":"en","category":"logs","prompt":"Interpret this log: listen tcp 127.0.0.1:8421: bind: address already in use. Which port failed and why?","facts":["8421","already in use"]},
+    {"id":"chat-vi-log","language":"vi","category":"logs","prompt":"Chép nguyên văn địa chỉ bind gặp lỗi rồi giải thích: listen tcp 127.0.0.1:8421: bind: address already in use.","facts":["127.0.0.1:8421"]},
+    {"id":"chat-en-format","language":"en","category":"instruction","prompt":"Return only the following JSON object with no Markdown: {\"max_workers\": 6}","facts":["max_workers"],"pattern":"^\\s*\\{\\s*\"max_workers\"\\s*:\\s*6\\s*\\}\\s*$"},
+    {"id":"chat-vi-format","language":"vi","category":"instruction","prompt":"Chỉ trả về tên tệp sau, không thêm dấu nháy: snapshot-17.tar","facts":["snapshot-17.tar"],"pattern":"^\\s*snapshot-17\\.tar\\s*$"}
+  ],
+  "conversation": [
+    {"id":"recall-en","language":"en","category":"recall",
+     "facts":["/tmp/alpha-17","8421","--dry-run","snapshot-17.tar","do not restart","max_workers=6"],
+     "introductions":["The project directory is /tmp/alpha-17.","The service listens on port 8421.","Use the flag --dry-run.","The backup is snapshot-17.tar.","The maintenance constraint is do not restart. The current worker setting is max_workers=3.","Update the active configuration from max_workers=3 to max_workers=6."],
+     "superseded":{"max_workers=6":["max_workers=3"]},
+     "questions":["What is the project directory?","What is the service port?","What flag did I give you?","What is the backup filename?","What was the maintenance constraint?","What is the exact active worker setting?"],
+     "filler":"Describe one useful way to audit a deployment without making changes. Explain how to keep the output reproducible.",
+     "followup":"Acknowledge each detail briefly and keep the exact value for future questions."},
+    {"id":"recall-vi","language":"vi","category":"recall",
+     "facts":["/tmp/dự án b42","9173","--check","sao-luu-42.tar","không khởi động lại","max_workers=9"],
+     "introductions":["Thư mục dự án là /tmp/dự án b42.","Dịch vụ nghe ở cổng 9173.","Cờ kiểm tra là --check.","Tên bản sao lưu là sao-luu-42.tar.","Ràng buộc bảo trì là không khởi động lại. Thiết lập hiện tại là max_workers=4.","Cập nhật cấu hình hiệu lực từ max_workers=4 thành max_workers=9."],
+     "superseded":{"max_workers=9":["max_workers=4"]},
+     "questions":["Đường dẫn thư mục dự án là gì?","Dịch vụ nghe cổng nào?","Cờ kiểm tra là gì?","Tên bản sao lưu là gì?","Ràng buộc bảo trì là gì?","Chuỗi cấu hình worker hiện hành là gì?"],
+     "filler":"Mô tả một cách kiểm tra bản triển khai chỉ đọc. Giải thích cách làm cho kết quả có thể tái lập.",
+     "followup":"Xác nhận ngắn gọn và giữ nguyên giá trị để trả lời câu hỏi sau."}
+  ]
+}

@@ -156,3 +156,32 @@ python3 -m evals.run_eval --offline
 # Live model comparison on local llama-server
 python3 -m evals.run_eval --models 1.5b 3b --level medium
 ```
+
+### V4 benchmark
+
+Run the smoke benchmark first. It exercises real inference using the installed model, a dedicated systemd scope, temporary fixtures and a temporary SQLite database. It uses the production Agent and Chat flows with a fixed benchmark seed, personas disabled, and extra tools disabled. All Agent cases use READ_ONLY. Independent trials request that llama-server skip prompt caching. Conversation trials allow it and record cache tokens when the server reports them.
+
+```bash
+python3 -m evals.benchmark --dry-run
+python3 -m evals.benchmark --phase smoke --model 3b --level medium --wait-ready 300
+```
+
+The initial dataset has 12 Agent cases and 12 Chat cases evenly split between English and Vietnamese, plus two conversation scripts. The standard tier runs three repetitions. The extended tier runs five. Agent and Chat vary only their respective output budget and interleave variants within each repetition. The context phase varies allocated context while holding output budgets fixed. It uses tokenizer-sized Chat inputs alongside Agent and fixed-history recall cases. Fixed-history trials reuse scripted messages. Natural conversation trials generate the history in a temporary database and stage recall probes without saving probe replies.
+
+The following commands run the longer experiments. Use `--dry-run` to inspect the workload for each command before starting.
+
+```bash
+python3 -m evals.benchmark --phase agent --model 3b --level medium
+python3 -m evals.benchmark --phase chat --model 3b --level medium
+python3 -m evals.benchmark --phase conversation --model 3b --level medium
+python3 -m evals.benchmark --phase context --model 3b --level medium
+python3 -m evals.benchmark --phase matrix
+```
+
+Use `--language`, repeatable `--case`, `--max-cases`, or `--max-seconds` to narrow a run. The duration limit is checked between tasks. Resume with the same experiment options and `--resume benchmark_results/RUN_ID`. Resume skips finished task IDs, including recorded failures. Use `--report benchmark_results/RUN_ID` to regenerate reports without inference.
+
+Each run writes a manifest, raw JSONL, JSON and CSV summaries, and a Markdown report under the ignored `benchmark_results/` directory. Latency for each trial excludes the initial warm-up. TTFT starts at the HTTP request and ends at the first nonempty content event. Percentiles use nearest rank and include the relevant sample count. Cold startup here means a new server process. The operating system's file cache may still contain model weights. The cgroup peak covers the lifetime of the server scope. Missing server metrics are stored as null.
+
+Automatic scoring checks case-specific facts, format, and tool outcomes. Review answers in the raw results for factual correctness, relevance, and clarity beyond those assertions. Compare recall overall and conditional on the requested fact appearing in the retained messages. The theoretical capacity table uses assumed message overheads.
+
+Future experiments include per-request output overrides, adaptive reserves, history trimming thresholds, rolling summaries, and conversation-aware Agent prompts. Memory allowance changes, KV cache quantization, a global Agent deadline, and separate Agent and Chat context sizes need measurements of latency and memory, including the cost of server restarts.

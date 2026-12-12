@@ -37,3 +37,6 @@ Thumbs.db
 
 # Private UML diagrams
 *.drawio
+
+# Generated local benchmark artifacts
+/benchmark_results/
