@@ -97,9 +97,12 @@ python3 -m tensey ask --chat --conversation current --stream jsonl "Vậy chỉn
 python3 -m tensey conversation show
 python3 -m tensey conversation list
 python3 -m tensey conversation use CONVERSATION_ID
+python3 -m tensey conversation rename CONVERSATION_ID "Tên mới"
 ```
 
 `current` selects the active chat and creates one on first use if necessary. Use `ask --chat --conversation CONVERSATION_ID` to write to a specific chat or `conversation show CONVERSATION_ID` to read it. `conversation delete CONVERSATION_ID` removes that conversation and its turns. HakuSpace Chat uses the current selection, and **New chat** creates a fresh selection while keeping previous chats available via the CLI.
+
+For a new unnamed conversation, the first completion generates a short title on its first line and then the reply. In JSONL mode, Tensey saves the title and emits `conversation_title` before the first `answer_delta`. Later replies keep the saved title. Use `conversation rename` to set a different title.
 
 Tensey stores completed turns locally in `$XDG_STATE_HOME/tensey/conversations.sqlite3` (`~/.local/state/tensey/conversations.sqlite3` by default). Each saved reply includes `conversation_id` and `conversation_revision` in its result. Tensey includes recent complete turns that fit the model's context budget and keeps older turns in the transcript. If two requests race for the same revision, the first commit wins. The other returns `CONVERSATION_CONFLICT` in JSONL and can be retried against the updated history. Chat requests without `--conversation` run independently.
 

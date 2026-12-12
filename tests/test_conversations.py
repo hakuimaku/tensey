@@ -70,6 +70,15 @@ class TestConversations(unittest.TestCase):
         _, output = self.run_cli("conversation", "show", conversation_id)
         turns = json.loads(output)["turns"]
         self.assertEqual([turn["answer"] for turn in turns], ["Old answer", "Đã hiểu.", "Niri"])
+        _, output = self.run_cli("conversation", "list")
+        self.assertEqual(json.loads(output)["conversations"][0]["first_prompt"], "Old question")
+        store.new()
+        rc, output = self.run_cli("conversation", "use", conversation_id, "--limit", "1")
+        self.assertEqual(rc, 0)
+        selected = json.loads(output)
+        self.assertEqual(selected["revision"], 3)
+        self.assertEqual([turn["number"] for turn in selected["turns"]], [3])
+        self.assertEqual(store.list()["current_id"], conversation_id)
 
     def test_interrupted_stream_and_oversized_input_do_not_append_turns(self) -> None:
         store = ConversationStore()
@@ -112,3 +121,42 @@ class TestConversations(unittest.TestCase):
         store.delete(first.conversation_id)
         self.assertIsNone(store.list()["current_id"])
         self.assertEqual(len(store.list()["conversations"]), 1)
+
+    def test_first_reply_saves_title_before_answer_deltas_using_one_completion(self) -> None:
+        store = ConversationStore()
+        conversation_id = store.new()
+
+        def complete(messages, *, on_delta, grammar=None):
+            first = "TITLE:" in messages[0]["content"]
+            self.assertEqual(grammar is not None, first)
+            parts = ["TI", "TLE: Niri trên Arch\r", "\nDùng Niri."] if first else ["Tiếp tục."]
+            for part in parts:
+                on_delta(part)
+            self.assertEqual(store.list()["conversations"][0]["title"], "Niri trên Arch" if first else "Cấu hình Niri")
+            return "".join(parts)
+
+        with (
+            patch("tensey.cli.check_hardware"),
+            patch("tensey.llm_client.LlamaServerClient.ensure_running"),
+            patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", return_value=100),
+            patch("tensey.llm_client.LlamaServerClient.chat_text", side_effect=complete) as completion,
+        ):
+            ask = ("ask", "--chat", "--conversation", conversation_id, "--stream", "jsonl")
+            rc, output = self.run_cli(*ask, "Tôi dùng Niri trên Arch.")
+            self.assertEqual(rc, 0)
+            events = [json.loads(line) for line in output.splitlines()]
+            self.assertEqual([event["event"] for event in events][-3:], ["conversation_title", "answer_delta", "result"])
+            self.assertEqual(events[-2]["text"], "Dùng Niri.")
+            self.assertEqual(events[-1]["answer"], "Dùng Niri.")
+            completion.assert_called_once()
+
+            rc, output = self.run_cli("conversation", "rename", conversation_id, " Cấu hình Niri ")
+            self.assertEqual(rc, 0)
+            self.assertEqual(json.loads(output)["title"], "Cấu hình Niri")
+            rc, output = self.run_cli(*ask, "Tiếp tục thế nào?")
+            self.assertEqual(rc, 0)
+            self.assertFalse(any(json.loads(line)["event"] == "conversation_title" for line in output.splitlines()))
+            self.assertEqual(completion.call_count, 2)
+
+        self.assertEqual(self.run_cli("conversation", "delete", conversation_id)[0], 0)
+        self.assertEqual(store.list(), {"current_id": None, "conversations": []})

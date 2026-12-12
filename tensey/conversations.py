@@ -14,6 +14,14 @@ from typing import Any
 
 
 CURRENT = "current"
+MAX_TITLE_LENGTH = 80
+
+_TITLE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS conversation_titles (
+    conversation_id TEXT PRIMARY KEY NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    title TEXT NOT NULL
+)
+"""
 
 _SCHEMA = """
 BEGIN IMMEDIATE;
@@ -54,6 +62,7 @@ class ConversationSnapshot:
     revision: int
     turns: list[tuple[str, str]]
     use_current: bool
+    needs_title: bool
 
 
 class ConversationStore:
@@ -77,6 +86,9 @@ class ConversationStore:
                     conn.executescript(_SCHEMA)
                 elif version != 1:
                     raise ConversationError(f"Unsupported conversation database version {version}.")
+                # Older clients can keep using the transcript schema without title support.
+                if conn.execute("SELECT 1 FROM sqlite_schema WHERE name = 'conversation_titles'").fetchone() is None:
+                    conn.execute(_TITLE_SCHEMA)
                 with conn:
                     conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
                     yield conn
@@ -119,11 +131,13 @@ class ConversationStore:
         with self._connect(write=True) as conn:
             return self._new(conn)
 
-    def use(self, conversation_id: str) -> str:
+    def use(self, conversation_id: str, limit: int | None = None) -> dict[str, Any]:
         with self._connect(write=True) as conn:
-            conversation_id, _ = self._lookup(conn, conversation_id)
+            conversation_id, revision = self._lookup(conn, conversation_id)
             self._set_current(conn, conversation_id)
-            return conversation_id
+            if limit is None:
+                return {"conversation_id": conversation_id}
+            return self._transcript(conn, conversation_id, revision, limit)
 
     def delete(self, conversation_id: str) -> str:
         with self._connect(write=True) as conn:
@@ -131,11 +145,42 @@ class ConversationStore:
             conn.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
             return conversation_id
 
+    def rename(self, conversation_id: str, title: str) -> dict[str, str]:
+        title = " ".join(title.split())
+        if not title or len(title) > MAX_TITLE_LENGTH or "\0" in title:
+            raise ValueError(f"Conversation title must contain 1–{MAX_TITLE_LENGTH} characters.")
+        with self._connect(write=True) as conn:
+            conversation_id, _ = self._lookup(conn, conversation_id)
+            conn.execute(
+                "INSERT INTO conversation_titles VALUES (?, ?) "
+                "ON CONFLICT(conversation_id) DO UPDATE SET title = excluded.title",
+                (conversation_id, title),
+            )
+        return {"conversation_id": conversation_id, "title": title}
+
+    def set_first_title(self, snapshot: ConversationSnapshot, title: str) -> str:
+        with self._connect(write=True) as conn:
+            conversation_id = snapshot.conversation_id
+            if snapshot.use_current and self._current(conn) != conversation_id:
+                raise ConversationConflict("The current conversation changed. Open it and retry your message.")
+            conn.execute(
+                "INSERT OR IGNORE INTO conversation_titles "
+                "SELECT id, ? FROM conversations WHERE id = ? AND revision = 0",
+                (title, conversation_id),
+            )
+            row = conn.execute("SELECT title FROM conversation_titles WHERE conversation_id = ?", (conversation_id,)).fetchone()
+            if row is None:
+                raise ConversationConflict("The conversation changed or was deleted. Reload its history and retry.")
+            return row[0]
+
     def list(self) -> dict[str, Any]:
         with self._connect() as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
-                "SELECT id AS conversation_id, revision AS turn_count, created_at, updated_at "
+                "SELECT id AS conversation_id, revision AS turn_count, created_at, updated_at, "
+                "(SELECT substr(prompt, 1, 120) FROM turns "
+                "WHERE conversation_id = conversations.id AND number = 1) AS first_prompt, "
+                "(SELECT title FROM conversation_titles WHERE conversation_id = conversations.id) AS title "
                 "FROM conversations ORDER BY updated_at DESC, rowid DESC"
             )
             return {"current_id": self._current(conn), "conversations": [dict(row) for row in rows]}
@@ -146,16 +191,20 @@ class ConversationStore:
             if conversation_id is None:
                 return {"conversation_id": None, "revision": 0, "turns": []}
             conversation_id, revision = self._lookup(conn, conversation_id)
-            rows = conn.execute(
-                "SELECT number, prompt, answer, meta FROM turns WHERE conversation_id = ? "
-                "ORDER BY number DESC LIMIT ?",
-                (conversation_id, min(limit, revision) if limit is not None else -1),
-            ).fetchall()
-            turns = [
-                {"number": number, "prompt": prompt, "answer": answer, "meta": json.loads(meta)}
-                for number, prompt, answer, meta in reversed(rows)
-            ]
-            return {"conversation_id": conversation_id, "revision": revision, "turns": turns}
+            return self._transcript(conn, conversation_id, revision, limit)
+
+    @staticmethod
+    def _transcript(conn: sqlite3.Connection, conversation_id: str, revision: int, limit: int | None) -> dict[str, Any]:
+        rows = conn.execute(
+            "SELECT number, prompt, answer, meta FROM turns WHERE conversation_id = ? "
+            "ORDER BY number DESC LIMIT ?",
+            (conversation_id, min(limit, revision) if limit is not None else -1),
+        ).fetchall()
+        turns = [
+            {"number": number, "prompt": prompt, "answer": answer, "meta": json.loads(meta)}
+            for number, prompt, answer, meta in reversed(rows)
+        ]
+        return {"conversation_id": conversation_id, "revision": revision, "turns": turns}
 
     def snapshot(self, selector: str, max_history_bytes: int) -> ConversationSnapshot:
         use_current = selector == CURRENT
@@ -172,7 +221,11 @@ class ConversationStore:
                 if max_history_bytes < 0:
                     break
                 recent.append((prompt, answer))
-            return ConversationSnapshot(conversation_id, revision, list(reversed(recent)), use_current)
+            title_exists = conn.execute(
+                "SELECT 1 FROM conversation_titles WHERE conversation_id = ?", (conversation_id,),
+            ).fetchone() is not None
+            return ConversationSnapshot(conversation_id, revision, list(reversed(recent)), use_current,
+                                        revision == 0 and not title_exists)
 
     def append(self, snapshot: ConversationSnapshot, prompt: str, answer: str, meta: dict[str, Any]) -> int:
         with self._connect(write=True) as conn:

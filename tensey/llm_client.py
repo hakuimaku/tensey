@@ -415,6 +415,7 @@ class LlamaServerClient:
         *,
         temperature: float = 0.65,
         on_delta: Callable[[str], None] | None = None,
+        grammar: str | None = None,
     ) -> str:
         """Send a chat completion that returns plain text."""
         state = self._read_state()
@@ -424,6 +425,8 @@ class LlamaServerClient:
             "temperature": temperature,
             "max_tokens": self.config.profile.max_tokens,
         }
+        if grammar is not None:
+            payload["grammar"] = grammar
         if on_delta is None:
             content, _ = self._request_chat(payload, run_id)
         else:

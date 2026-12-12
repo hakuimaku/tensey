@@ -14,7 +14,7 @@ from typing import Any, Sequence
 from tensey.agent import AgentMeta, AgentResult, AgentRunner
 from tensey.config import TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
 from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
-from tensey.conversations import CURRENT, ConversationConflict, ConversationError, ConversationStore
+from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict, ConversationError, ConversationStore
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.protocol import (
@@ -465,12 +465,51 @@ def _conversation_messages(
     return base
 
 
+class _FirstChatReply:
+    """Separate the first line before exposing any streamed reply text."""
+
+    grammar = r'''root ::= "TITLE: " [^ \t\r\n] [^\r\n]{0,63} "\n" [^\x00]+'''
+
+    def __init__(self, prompt: str, save_title: Callable[[str], None], on_delta: Callable[[str], None] | None):
+        self._fallback = " ".join(prompt.replace("\0", "").split())[:MAX_TITLE_LENGTH].rstrip() or "New chat"
+        self._save_title = save_title
+        self._on_delta = on_delta
+        self._head = ""
+        self._finished_header = False
+        self._prefix_length = 0
+
+    def feed(self, text: str, *, final: bool = False) -> None:
+        if not self._finished_header:
+            self._head += text
+            line, newline, rest = self._head.partition("\n")
+            prefix = "TITLE:"
+            if (not newline and len(self._head) <= 256 and not final
+                    and (prefix.startswith(line) or line.startswith(prefix))):
+                return
+            title = " ".join(line[len(prefix):].split()) if line.startswith(prefix) else ""
+            if (newline or final) and title and len(line) <= 256 and "\0" not in title:
+                self._prefix_length = len(line) + len(newline)
+                text = rest
+            else:
+                title = self._fallback
+                text = self._head
+            self._save_title(title[:MAX_TITLE_LENGTH].rstrip())
+            self._finished_header = True
+            self._head = ""
+        if text and self._on_delta is not None:
+            self._on_delta(text)
+
+    def answer(self, complete: str) -> str:
+        return complete[self._prefix_length:]
+
+
 def _run_chat(
     config: TenseyConfig,
     client: LlamaServerClient,
     prompt: str,
     event_fn: Callable[[str, dict[str, Any]], None] | None,
     turns: list[tuple[str, str]] | None = None,
+    save_title: Callable[[str], None] | None = None,
 ) -> AgentResult:
     started = time.monotonic()
     profile = config.profile
@@ -487,6 +526,12 @@ def _run_chat(
         )
         if persona:
             system_prompt += f"\n\n{persona}"
+    if save_title is not None:
+        system_prompt += (
+            "\n\nYour first output line must be TITLE: followed by a short conversation title "
+            "(3 to 6 words in the user's language). Begin the answer on the next line. "
+            "Use plain text for the title, with no preceding text or markup."
+        )
 
     if event_fn:
         event_fn("start", {"phase": "chat", "profile": profile.name, "routed_tools": []})
@@ -507,10 +552,20 @@ def _run_chat(
     if event_fn:
         event_fn("thinking", {"step": 1, "max_steps": 1})
     inference_start = time.monotonic()
-    if event_fn:
-        answer = client.chat_text(messages, on_delta=lambda text: event_fn("answer_delta", {"text": text}))
+    on_delta = (lambda text: event_fn("answer_delta", {"text": text})) if event_fn else None
+    first_reply = _FirstChatReply(prompt, save_title, on_delta) if save_title is not None else None
+    if first_reply is not None:
+        answer = client.chat_text(messages, grammar=first_reply.grammar,
+                                  on_delta=first_reply.feed if on_delta is not None else None)
+    elif on_delta is not None:
+        answer = client.chat_text(messages, on_delta=on_delta)
     else:
         answer = client.chat_text(messages)
+    if first_reply is not None:
+        first_reply.feed(answer if on_delta is None else "", final=True)
+        answer = first_reply.answer(answer)
+        if not answer.strip():
+            raise LlamaServerError("llama-server returned a chat title without an answer.")
     finished = time.monotonic()
     inference_time = finished - inference_start
     return AgentResult(
@@ -561,7 +616,14 @@ def cmd_ask(
             if conversation is not None:
                 store = ConversationStore()
                 snapshot = store.snapshot(conversation, max_history_bytes=config.profile.ctx_size * 16)
-            result = _run_chat(config, client, prompt, event_fn, snapshot.turns if snapshot else None)
+            save_title = None
+            if snapshot is not None and snapshot.needs_title:
+                def publish_title(title: str) -> None:
+                    saved_title = store.set_first_title(snapshot, title)
+                    if event_fn:
+                        event_fn("conversation_title", {"conversation_id": snapshot.conversation_id, "title": saved_title})
+                save_title = publish_title
+            result = _run_chat(config, client, prompt, event_fn, snapshot.turns if snapshot else None, save_title)
         else:
             phase = ExecutionPhase.CONFIRM_REQUIRED if allow_confirm else ExecutionPhase.READ_ONLY
             confirm_fn = _interactive_confirm_trash if allow_confirm else None
@@ -607,18 +669,20 @@ def cmd_ask(
     return 0
 
 
-def cmd_conversation(action: str, selector: str, limit: int | None) -> int:
+def cmd_conversation(action: str, selector: str, limit: int | None, title: str | None) -> int:
+    if limit is not None and limit < 1:
+        raise ValueError("--limit must be at least 1")
     store = ConversationStore()
     if action == "list":
         data = store.list()
     elif action == "show":
-        if limit is not None and limit < 1:
-            raise ValueError("--limit must be at least 1")
         data = store.show(selector, limit)
     elif action == "new":
         data = {"conversation_id": store.new(), "revision": 0, "turns": []}
     elif action == "use":
-        data = {"conversation_id": store.use(selector)}
+        data = store.use(selector, limit)
+    elif action == "rename":
+        data = store.rename(selector, title or "")
     else:
         data = {"conversation_id": store.delete(selector)}
     print(json.dumps(make_ok("conversation", data), ensure_ascii=False, indent=2))
@@ -737,7 +801,12 @@ def build_parser() -> argparse.ArgumentParser:
     show = actions.add_parser("show", help="Show a saved conversation or the current one")
     show.add_argument("selector", nargs="?", default=CURRENT, metavar="ID|current")
     show.add_argument("--limit", type=int, help="Show only this many recent complete turns")
-    actions.add_parser("use", help="Select a saved conversation as current").add_argument("selector", metavar="ID")
+    use = actions.add_parser("use", help="Select a saved conversation as current")
+    use.add_argument("selector", metavar="ID")
+    use.add_argument("--limit", type=int, help="Also return this many recent complete turns")
+    rename = actions.add_parser("rename", help="Set a saved conversation title")
+    rename.add_argument("selector", metavar="ID")
+    rename.add_argument("title")
     actions.add_parser("delete", help="Delete a saved conversation and its turns").add_argument("selector", metavar="ID")
 
     return parser
@@ -748,7 +817,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.subcommand == "conversation":
-            return cmd_conversation(args.action, getattr(args, "selector", CURRENT), getattr(args, "limit", None))
+            return cmd_conversation(args.action, getattr(args, "selector", CURRENT), getattr(args, "limit", None),
+                                    getattr(args, "title", None))
         config = load_config(model=args.model, level=args.level)
         if args.subcommand == "status":
             return cmd_status(config)
