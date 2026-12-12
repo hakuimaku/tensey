@@ -193,6 +193,7 @@ class LlamaServerClient:
             "--host", self.config.host, "--port", str(self.config.port),
             "-t", str(profile.threads), "-c", str(profile.ctx_size),
             "--parallel", str(signature["parallel"]),
+            *profile.model_spec.server_args,
         ]
         try:
             with self.config.log_file.open("ab") as log:
@@ -421,16 +422,18 @@ class LlamaServerClient:
         self,
         messages: list[dict[str, str]],
         *,
-        temperature: float = 0.65,
+        temperature: float | None = None,
         on_delta: Callable[[str], None] | None = None,
         grammar: str | None = None,
     ) -> str:
         """Send a chat completion that returns plain text."""
         state = self._read_state()
         run_id = state.get("run_id") if state else None
+        spec = self.config.profile.model_spec
         payload = {
+            **spec.sampling,
             "messages": messages,
-            "temperature": temperature,
+            "temperature": spec.chat_temperature if temperature is None else temperature,
             "max_tokens": self.config.profile.chat_max_tokens,
         }
         if grammar is not None:
@@ -474,6 +477,7 @@ class LlamaServerClient:
 
         for attempt in range(max_retries + 1):
             content, finish_reason, reported_input_tokens = self._request_chat({
+                **profile.model_spec.sampling,
                 "messages": messages,
                 "temperature": temperature,
                 "max_tokens": effective_max_tokens,

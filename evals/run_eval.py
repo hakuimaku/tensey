@@ -14,9 +14,10 @@ from typing import Any, Sequence
 
 from tensey.agent import AgentRunner, HardwareGuardError, route_tools
 from tensey.cli import EXPLAIN_MIN_MEDIUM_SCHEMA, EXPLAIN_SCHEMA, SUMMARY_ONLY_SCHEMA
-from tensey.config import VALID_LEVELS, VALID_MODELS, load_config
+from tensey.config import VALID_LEVELS, load_config
 from tensey.hardware import read_cpu_temp_c
 from tensey.llm_client import LlamaServerClient, LlamaServerError
+from tensey.models import MODEL_SELECTORS
 from tensey.rules import evaluate_command_risk
 from tensey.safety import ExecutionPhase, build_default_registry, lookup_manpage
 
@@ -358,8 +359,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--models",
         nargs="+",
-        choices=VALID_MODELS,
-        default=["1.5b", "3b"],
+        choices=MODEL_SELECTORS,
+        default=["fast", "balanced"],
         help="Models to benchmark when running live evals",
     )
     parser.add_argument(

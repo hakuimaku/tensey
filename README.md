@@ -24,30 +24,41 @@ Designed to run standalone via CLI and integrate cleanly as an optional local ag
 
 ## Models & Reasoning Levels (Profile Matrix V4)
 
-`tensey` separates **model size** (`--model`) from **reasoning/resource level** (`--level`).
-The default is `3b/medium` and can be overridden in `~/.config/tensey/.env`. All three model sizes use Qwen2.5-Instruct Q4_K_M.
+Choose a capability profile with `--model` and a resource level with `--level`. The default is `balanced/medium`.
+
+| Profile | Checkpoint | Q4_K_M GGUF | Size (bytes) | License |
+| :--- | :--- | :--- | ---: | :--- |
+| Fast | [LiquidAI/LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) | [LFM3-1.7B-Q4_K_M.gguf](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF/blob/cd0c74c575b5c416f3011b5b4c298077f26ca8c2/LFM3-1.7B-Q4_K_M.gguf) | 1,099,627,808 | [LFM 1.0](https://huggingface.co/LiquidAI/LFM3-1.7B/blob/main/LICENSE) |
+| Balanced | [google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) | [gemma-4-E2B-it-Q4_K_M.gguf](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/blob/0314792d7f1f7e229411f620751375812bb9faf2/gemma-4-E2B-it-Q4_K_M.gguf) | 3,106,738,272 | Apache-2.0 |
+| Power | [Qwen/Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) | [Qwen3-4B-Instruct-2507-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf) | 2,497,281,120 | Apache-2.0 |
+
+The CLI, doctor and benchmark manifests report IDs `fast`, `balanced`, and `power`. CLI commands and configuration also accept compatibility aliases `1.5b`, `3b`, and `7b`, respectively. Use the checkpoint and revision in benchmark manifests to distinguish model generations.
+
+Use [llama.cpp b12005](https://github.com/ggml-org/llama.cpp/releases/tag/b12005) (CPU release commit `e0f142d5d`) or a compatible newer build with the [LFM3 JSON Schema fix](https://github.com/ggml-org/llama.cpp/issues/31328). The server renders each GGUF's embedded Jinja template, handles its tokenizer and end-of-generation tokens, and runs in text mode. Tensey requests non-thinking for LFM3 and Gemma and uses the native non-thinking Qwen3 Instruct checkpoint. Agent tool requests use Tensey's JSON Schema and tool validation. LFM 1.0 requires distributors to include the license, identify modified files, and retain applicable attribution and NOTICE material. Its commercial-use terms include a US$10 million annual revenue threshold. See sections 4–5 of the linked license.
 
 V4 is an experimental benchmark baseline. A larger context can hold more input and requires more RAM. Any improvement in reasoning or task success needs to be measured.
 
 | Model | Level | Threads cap | `ctx_size` | `max_tokens` | `chat_max_tokens` | `max_steps` | `max_tool_output_chars` | `max_history_chars` | Request | Startup |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `1.5b` | `low` | 6 | 2048 | 256 | 384 | 2 | 900 | 1400 | 60 s | 30 s |
+| `fast` | `low` | 6 | 2048 | 256 | 384 | 2 | 900 | 1400 | 60 s | 30 s |
 | | `medium` | 6 | 3072 | 384 | 512 | 3 | 1200 | 2200 | 60 s | 30 s |
 | | `high` | 8 | 4096 | 448 | 640 | 3 | 1600 | 2800 | 90 s | 30 s |
-| `3b` | `low` | 6 | 3072 | 320 | 448 | 3 | 1200 | 2000 | 60 s | 30 s |
+| `balanced` | `low` | 6 | 3072 | 320 | 448 | 3 | 1200 | 2000 | 60 s | 30 s |
 | | **`medium`** | **8** | **4096** | **448** | **640** | **4** | **1600** | **3000** | **120 s** | **30 s** |
 | | `high` | full cores | 6144 | 640 | 896 | 5 | 2200 | 4200 | 150 s | 30 s |
-| `7b` | `low` | 8 | 4096 | 384 | 512 | 3 | 1600 | 2800 | 150 s | 60 s |
+| `power` | `low` | 8 | 4096 | 384 | 512 | 3 | 1600 | 2800 | 150 s | 60 s |
 | | `medium` | full cores | 6144 | 640 | 768 | 4 | 2200 | 4200 | 240 s | 60 s |
 | | `high` | full cores | 8192 | 768 | 1024 | 5 | 2800 | 5600 | 300 s | 60 s |
 
 `max_tokens` is the initial output ceiling for an Agent JSON request, including requests that can return either a tool call or a final answer. A retry after truncation may raise that ceiling within the input's remaining context, up to 1024 tokens and at most half the context. `chat_max_tokens` is the output ceiling for a plain-text Chat request. `max_history_chars` limits the Agent's tool observations. Chat history uses a token budget.
 
-Agent and Chat share one `ctx_size` and reuse the same `llama-server` when the model, context, threads, slot count, and memory limits match. Tensey launches with `--parallel 1`; existing managed servers without slot metadata restart on first use. The verified llama.cpp build (`d264076`) enables prompt caching by default. The output budgets are per request.
+Agent and Chat share one `ctx_size` and reuse the same `llama-server` when the model, context, threads, launch arguments and memory limits match. Tensey runs one slot. The output budgets are per request.
 
 ## Configuration
 
-Before loading a model, Tensey requires enough available RAM for the model budget plus the desktop reserve (`TENSEY_MIN_AVAIL_RAM_MB`, 3,072 MiB by default). The model budget uses the GGUF file size and allowances for the runtime and configured context. It also becomes the server's cgroup RAM limit. The supervisor checks the desktop reserve every 250 ms and stops the server when the reserve is reached. The cgroup allows zero swap and confines OOM handling to the server scope.
+Before loading a model, Tensey requires enough available RAM for the model budget plus the desktop reserve (`TENSEY_MIN_AVAIL_RAM_MB`, 3,072 MiB by default). The server’s cgroup RAM limit equals the model budget, which includes the GGUF size and architecture-specific allowances for runtime allocations and context. Gemma E2B has 2.3B effective parameters and 5.1B including per-layer embeddings, so its GGUF is larger than the Power profile’s. The supervisor checks the desktop reserve every 250 ms and stops the server when the reserve is reached. The cgroup allows zero swap and confines OOM handling to the server scope.
+
+At the default desktop reserve and V4 medium context sizes, the estimated scope limits are 2,137 MiB for Fast, 4,627 MiB for Balanced, and 5,518 MiB for Power. Admission requires more than 5,209, 7,699, and 8,590 MiB of available RAM, respectively. Other context sizes and a different desktop reserve change these figures.
 
 Local inference requires a systemd user manager with cgroup v2 memory and swap controllers. Tensey refuses to start `llama-server` if it cannot verify the limits.
 
@@ -64,6 +75,20 @@ Copy [.env.example](.env.example) to `~/.config/tensey/.env` and edit any knob d
 
 The startup timeout limits how long Tensey waits for a newly launched server to become ready. The request timeout applies to socket I/O for each HTTP request. Streaming can continue past that duration while data arrives; non-streaming may time out while waiting for the full response. Total Agent time includes startup, multiple requests and retries, and tool execution.
 
+### Download and setup
+
+Install or extract a compatible CPU build of llama.cpp, then point setup to the absolute executable path and existing storage root.
+
+```bash
+python3 -m tensey setup --storage-dir /path/to/llm --server-bin /path/to/llama-server \
+  --download fast --download balanced --download power
+python3 -m tensey doctor
+```
+
+Allow at least 6.25 GiB for the three GGUF files. Setup stores weights beneath `$TENSEY_STORAGE_DIR/models`, resumes eligible partial downloads, and verifies file size and SHA-256 before publishing a download. It also verifies the hash before reusing an existing file. Doctor does a quick header and size check and reports the server version. A `TENSEY_MODEL_BASE_URL` mirror must serve the same bytes as the pinned files.
+
+For a Qwen2.5 rollback, stop the managed server and run Tensey at the pre-migration revision `ee52672` from a separate checkout. Point `TENSEY_LLAMA_SERVER` to the original backend and keep `TENSEY_STORAGE_DIR` on the existing storage root. Use the old selectors `1.5b`, `3b`, and `7b` in that checkout.
+
 ## Quick Start
 
 ```bash
@@ -79,9 +104,9 @@ python3 -m tensey scan . --min-dup-size 4096 --max-files 10000
 
 # Bounded agent loop (default: model/level from ~/.config/tensey/.env, READ_ONLY)
 python3 -m tensey ask "what is rsync command"
-python3 -m tensey --model 1.5b --level medium ask "Check CPU temperature and available RAM"
-python3 -m tensey --model 3b --level high ask "what is lut command"
-python3 -m tensey --model 7b --level high ask "Compare lut, markitdown, and wallpaper_set.sh"
+python3 -m tensey --model fast --level medium ask "Check CPU temperature and available RAM"
+python3 -m tensey --model balanced --level high ask "what is lut command"
+python3 -m tensey --model power --level high ask "Compare lut, markitdown, and wallpaper_set.sh"
 
 # Chat with the selected model and Tensey's persona
 python3 -m tensey ask --chat "Why is `gio trash` safer than `rm` for user files?"
@@ -154,7 +179,7 @@ python3 -m unittest discover -s tests -v
 python3 -m evals.run_eval --offline
 
 # Live model comparison on local llama-server
-python3 -m evals.run_eval --models 1.5b 3b --level medium
+python3 -m evals.run_eval --models fast balanced power --level medium
 ```
 
 ### V4 benchmark
@@ -163,7 +188,7 @@ Run the smoke benchmark first. It exercises real inference using the installed m
 
 ```bash
 python3 -m evals.benchmark --dry-run
-python3 -m evals.benchmark --phase smoke --model 3b --level medium --wait-ready 300
+python3 -m evals.benchmark --phase smoke --model balanced --level medium --wait-ready 300
 ```
 
 The initial dataset has 12 Agent cases and 12 Chat cases evenly split between English and Vietnamese, plus two conversation scripts. The standard tier runs three repetitions. The extended tier runs five. Agent and Chat vary only their respective output budget and interleave variants within each repetition. The context phase varies allocated context while holding output budgets fixed. It uses tokenizer-sized Chat inputs alongside Agent and fixed-history recall cases. Fixed-history trials reuse scripted messages. Natural conversation trials generate the history in a temporary database and stage recall probes without saving probe replies.
@@ -171,10 +196,10 @@ The initial dataset has 12 Agent cases and 12 Chat cases evenly split between En
 The following commands run the longer experiments. Use `--dry-run` to inspect the workload for each command before starting.
 
 ```bash
-python3 -m evals.benchmark --phase agent --model 3b --level medium
-python3 -m evals.benchmark --phase chat --model 3b --level medium
-python3 -m evals.benchmark --phase conversation --model 3b --level medium
-python3 -m evals.benchmark --phase context --model 3b --level medium
+python3 -m evals.benchmark --phase agent --model balanced --level medium
+python3 -m evals.benchmark --phase chat --model balanced --level medium
+python3 -m evals.benchmark --phase conversation --model balanced --level medium
+python3 -m evals.benchmark --phase context --model balanced --level medium
 python3 -m evals.benchmark --phase matrix
 ```
 

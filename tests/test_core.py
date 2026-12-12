@@ -46,24 +46,24 @@ class TestConfig(unittest.TestCase):
                 small = load_config("1.5b", "low", env_file=missing_env)
                 medium = load_config("3b", "medium", env_file=missing_env)
                 large = load_config("7b", "high", env_file=missing_env)
-                self.assertIn("1.5b", small.profile.model_path.name)
-                self.assertIn("3b", medium.profile.model_path.name)
-                self.assertIn("7b", large.profile.model_path.name)
+                self.assertEqual(small.profile.model_path.name, "LFM3-1.7B-Q4_K_M.gguf")
+                self.assertEqual(medium.profile.model_path.name, "gemma-4-E2B-it-Q4_K_M.gguf")
+                self.assertEqual(large.profile.model_path.name, "Qwen3-4B-Instruct-2507-Q4_K_M.gguf")
                 self.assertEqual(small.profile.threads, 4)
                 self.assertEqual(medium.profile.threads, 4)
                 self.assertEqual(large.profile.threads, 4)
 
     def test_profile_matrix_v4(self) -> None:
         expected = {
-            ("1.5b", "low"):    (6,  2048, 256,  384, 2,  900, 1400,  60, 30),
-            ("1.5b", "medium"): (6,  3072, 384,  512, 3, 1200, 2200,  60, 30),
-            ("1.5b", "high"):   (8,  4096, 448,  640, 3, 1600, 2800,  90, 30),
-            ("3b",   "low"):    (6,  3072, 320,  448, 3, 1200, 2000,  60, 30),
-            ("3b",   "medium"): (8,  4096, 448,  640, 4, 1600, 3000, 120, 30),
-            ("3b",   "high"):   (12, 6144, 640,  896, 5, 2200, 4200, 150, 30),
-            ("7b",   "low"):    (8,  4096, 384,  512, 3, 1600, 2800, 150, 60),
-            ("7b",   "medium"): (12, 6144, 640,  768, 4, 2200, 4200, 240, 60),
-            ("7b",   "high"):   (12, 8192, 768, 1024, 5, 2800, 5600, 300, 60),
+            ("fast", "low"):    (6,  2048, 256,  384, 2,  900, 1400,  60, 30),
+            ("fast", "medium"): (6,  3072, 384,  512, 3, 1200, 2200,  60, 30),
+            ("fast", "high"):   (8,  4096, 448,  640, 3, 1600, 2800,  90, 30),
+            ("balanced",   "low"):    (6,  3072, 320,  448, 3, 1200, 2000,  60, 30),
+            ("balanced",   "medium"): (8,  4096, 448,  640, 4, 1600, 3000, 120, 30),
+            ("balanced",   "high"):   (12, 6144, 640,  896, 5, 2200, 4200, 150, 30),
+            ("power",   "low"):    (8,  4096, 384,  512, 3, 1600, 2800, 150, 60),
+            ("power",   "medium"): (12, 6144, 640,  768, 4, 2200, 4200, 240, 60),
+            ("power",   "high"):   (12, 8192, 768, 1024, 5, 2800, 5600, 300, 60),
         }
         with (
             tempfile.TemporaryDirectory() as tmp,
@@ -71,7 +71,7 @@ class TestConfig(unittest.TestCase):
             mock.patch("tensey.config.detect_physical_cores", return_value=12),
         ):
             missing_env = Path(tmp) / "missing.env"
-            self.assertEqual(load_config(env_file=missing_env).profile.name, "3b/medium")
+            self.assertEqual(load_config(env_file=missing_env).profile.name, "balanced/medium")
             for (model, level), values in expected.items():
                 with self.subTest(model=model, level=level):
                     config = load_config(model, level, env_file=missing_env)
@@ -117,7 +117,7 @@ class TestConfig(unittest.TestCase):
             )
             with mock.patch.dict(os.environ, {}, clear=True):
                 cfg_env = load_config(env_file=env_file)
-                self.assertEqual(cfg_env.profile.name, "7b/low")
+                self.assertEqual(cfg_env.profile.name, "power/low")
                 self.assertEqual(cfg_env.profile.ctx_size, 5120)
                 self.assertEqual(cfg_env.profile.max_tokens, 600)
                 self.assertEqual(cfg_env.profile.chat_max_tokens, 600)
@@ -126,7 +126,7 @@ class TestConfig(unittest.TestCase):
                 self.assertEqual(cfg_env.profile.max_history_chars, 7000)
                 # Explicit model/level args still override .env defaults.
                 cfg_cli = load_config("3b", "high", env_file=env_file)
-                self.assertEqual(cfg_cli.profile.name, "3b/high")
+                self.assertEqual(cfg_cli.profile.name, "balanced/high")
 
     def test_chat_budget_override_takes_precedence_over_legacy_fallback(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -449,7 +449,7 @@ class TestClientLifecycleAndJson(unittest.TestCase):
                 mock_stop.assert_called_once()
                 state_path = client.config.state_file
                 state = json.loads(state_path.read_text())
-                self.assertEqual("3b/medium", state["profile"])
+                self.assertEqual("balanced/medium", state["profile"])
                 guard.assert_called_once_with(client.config.min_avail_ram_mb, state["memory_max_mb"])
                 command = launch.call_args.args[0]
                 self.assertIn(f"--property=MemoryMax={state['memory_max_mb'] * MIB}", command)

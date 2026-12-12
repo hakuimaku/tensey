@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
 import os
 import shutil
+import subprocess
 import time
-import urllib.error
 import urllib.request
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Callable
 
 from tensey.config import (
-    MODEL_FILES,
     VALID_LEVELS,
     VALID_MODELS,
     TenseyConfig,
@@ -21,26 +22,40 @@ from tensey.config import (
 )
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient
+from tensey.models import MODELS, ModelSpec, resolve_model_id
 
-
-MODEL_DOWNLOAD_URLS: dict[str, str] = {
-    "1.5b": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
-    "3b": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
-    "7b": "https://huggingface.co/Qwen/Qwen2.5-7B-Instruct-GGUF/resolve/main/qwen2.5-7b-instruct-q4_k_m.gguf",
-}
 
 _DOWNLOAD_CHUNK_BYTES = 1024 * 1024
 
 
 def resolve_model_download_url(model_id: str) -> str:
-    """Resolve the GGUF download URL for a model ID, respecting TENSEY_MODEL_BASE_URL."""
-    if model_id not in MODEL_FILES:
-        valid = ", ".join(VALID_MODELS)
-        raise ValueError(f"Unknown model {model_id!r}. Valid models: {valid}")
+    """Resolve the pinned GGUF or use a mirror serving the identical artifact."""
+    spec = MODELS[resolve_model_id(model_id)]
     base_url = os.environ.get("TENSEY_MODEL_BASE_URL", "").strip()
-    if base_url:
-        return f"{base_url.rstrip('/')}/{MODEL_FILES[model_id]}"
-    return MODEL_DOWNLOAD_URLS[model_id]
+    return f"{base_url.rstrip('/')}/{spec.filename}" if base_url else spec.url
+
+
+def _has_expected_size_and_header(path: Path, spec: ModelSpec) -> bool:
+    try:
+        with path.open("rb") as handle:
+            return os.fstat(handle.fileno()).st_size == spec.size_bytes and handle.read(4) == b"GGUF"
+    except OSError:
+        return False
+
+
+def _verified_model(path: Path, spec: ModelSpec) -> bool:
+    if not _has_expected_size_and_header(path, spec):
+        return False
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest() == spec.sha256
+
+
+def _server_version(path: Path) -> str | None:
+    try:
+        result = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=3, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return (result.stdout or result.stderr).strip() or None
 
 
 def run_doctor(
@@ -55,13 +70,20 @@ def run_doctor(
 
     models: list[dict[str, Any]] = []
     for model_id in VALID_MODELS:
-        filename = MODEL_FILES[model_id]
+        spec = MODELS[model_id]
+        filename = spec.filename
         model_path = models_dir / filename
-        installed = model_path.is_file() and model_path.stat().st_size > 0
+        installed = _has_expected_size_and_header(model_path, spec)
         size_mb = round(model_path.stat().st_size / (1024 * 1024), 1) if installed else 0.0
         models.append(
             {
                 "id": model_id,
+                "checkpoint": spec.checkpoint,
+                "architecture": spec.architecture,
+                "license": spec.license,
+                "quantization": "Q4_K_M",
+                "revision": spec.revision,
+                "expected_sha256": spec.sha256,
                 "filename": filename,
                 "path": str(model_path),
                 "installed": installed,
@@ -134,6 +156,7 @@ def run_doctor(
         "server": {
             "bin_path": str(config.server_bin),
             "bin_exists": server_bin_exists,
+            "version": _server_version(config.server_bin) if server_bin_exists else None,
             "healthy": client.health(),
             "pid": client.read_pid(),
             "active_profile": client.read_active_profile(),
@@ -211,57 +234,64 @@ def _download_file_atomic(
     emit: Callable[..., None],
     timeout_s: float = 30.0,
 ) -> int:
-    """Stream-download a model file into `<target>.part` and atomically replace target."""
-    target_path.parent.mkdir(parents=True, exist_ok=True)
+    """Resume a pinned GGUF and publish it only after verifying the entire file."""
+    spec = MODELS[model_id]
     part_path = target_path.with_name(f"{target_path.name}.part")
-    req = urllib.request.Request(url, headers={"User-Agent": "tensey/0.1.0"})
+    with target_path.with_suffix(".download.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if _verified_model(target_path, spec):
+            return 0
 
-    downloaded = 0
-    last_percent = -1.0
-    last_emit_t = 0.0
+        downloaded = part_path.stat().st_size if part_path.is_file() else 0
+        if downloaded >= spec.size_bytes:
+            if _verified_model(part_path, spec):
+                os.replace(part_path, target_path)
+                return spec.size_bytes
+            part_path.unlink()
+            downloaded = 0
+        if shutil.disk_usage(target_path.parent).free < spec.size_bytes - downloaded:
+            raise OSError(f"Insufficient disk space for {target_path}")
 
-    try:
+        headers = {"User-Agent": "tensey/0.1.0", "Accept-Encoding": "identity"}
+        if downloaded:
+            headers["Range"] = f"bytes={downloaded}-"
+        req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-            raw_len = resp.headers.get("Content-Length")
-            total_bytes = int(raw_len) if raw_len and raw_len.isdigit() else None
-            with part_path.open("wb") as fh:
-                while True:
-                    chunk = resp.read(_DOWNLOAD_CHUNK_BYTES)
-                    if not chunk:
-                        break
-                    fh.write(chunk)
-                    downloaded += len(chunk)
-                    now = time.monotonic()
-                    percent = (
-                        round((downloaded / total_bytes) * 100.0, 1)
-                        if total_bytes and total_bytes > 0
-                        else None
-                    )
-                    should_emit = (
-                        (now - last_emit_t >= 0.4)
-                        or (percent is not None and percent - last_percent >= 1.0)
-                        or (total_bytes is not None and downloaded >= total_bytes)
-                    )
-                    if should_emit:
-                        emit(
-                            "setup_progress",
-                            step="download",
-                            model=model_id,
-                            downloaded_bytes=downloaded,
-                            total_bytes=total_bytes,
-                            percent=percent,
-                        )
-                        last_emit_t = now
-                        if percent is not None:
-                            last_percent = percent
+            status = resp.status
+            if status == 206:
+                expected_range = f"bytes {downloaded}-{spec.size_bytes - 1}/{spec.size_bytes}"
+                if resp.headers.get("Content-Range") != expected_range:
+                    raise RuntimeError(f"Unexpected Content-Range for {target_path.name}")
+                mode = "ab"
+            elif status == 200:
+                mode = "wb"
+                downloaded = 0
+                if shutil.disk_usage(target_path.parent).free < spec.size_bytes:
+                    raise OSError(f"Insufficient disk space to restart {target_path}")
+            else:
+                raise RuntimeError(f"Unexpected HTTP {status} for {target_path.name}")
 
-        if downloaded <= 0:
-            raise RuntimeError(f"Downloaded empty file from {url}")
+            last_emit_t = 0.0
+            with part_path.open(mode) as handle:
+                while chunk := resp.read(_DOWNLOAD_CHUNK_BYTES):
+                    downloaded += len(chunk)
+                    if downloaded > spec.size_bytes:
+                        raise RuntimeError(f"Response exceeds expected GGUF size for {target_path.name}")
+                    handle.write(chunk)
+                    now = time.monotonic()
+                    if now - last_emit_t >= 0.4 or downloaded == spec.size_bytes:
+                        emit("setup_progress", step="download", model=model_id,
+                             downloaded_bytes=downloaded, total_bytes=spec.size_bytes,
+                             percent=round(downloaded / spec.size_bytes * 100, 1))
+                        last_emit_t = now
+
+        if downloaded != spec.size_bytes:
+            raise RuntimeError(f"Incomplete download for {target_path.name}; run setup again to resume.")
+        if not _verified_model(part_path, spec):
+            part_path.unlink()
+            raise RuntimeError(f"GGUF integrity check failed for {target_path.name}")
         os.replace(part_path, target_path)
         return downloaded
-    except (urllib.error.URLError, urllib.error.HTTPError, OSError, TimeoutError, RuntimeError):
-        part_path.unlink(missing_ok=True)
-        raise
 
 
 def run_setup(
@@ -286,18 +316,13 @@ def run_setup(
     effective_models_dir = effective_storage / "models"
     actions: list[str] = []
 
-    if model is not None and model not in VALID_MODELS:
-        valid = ", ".join(VALID_MODELS)
-        raise ValueError(f"Unknown model {model!r}. Valid models: {valid}")
+    if model is not None:
+        model = resolve_model_id(model)
     if level is not None and level not in VALID_LEVELS:
         valid = ", ".join(VALID_LEVELS)
         raise ValueError(f"Unknown level {level!r}. Valid levels: {valid}")
 
-    requested_downloads = list(dict.fromkeys(download_models or []))
-    for model_id in requested_downloads:
-        if model_id not in MODEL_FILES:
-            valid = ", ".join(VALID_MODELS)
-            raise ValueError(f"Unknown model {model_id!r}. Valid models: {valid}")
+    requested_downloads = list(dict.fromkeys(resolve_model_id(item) for item in download_models or []))
 
     _emit("setup_step", step="config", status="running", message=f"Checking config at {resolved_env_file}")
     updates: dict[str, str] = {}
@@ -336,35 +361,18 @@ def run_setup(
     _emit("setup_step", step="dirs", status="done", message="Model directory ready")
 
     for model_id in requested_downloads:
-        target_path = effective_models_dir / MODEL_FILES[model_id]
-        if target_path.is_file() and target_path.stat().st_size > 0:
-            actions.append(f"model_exists:{model_id}")
-            _emit(
-                "setup_step",
-                step="download",
-                model=model_id,
-                status="skipped",
-                message=f"Model {model_id} already installed",
-            )
-            continue
-
+        target_path = effective_models_dir / MODELS[model_id].filename
         url = resolve_model_download_url(model_id)
-        _emit(
-            "setup_step",
-            step="download",
-            model=model_id,
-            status="running",
-            message=f"Downloading {model_id} from {url}",
-        )
+        _emit("setup_step", step="download", model=model_id, status="running",
+              message=f"Checking or downloading {model_id} from {url}")
         size_bytes = _download_file_atomic(url, target_path, model_id=model_id, emit=_emit)
-        actions.append(f"downloaded_model:{model_id}:{size_bytes}")
-        _emit(
-            "setup_step",
-            step="download",
-            model=model_id,
-            status="done",
-            message=f"Downloaded {model_id}",
-        )
+        if size_bytes:
+            actions.append(f"downloaded_model:{model_id}:{size_bytes}")
+            status, message = "done", f"Verified download of {model_id}"
+        else:
+            actions.append(f"model_exists:{model_id}")
+            status, message = "skipped", f"Verified existing model {model_id}"
+        _emit("setup_step", step="download", model=model_id, status=status, message=message)
 
     _emit("setup_step", step="verify", status="running", message="Verifying environment")
     reloaded = load_config(model=model, level=level, env_file=resolved_env_file)

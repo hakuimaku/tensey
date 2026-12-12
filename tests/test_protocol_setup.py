@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -15,6 +17,7 @@ from tensey.cli import main
 from tensey.config import MODEL_FILES, load_config
 from tensey.hardware import HardwareStatus
 from tensey.llm_client import LlamaServerError
+from tensey.models import MODELS
 from tensey.protocol import (
     API_VERSION,
     ERR_HARDWARE_GUARD,
@@ -50,6 +53,7 @@ def _overheat_hw() -> HardwareStatus:
 
 class _FakeDownloadResponse:
     def __init__(self, chunks: list[bytes], total_len: int | None = None) -> None:
+        self.status = 200
         self._chunks = list(chunks)
         self.headers = {}
         if total_len is not None:
@@ -68,13 +72,23 @@ class _FakeDownloadResponse:
 
 
 class TestDoctorAndSetup(unittest.TestCase):
+    MODEL_BYTES = b"GGUFexample"
+
+    def setUp(self) -> None:
+        fake = replace(MODELS["fast"], size_bytes=len(self.MODEL_BYTES),
+                       sha256=hashlib.sha256(self.MODEL_BYTES).hexdigest())
+        model_patch = mock.patch.dict(MODELS, {"fast": fake})
+        model_patch.start()
+        self.addCleanup(model_patch.stop)
+
+
     def test_run_doctor_reports_missing_and_installed_assets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             storage_dir = root / "storage"
             models_dir = storage_dir / "models"
             models_dir.mkdir(parents=True)
-            (models_dir / MODEL_FILES["1.5b"]).write_bytes(b"gguf-1.5b")
+            (models_dir / MODEL_FILES["fast"]).write_bytes(self.MODEL_BYTES)
 
             server_bin = root / "llama-server"
             server_bin.write_text("#!/bin/sh\n", encoding="utf-8")
@@ -101,13 +115,13 @@ class TestDoctorAndSetup(unittest.TestCase):
 
             self.assertTrue(doc["ready"])
             self.assertFalse(doc["env_exists"])
-            self.assertEqual(doc["defaults"]["model"], "3b")
+            self.assertEqual(doc["defaults"]["model"], "balanced")
             self.assertEqual(doc["defaults"]["level"], "medium")
-            self.assertEqual([m["id"] for m in doc["models"]], ["1.5b", "3b", "7b"])
+            self.assertEqual([m["id"] for m in doc["models"]], ["fast", "balanced", "power"])
             by_id = {m["id"]: m for m in doc["models"]}
-            self.assertTrue(by_id["1.5b"]["installed"])
-            self.assertFalse(by_id["3b"]["installed"])
-            self.assertTrue(by_id["3b"]["active"])
+            self.assertTrue(by_id["fast"]["installed"])
+            self.assertFalse(by_id["balanced"]["installed"])
+            self.assertTrue(by_id["balanced"]["active"])
             issue_codes = {item["code"] for item in doc["issues"]}
             self.assertIn("MISSING_ENV_FILE", issue_codes)
             self.assertIn("ACTIVE_MODEL_MISSING", issue_codes)
@@ -131,12 +145,12 @@ class TestDoctorAndSetup(unittest.TestCase):
                 cfg = load_config(env_file=env_file)
 
             events: list[tuple[str, dict]] = []
-            payload_bytes = [b"abc", b"defg"]
+            payload_bytes = [self.MODEL_BYTES[:4], self.MODEL_BYTES[4:]]
 
             with (
                 mock.patch(
                     "tensey.setup.urllib.request.urlopen",
-                    return_value=_FakeDownloadResponse(payload_bytes, total_len=7),
+                    return_value=_FakeDownloadResponse(payload_bytes, total_len=len(self.MODEL_BYTES)),
                 ),
                 mock.patch("tensey.setup.check_hardware", return_value=_healthy_hw()),
                 mock.patch("tensey.setup.LlamaServerClient.health", return_value=False),
@@ -148,17 +162,17 @@ class TestDoctorAndSetup(unittest.TestCase):
                     env_file=env_file,
                     storage_dir=storage_dir,
                     server_bin=server_bin,
-                    model="1.5b",
+                    model="fast",
                     level="low",
-                    download_models=["1.5b"],
+                    download_models=["fast", "1.5b"],
                     event_fn=lambda ev, data: events.append((ev, data)),
                 )
 
             self.assertTrue(env_file.is_file())
-            self.assertTrue((storage_dir / "models" / MODEL_FILES["1.5b"]).is_file())
-            self.assertEqual((storage_dir / "models" / MODEL_FILES["1.5b"]).read_bytes(), b"abcdefg")
+            self.assertTrue((storage_dir / "models" / MODEL_FILES["fast"]).is_file())
+            self.assertEqual((storage_dir / "models" / MODEL_FILES["fast"]).read_bytes(), self.MODEL_BYTES)
             self.assertTrue(res["doctor"]["ready"])
-            self.assertTrue(any(ev == "setup_progress" and data["model"] == "1.5b" for ev, data in events))
+            self.assertTrue(any(ev == "setup_progress" and data["model"] == "fast" for ev, data in events))
 
             # Append a custom comment and verify idempotent selective update preserves it.
             env_text = env_file.read_text(encoding="utf-8") + "# keep my comment\n"
@@ -178,7 +192,7 @@ class TestDoctorAndSetup(unittest.TestCase):
             updated_text = env_file.read_text(encoding="utf-8")
             self.assertIn("# keep my comment", updated_text)
             self.assertIn("TENSEY_LEVEL=high", updated_text)
-            self.assertIn("model_exists:1.5b", res2["actions"])
+            self.assertIn("model_exists:fast", res2["actions"])
 
     def test_run_setup_cleans_part_file_on_download_failure(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -207,11 +221,35 @@ class TestDoctorAndSetup(unittest.TestCase):
                         download_models=["3b"],
                     )
 
-            part_path = storage_dir / "models" / f"{MODEL_FILES['3b']}.part"
-            final_path = storage_dir / "models" / MODEL_FILES["3b"]
+            part_path = storage_dir / "models" / f"{MODEL_FILES['balanced']}.part"
+            final_path = storage_dir / "models" / MODEL_FILES["balanced"]
             self.assertFalse(part_path.exists())
             self.assertFalse(final_path.exists())
 
+
+    def test_resume_uses_range_and_verifies_digest_before_publish(self) -> None:
+        from tensey.setup import _download_file_atomic
+
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / MODEL_FILES["fast"]
+            part = target.with_name(f"{target.name}.part")
+            part.write_bytes(self.MODEL_BYTES[:4])
+            response = _FakeDownloadResponse([self.MODEL_BYTES[4:]])
+            response.status = 206
+            response.headers["Content-Range"] = f"bytes 4-{len(self.MODEL_BYTES) - 1}/{len(self.MODEL_BYTES)}"
+            with mock.patch("tensey.setup.urllib.request.urlopen", return_value=response) as request:
+                _download_file_atomic("https://example.com/model", target, model_id="fast", emit=mock.Mock())
+            self.assertEqual(request.call_args.args[0].get_header("Range"), "bytes=4-")
+            self.assertFalse(part.exists())
+            self.assertEqual(target.read_bytes(), self.MODEL_BYTES)
+
+            target.write_bytes(b"GGUF" + b"x" * (len(self.MODEL_BYTES) - 4))
+            response = _FakeDownloadResponse([target.read_bytes()])
+            with mock.patch("tensey.setup.urllib.request.urlopen", return_value=response):
+                with self.assertRaisesRegex(RuntimeError, "integrity check failed"):
+                    _download_file_atomic("https://example.com/model", target, model_id="fast", emit=mock.Mock())
+            self.assertFalse(part.exists())
+            self.assertNotEqual(target.read_bytes(), self.MODEL_BYTES)
 
 class TestCliProtocolV1(unittest.TestCase):
     def test_cli_doctor_and_setup_jsonl(self) -> None:

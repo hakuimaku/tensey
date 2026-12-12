@@ -10,21 +10,17 @@ import sys
 from pathlib import Path
 
 from tensey.hardware import HardwareGuardError, read_memory_mb
+from tensey.models import MODELS, resolve_model_id
 
 MIB = 1024 * 1024
 POLL_INTERVAL_S = 0.25
 
-# Allow room for runtime allocations and context growth beyond the GGUF weights.
-_MEMORY_ALLOWANCE = {
-    "1.5b": (512, 128),
-    "3b": (640, 192),
-    "7b": (768, 320),
-}
-
-
 def memory_budget_mb(model: str, model_bytes: int, ctx_size: int) -> int:
-    overhead_mib, context_kib_per_token = _MEMORY_ALLOWANCE[model]
+    spec = MODELS[resolve_model_id(model)]
+    overhead_mib = spec.overhead_mib
+    context_kib_per_token = spec.context_kib_per_token
     weights_mib = (model_bytes + MIB - 1) // MIB
+    # Context allowances include both KV storage and context-dependent working memory.
     context_mib = (ctx_size * context_kib_per_token + 1023) // 1024
     return weights_mib + overhead_mib + context_mib
 

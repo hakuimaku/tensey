@@ -25,6 +25,7 @@ from tensey.conversations import ConversationStore
 from tensey.hardware import HardwareGuardError, check_hardware, detect_physical_cores, read_cpu_temp_c
 from tensey.llm_client import LlamaServerError
 from tensey.llm_supervisor import memory_budget_mb, require_memory
+from tensey.models import resolve_model_id
 from tensey.safety import ExecutionPhase, SafetyViolationError, build_default_registry
 
 from .metrics import BenchmarkClient, memory_snapshot
@@ -71,9 +72,10 @@ def load_cases(path=CASES_PATH):
 def clean_config(model, level):
     config = load_config(model, level)
     # Production environment still determines paths and guards. Replace tunable parameters with V4 defaults.
-    threads_cap = _PROFILE_MATRIX[model, level][0]
+    matrix_key = (config.profile.model, level)
+    threads_cap = _PROFILE_MATRIX[matrix_key][0]
     cores = max(1, detect_physical_cores())
-    values = _PROFILE_MATRIX[model, level][1:]
+    values = _PROFILE_MATRIX[matrix_key][1:]
     ctx, agent, chat, steps, tool_chars, history_chars, request_timeout, startup_timeout = values
     profile = replace(
         config.profile, threads=min(threads_cap, cores) if threads_cap else cores,
@@ -102,7 +104,7 @@ def workload(args, cases):
     if phase == "matrix" and args.model is None and args.level is None:
         profiles = [(model, level) for model in VALID_MODELS for level in VALID_LEVELS]
     else:
-        profiles = [(args.model or "3b", args.level or "medium")]
+        profiles = [(resolve_model_id(args.model or "balanced"), args.level or "medium")]
     rng = random.Random(args.seed)
     specs = []
     for model, level in profiles:
@@ -460,9 +462,15 @@ def make_manifest(args, jobs):
         if job["model"] in models:
             continue
         model = profile.model_path
-        models[job["model"]] = {"filename": model.name, "size_bytes": model.stat().st_size if model.is_file() else None,
-                                 "quantization_from_filename": "Q4_K_M" if "q4_k_m" in model.name else None,
-                                 "hash": None, "gguf_metadata": None}
+        spec = profile.model_spec
+        models[job["model"]] = {
+            "checkpoint": spec.checkpoint, "repository": spec.repository,
+            "revision": spec.revision, "expected_sha256": spec.sha256, "architecture": spec.architecture,
+            "filename": model.name, "size_bytes": model.stat().st_size if model.is_file() else None,
+            "quantization_from_filename": "Q4_K_M",
+            "sampling": {**spec.sampling, "chat_temperature": spec.chat_temperature},
+            "server_args": list(spec.server_args),
+        }
     config = clean_config(jobs[0]["model"], jobs[0]["level"])
     hw = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
     cpuinfo = Path("/proc/cpuinfo").read_text()
@@ -478,7 +486,7 @@ def make_manifest(args, jobs):
         "ram_total_mib": hw.total_ram_mb, "ram_available_mib": hw.avail_ram_mb, "cpu_temp_c": hw.cpu_temp_c,
         "llama_cpp_version": server_version(config.server_bin),
         "models": models, "profiles": profiles, "seed": args.seed, "phase": args.phase,
-        "sampling": {"agent_temperature_default": 0.1, "chat_temperature": 0.65,
+        "sampling": {"agent_temperature_default": 0.1,
                      "per_task_seed": "seed + repetition", "cache_prompt": "only conversation trials"},
         "workload": [job["key"] for job in jobs],
         "cases_sha256": hashlib.sha256(CASES_PATH.read_bytes()).hexdigest(),

@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from tensey.agent import AgentMeta, AgentResult, AgentRunner
-from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig, VALID_LEVELS, VALID_MODELS, load_config
+from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig, VALID_LEVELS, load_config
 from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
 from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict, ConversationError, ConversationStore
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
+from tensey.models import MODEL_SELECTORS
 from tensey.protocol import (
     ERR_CONVERSATION_CONFLICT,
     ERR_HARDWARE_GUARD,
@@ -693,9 +694,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="tensey", description="tensey local Linux agent harness")
     parser.add_argument(
         "--model",
-        choices=VALID_MODELS,
+        choices=MODEL_SELECTORS,
         default=None,
-        help="Model size (1.5b, 3b, 7b; default: TENSEY_MODEL or 3b)",
+        help="Capability profile (default: TENSEY_MODEL or balanced)",
     )
     parser.add_argument(
         "--level",
@@ -714,9 +715,9 @@ def build_parser() -> argparse.ArgumentParser:
     stp.add_argument(
         "--download",
         action="append",
-        choices=VALID_MODELS,
+        choices=MODEL_SELECTORS,
         default=[],
-        help="Download GGUF model(s) (repeatable: 1.5b, 3b, 7b)",
+        help="Download a profile’s GGUF (repeatable)",
     )
     stp.add_argument(
         "--stream",

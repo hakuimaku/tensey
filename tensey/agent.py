@@ -17,6 +17,7 @@ from tensey.config import TenseyConfig
 from tensey.context_loader import build_persona_block, persona_char_budget, resolve_persona_policy
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient
+from tensey.models import supports_expanded_agent_context
 from tensey.rules import extract_primary_binary
 from tensey.safety import ExecutionPhase, SafetyViolationError, ToolRegistry, ToolSpec
 
@@ -980,11 +981,6 @@ def _find_missing_man_targets(tool_calls: list[ToolCallRecord], answer: str) -> 
     return [t for t in targets if t.lower() not in answer_lower]
 
 
-def _uses_open_tool_selection(model: str, level: str) -> bool:
-    """Larger profiles let the LLM pick among all read-only tools when the router finds none."""
-    return model == "7b" or (model == "3b" and level == "high")
-
-
 def _is_scripted_chat(text: str) -> bool:
     """Chat shapes with dedicated grounded replies; they must not enter open tool selection."""
     return bool(
@@ -1111,7 +1107,7 @@ class AgentRunner:
             and bool(request_text)
             and not mentions_removal
             and self.config.open_tools
-            and _uses_open_tool_selection(self.config.profile.model, self.config.profile.level)
+            and supports_expanded_agent_context(self.config.profile.model, self.config.profile.level)
             and not _is_scripted_chat(request_text)
         )
         if open_tools:

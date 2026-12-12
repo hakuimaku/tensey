@@ -471,9 +471,9 @@ class TestAgentRunner(unittest.TestCase):
             self.assertTrue(result.deterministic_risk["locked"])
 
             meta = result.to_dict()["meta"]
-            self.assertEqual(meta["model"], "1.5b")
+            self.assertEqual(meta["model"], "fast")
             self.assertEqual(meta["level"], "medium")
-            self.assertEqual(meta["profile"], "1.5b/medium")
+            self.assertEqual(meta["profile"], "fast/medium")
             self.assertEqual(len(meta["llm_turn_timings_s"]), 2)
             self.assertGreaterEqual(meta["inference_time_s"], 0.0)
             self.assertGreaterEqual(meta["total_time_s"], meta["inference_time_s"])
@@ -500,15 +500,15 @@ class TestAgentRunner(unittest.TestCase):
                 result = runner.run("Check CPU temp", max_steps=3)
 
             meta = result.to_dict()["meta"]
-            self.assertEqual(meta["model"], "1.5b")
+            self.assertEqual(meta["model"], "fast")
             self.assertEqual(meta["level"], "medium")
-            self.assertEqual(meta["profile"], "1.5b/medium")
+            self.assertEqual(meta["profile"], "fast/medium")
             self.assertEqual(meta["llm_turn_timings_s"], [2.5, 1.25])
             self.assertEqual(meta["inference_time_s"], 3.75)
             self.assertEqual(meta["total_time_s"], 5.5)
 
             joined = "\n".join(logs)
-            self.assertIn("profile=1.5b/medium", joined)
+            self.assertIn("profile=fast/medium", joined)
             self.assertIn("llama-server ready", joined)
             self.assertIn("step 1/3: call_tool hardware_status", joined)
             self.assertIn("step 1/3: hardware_status ok", joined)
@@ -863,7 +863,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
         self.assertEqual(events[-1]["phase"], "chat")
         self.assertEqual(events[-1]["routed_tools"], [])
         self.assertEqual(events[-1]["tool_calls"], [])
-        self.assertEqual(events[-1]["meta"]["profile"], "3b/high")
+        self.assertEqual(events[-1]["meta"]["profile"], "balanced/high")
         self.assertEqual(events[-1]["meta"]["decode"], {"tokens": 30, "time_s": 1.5, "tokens_per_s": 20.0})
 
     def test_cli_agent_sums_decode_time_and_tokens_across_requests_without_streaming(self) -> None:
@@ -1044,11 +1044,11 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
         self.assertEqual(data["steps_taken"], 1)
         self.assertEqual(data["tool_calls"][0]["tool"], "hardware_status")
         self.assertEqual(mock_cls.return_value.chat_json.call_args.kwargs["temperature"], 0.1)
-        self.assertEqual(data["meta"]["model"], "3b")
+        self.assertEqual(data["meta"]["model"], "balanced")
         self.assertEqual(data["meta"]["level"], "high")
-        self.assertEqual(data["meta"]["profile"], "3b/high")
+        self.assertEqual(data["meta"]["profile"], "balanced/high")
         self.assertEqual(len(data["meta"]["llm_turn_timings_s"]), 1)
-        self.assertIn("[tensey] profile=3b/high", stderr_logs.getvalue())
+        self.assertIn("[tensey] profile=balanced/high", stderr_logs.getvalue())
         self.assertIn("[tensey] prefetch: hardware_status ok", stderr_logs.getvalue())
         self.assertIn("[tensey] done:", stderr_logs.getvalue())
 

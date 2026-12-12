@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tensey.hardware import detect_physical_cores
+from tensey.models import MODELS, ModelSpec, resolve_model_id
 
 
 def get_default_env_file() -> Path:
@@ -78,29 +79,25 @@ def get_default_threads(
     return min(cap, cores) if cap is not None else cores
 
 
-VALID_MODELS = ("1.5b", "3b", "7b")
+VALID_MODELS = tuple(MODELS)
 VALID_LEVELS = ("low", "medium", "high")
 VALID_PERSONA_MODES = ("auto", "on", "off")
 CONTEXT_RESERVE_TOKENS = 1
 
-MODEL_FILES: dict[str, str] = {
-    "1.5b": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
-    "3b": "qwen2.5-3b-instruct-q4_k_m.gguf",
-    "7b": "qwen2.5-7b-instruct-q4_k_m.gguf",
-}
+MODEL_FILES = {model_id: spec.filename for model_id, spec in MODELS.items()}
 
 # (threads_cap, ctx_size, max_tokens, chat_max_tokens, max_steps, max_tool_output_chars,
 #  max_history_chars, request_timeout_s, startup_timeout_s)
 _PROFILE_MATRIX: dict[tuple[str, str], tuple[int | None, int, int, int, int, int, int, float, float]] = {
-    ("1.5b", "low"):    (6,    2048, 256,  384, 2,  900, 1400,  60.0, 30.0),
-    ("1.5b", "medium"): (6,    3072, 384,  512, 3, 1200, 2200,  60.0, 30.0),
-    ("1.5b", "high"):   (8,    4096, 448,  640, 3, 1600, 2800,  90.0, 30.0),
-    ("3b",   "low"):    (6,    3072, 320,  448, 3, 1200, 2000,  60.0, 30.0),
-    ("3b",   "medium"): (8,    4096, 448,  640, 4, 1600, 3000, 120.0, 30.0),
-    ("3b",   "high"):   (None, 6144, 640,  896, 5, 2200, 4200, 150.0, 30.0),
-    ("7b",   "low"):    (8,    4096, 384,  512, 3, 1600, 2800, 150.0, 60.0),
-    ("7b",   "medium"): (None, 6144, 640,  768, 4, 2200, 4200, 240.0, 60.0),
-    ("7b",   "high"):   (None, 8192, 768, 1024, 5, 2800, 5600, 300.0, 60.0),
+    ("fast", "low"):    (6,    2048, 256,  384, 2,  900, 1400,  60.0, 30.0),
+    ("fast", "medium"): (6,    3072, 384,  512, 3, 1200, 2200,  60.0, 30.0),
+    ("fast", "high"):   (8,    4096, 448,  640, 3, 1600, 2800,  90.0, 30.0),
+    ("balanced", "low"):    (6,    3072, 320,  448, 3, 1200, 2000,  60.0, 30.0),
+    ("balanced", "medium"): (8,    4096, 448,  640, 4, 1600, 3000, 120.0, 30.0),
+    ("balanced", "high"):   (None, 6144, 640,  896, 5, 2200, 4200, 150.0, 30.0),
+    ("power",    "low"):    (8,    4096, 384,  512, 3, 1600, 2800, 150.0, 60.0),
+    ("power",    "medium"): (None, 6144, 640,  768, 4, 2200, 4200, 240.0, 60.0),
+    ("power",    "high"):   (None, 8192, 768, 1024, 5, 2800, 5600, 300.0, 60.0),
 }
 
 
@@ -123,6 +120,10 @@ class ModelProfile:
     startup_timeout_s: float = 30.0
 
     @property
+    def model_spec(self) -> ModelSpec:
+        return MODELS[self.model]
+
+    @property
     def server_signature(self) -> dict[str, object]:
         """Server-side parameters that require restarting llama-server when changed."""
         return {
@@ -130,6 +131,7 @@ class ModelProfile:
             "ctx_size": self.ctx_size,
             "threads": self.threads,
             "parallel": 1,
+            "model_args": list(self.model_spec.server_args),
         }
 
 
@@ -170,7 +172,7 @@ def _env_positive_int(key: str, default: int, file_env: dict[str, str]) -> int:
 
 
 def get_profile(
-    model: str = "3b",
+    model: str = "balanced",
     level: str = "medium",
     *,
     storage_dir: Path | None = None,
@@ -178,9 +180,8 @@ def get_profile(
     threads: int | None = None,
 ) -> ModelProfile:
     """Build a ModelProfile for the given (model, level) pair with optional env overrides."""
-    if model not in MODEL_FILES:
-        valid = ", ".join(VALID_MODELS)
-        raise ValueError(f"Unknown model {model!r}. Valid models: {valid}")
+    model = resolve_model_id(model)
+    spec = MODELS[model]
     if level not in VALID_LEVELS:
         valid = ", ".join(VALID_LEVELS)
         raise ValueError(f"Unknown level {level!r}. Valid levels: {valid}")
@@ -204,7 +205,7 @@ def get_profile(
         name=f"{model}/{level}",
         model=model,
         level=level,
-        model_path=models_dir / MODEL_FILES[model],
+        model_path=models_dir / spec.filename,
         threads=resolved_threads,
         ctx_size=ctx_size,
         max_tokens=max_tokens,
@@ -229,7 +230,7 @@ def load_config(
     precedence over file values.
     """
     file_env = load_env_file(env_file if env_file is not None else get_default_env_file())
-    resolved_model = model if model is not None else (_env_get("TENSEY_MODEL", "3b", file_env) or "3b")
+    resolved_model = model if model is not None else (_env_get("TENSEY_MODEL", "balanced", file_env) or "balanced")
     resolved_level = level if level is not None else (_env_get("TENSEY_LEVEL", "medium", file_env) or "medium")
     storage_dir = get_default_storage_dir(file_env)
     profile = get_profile(model=resolved_model, level=resolved_level, storage_dir=storage_dir, file_env=file_env)

@@ -12,10 +12,12 @@ from tensey.llm_supervisor import memory_budget_mb, supervise
 
 
 class TestLlamaSupervisor(unittest.TestCase):
-    def test_budget_increases_with_model_and_context(self) -> None:
-        self.assertLess(memory_budget_mb("1.5b", 0, 2048), memory_budget_mb("3b", 0, 2048))
-        self.assertLess(memory_budget_mb("3b", 0, 2048), memory_budget_mb("7b", 0, 2048))
-        self.assertLess(memory_budget_mb("7b", 0, 2048), memory_budget_mb("7b", 0, 6144))
+    def test_budget_accounts_for_weights_and_context_for_each_model(self) -> None:
+        for model in ("fast", "balanced", "power"):
+            with self.subTest(model=model):
+                base = memory_budget_mb(model, 0, 2048)
+                self.assertEqual(memory_budget_mb(model, 1024**2, 2048), base + 1)
+                self.assertGreater(memory_budget_mb(model, 0, 6144), base)
 
     def test_low_system_ram_kills_running_server(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -6,6 +6,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from tensey.models import supports_expanded_agent_context
+
 
 CONTEXT_DIR = Path(__file__).resolve().parent / "context"
 PERSONA_FILE = CONTEXT_DIR / "persona.md"
@@ -35,9 +37,7 @@ def resolve_persona_policy(model: str, level: str, override: str = "auto") -> st
         return "always"
     if norm in ("off", "none", "false", "0"):
         return "off"
-    if model == "7b":
-        return "always"
-    if model == "3b" and level == "high":
+    if supports_expanded_agent_context(model, level):
         return "always"
     return "chat_only"
 

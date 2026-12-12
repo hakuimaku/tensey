@@ -7,7 +7,8 @@ import fcntl
 import json
 from pathlib import Path
 
-from tensey.config import VALID_LEVELS, VALID_MODELS
+from tensey.config import VALID_LEVELS
+from tensey.models import MODEL_SELECTORS
 
 from .report import generate_report, read_rows
 from .runner import load_cases, make_manifest, run_jobs, workload
@@ -23,7 +24,7 @@ def positive(text):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--phase", choices=("smoke", "agent", "chat", "conversation", "context", "matrix"), default="smoke")
-    parser.add_argument("--model", choices=VALID_MODELS)
+    parser.add_argument("--model", choices=MODEL_SELECTORS)
     parser.add_argument("--level", choices=VALID_LEVELS)
     parser.add_argument("--language", choices=("en", "vi"))
     parser.add_argument("--case", action="append", help="Only run these case IDs")
