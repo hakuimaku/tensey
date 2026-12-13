@@ -1,16 +1,21 @@
 # tensey
 
-Lightweight, deterministic-first local Linux agent harness backed by `llama-server`.
-Designed to run standalone via CLI and integrate cleanly as an optional local agent inside `hakuspace`.
+Tensey is a deterministic-first local Linux CLI with separate Agent and Chat modes backed by `llama-server`. V5 is a development milestone. The Python package version is `0.1.0`.
 
 ## Architecture Principles
 
-1. **Deterministic-first:** System inspection (CPU temperature, available RAM, directory scanning/hashing with hardlink deduplication, command risk rules, and `man` / `--help` / `-h` / `whatis` lookup) runs in pure Python before any LLM call.
-2. **Hardware-aware:** Checks CPU temperature and available RAM before local inference. A separate supervisor monitors available RAM while `llama-server` loads a model, serves requests, or stays idle. Memory guard failures exit with code `2`.
+1. **Deterministic-first.** The CLI can inspect hardware, scan and hash files, and apply command-risk rules without inference. Command lookup uses local documentation and help commands. The Agent uses model decisions for bounded tool selection and language generation where needed. Grounding guarantees apply to verified tool evidence and supported structured reports. Other generated answers can contain errors.
+2. **Separate Agent and Chat modes.** Agent routes and validates tool calls. Chat is tool-free and supports optional saved conversations and streamed replies. Both modes use the same selected model and managed lifecycle.
 3. **Strict 2-phase safety:**
    - `READ_ONLY` (default): Mutating tools are never exposed in tool schemas or executable through `ToolRegistry`.
    - `CONFIRM_REQUIRED` (`--allow-confirm`): Destructive file actions default to XDG Trash (`gio trash`, never `rm`), preserve symlinks, block protected system/home paths, and require explicit `[y/N]` user confirmation on normalized paths.
-4. **Bounded agent loop with deterministic pre-routing:** `route_tools` narrows candidate tools to at most 2 per prompt before invoking the LLM, `seen_calls` prevents identical duplicate tool loops, and `compact_tool_output` keeps observations bounded within each profile's context budget.
+4. **Bounded Agent loop.** Deterministic routing selects candidate tools before inference. The Agent suppresses identical tool calls and bounds observation size. For each decision or synthesis request, it uses the backend's embedded chat template and tokenizer to check that the formatted prompt, initial output budget and a one-token reserve fit the context.
+
+### Structured scans and partial results
+
+For recognized structured scan requests, the Agent tracks requested targets, effective arguments and evidence from completed scans. It rejects premature final answers while required scans remain incomplete. When it has enough verified evidence for the supported bilingual report shape, it renders the exact typed JSON from the scanner records without a synthesis call. Reports preserve target order and sort duplicate member basenames.
+
+The renderer recognizes a specific complete schema with one qualifying duplicate group per target, a valid largest-file record and consistent measurements. Empty directories, missing or truncated observations, and zero or multiple qualifying groups can prevent a full report. Other schemas and free-form answers use the ordinary response path. If the Agent runs out of steps or is interrupted, qualifying evidence can appear in a partial result that identifies completed and pending work. Completed tool records remain available for audit.
 
 ## Built-in Tools
 
@@ -32,11 +37,11 @@ Choose a capability profile with `--model` and a resource level with `--level`. 
 | Balanced | [google/gemma-4-E2B-it](https://huggingface.co/google/gemma-4-E2B-it) | [gemma-4-E2B-it-Q4_K_M.gguf](https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/blob/0314792d7f1f7e229411f620751375812bb9faf2/gemma-4-E2B-it-Q4_K_M.gguf) | 3,106,738,272 | Apache-2.0 |
 | Power | [Qwen/Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) | [Qwen3-4B-Instruct-2507-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf) | 2,497,281,120 | Apache-2.0 |
 
-The CLI, doctor and benchmark manifests report IDs `fast`, `balanced`, and `power`. CLI commands and configuration also accept compatibility aliases `1.5b`, `3b`, and `7b`, respectively. Use the checkpoint and revision in benchmark manifests to distinguish model generations.
+The `ModelSpec` registry is the source of checkpoint identity, backend settings, sampling and resource parameters. Immutable `ProfileDefaults` describe each model and level. The CLI, doctor and benchmark manifests report canonical IDs `fast`, `balanced`, and `power`. CLI commands and configuration also accept legacy aliases `1.5b`, `3b`, and `7b`, respectively. Use the checkpoint and revision in benchmark manifests to distinguish model generations.
 
 Use [llama.cpp b12005](https://github.com/ggml-org/llama.cpp/releases/tag/b12005) (CPU release commit `e0f142d5d`) or a compatible newer build with the [LFM3 JSON Schema fix](https://github.com/ggml-org/llama.cpp/issues/31328). The server renders each GGUF's embedded Jinja template, handles its tokenizer and end-of-generation tokens, and runs in text mode. Tensey requests non-thinking for LFM3 and Gemma and uses the native non-thinking Qwen3 Instruct checkpoint. Agent tool requests use Tensey's JSON Schema and tool validation. LFM 1.0 requires distributors to include the license, identify modified files, and retain applicable attribution and NOTICE material. Its commercial-use terms include a US$10 million annual revenue threshold. See sections 4–5 of the linked license.
 
-V4 is an experimental benchmark baseline. A larger context can hold more input and requires more RAM. Any improvement in reasoning or task success needs to be measured.
+V5 retains all nine V4 profiles. These are configuration presets. The validation scope below identifies the combinations with measured live results.
 
 | Model | Level | Threads cap | `ctx_size` | `max_tokens` | `chat_max_tokens` | `max_steps` | `max_tool_output_chars` | `max_history_chars` | Request | Startup |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -56,11 +61,15 @@ Agent and Chat share one `ctx_size` and reuse the same `llama-server` when the m
 
 ## Configuration
 
-Before loading a model, Tensey requires enough available RAM for the model budget plus the desktop reserve (`TENSEY_MIN_AVAIL_RAM_MB`, 3,072 MiB by default). The server’s cgroup RAM limit equals the model budget, which includes the GGUF size and architecture-specific allowances for runtime allocations and context. Gemma E2B has 2.3B effective parameters and 5.1B including per-layer embeddings, so its GGUF is larger than the Power profile’s. The supervisor checks the desktop reserve every 250 ms and stops the server when the reserve is reached. The cgroup allows zero swap and confines OOM handling to the server scope.
+Before loading a model, Tensey requires available RAM strictly above the model budget plus the desktop reserve (`TENSEY_MIN_AVAIL_RAM_MB`, 3,072 MiB by default). The server's cgroup `MemoryMax` includes the GGUF size and architecture-specific allowances for runtime allocations and context. The supervisor checks the desktop reserve every 250 ms and stops its server when available RAM falls to the reserve. The cgroup has zero swap. The default thermal guard is 82 °C. A hardware guard error exits with code `2`.
 
 At the default desktop reserve and V4 medium context sizes, the estimated scope limits are 2,137 MiB for Fast, 4,627 MiB for Balanced, and 5,518 MiB for Power. Admission requires more than 5,209, 7,699, and 8,590 MiB of available RAM, respectively. Other context sizes and a different desktop reserve change these figures.
 
 Local inference requires a systemd user manager with cgroup v2 memory and swap controllers. Tensey refuses to start `llama-server` if it cannot verify the limits.
+
+### Managed server ownership
+
+Tensey verifies the tracked process, launch identity, listener ownership and cgroup settings before reuse or stop. A switch validates the target settings, then stops the verified prior scope and checks that it has exited before admitting and launching the target. Ambiguous ownership or unresolved termination prevents replacement. An exclusive runtime lock covers startup and switching. A shared lock covers each managed HTTP exchange, including its response. The client pins its launch ID across exchanges. A switch between requests causes the next exchange on the old client to fail before it sends anything to the replacement.
 
 `tensey` uses a single user-scoped config file at `~/.config/tensey/.env` (or `$XDG_CONFIG_HOME/tensey/.env`), automatically loaded on every command. It intentionally does **not** load `.env` from the current working directory.
 
@@ -76,6 +85,8 @@ Copy [.env.example](.env.example) to `~/.config/tensey/.env` and edit any knob d
 The startup timeout limits how long Tensey waits for a newly launched server to become ready. The request timeout applies to socket I/O for each HTTP request. Streaming can continue past that duration while data arrives; non-streaming may time out while waiting for the full response. Total Agent time includes startup, multiple requests and retries, and tool execution.
 
 ### Download and setup
+
+Python **3.12 or newer** is required. The release baseline was certified on CPython 3.12.16. Tensey has no third-party Python runtime dependencies. Install the local checkout in a virtual environment with `python3 -m venv .venv` and `.venv/bin/python -m pip install .`, or run `python3 -m tensey` from the checkout.
 
 Install or extract a compatible CPU build of llama.cpp, then point setup to the absolute executable path and existing storage root.
 
@@ -115,9 +126,15 @@ python3 -m tensey ask --chat "Why is `gio trash` safer than `rm` for user files?
 python3 -m tensey ask "Move ./old.log to trash" --allow-confirm
 ```
 
-`ask --chat` answers using the chat persona and supports `--stream jsonl`. It returns `phase: "chat"` with empty tool lists. Use `--conversation` to include history from a saved chat. The agent-only flags `--allow-confirm`, `--max-steps`, and `--cwd` are unavailable in chat mode.
+`ask --chat` answers using the selected Chat persona policy and supports `--stream jsonl`. It returns `phase: "chat"` with empty tool lists. Use `--conversation` to include history from a saved chat. The Agent-only flags include `--allow-confirm`, `--max-steps`, `--cwd` and `--agent-deadline`.
 
 With `--chat --stream jsonl`, each `answer_delta` event carries new text in `text`. The final `result` still contains the complete `answer`. When llama-server reports decode timings for the full request, both modes include `meta.decode` with generated `tokens`, decode `time_s`, and overall `tokens_per_s`. Agent totals include its model calls and retries.
+
+### Agent deadline and JSONL v1
+
+Use `ask --agent-deadline SECONDS` to opt into a single positive, finite monotonic deadline across admission, startup, tokenization, inference, retries and tool execution. The default leaves the deadline disabled. Checks are cooperative and blocking operations can delay return. Interruption cleanup during an owned startup has a shared ten-second allowance. The outcome of a tool that was active at interruption may be unknown. Completed file actions remain in effect.
+
+With `--stream jsonl`, the CLI preserves `api_version: "1"` and a single terminal event when it can finish reporting. A deadline interruption exits with code `1` and `AGENT_DEADLINE_EXCEEDED`. With qualifying partial evidence it emits a `result` with `termination` and completed tool records. Otherwise it emits an `error` carrying available details. A transport timeout uses `TRANSPORT_TIMEOUT` and exit `1`. SIGINT uses `CANCELLED` and exit `130`. Hardware interruption uses `HARDWARE_GUARD` and exit `2`. Production metadata reports observations available to the client. An unobserved backend outcome is represented as unknown.
 
 ### Saved chats
 
@@ -138,6 +155,16 @@ For a new unnamed conversation, the first completion generates a short title on 
 Tensey stores completed turns locally in `$XDG_STATE_HOME/tensey/conversations.sqlite3` (`~/.local/state/tensey/conversations.sqlite3` by default). Each saved reply includes `conversation_id` and `conversation_revision` in its result. SQLite retains the transcript. Each model request uses the newest complete user/assistant pairs that fit after reserving `chat_max_tokens` plus one token for context safety. Tensey counts the formatted prompt with llama-server's tokenizer, including the system prompt and the current message. If those two alone exceed the input budget, the request returns an error. Chat requests without `--conversation` use the same check and run independently.
 
 If two requests race for the same revision, the first commit wins. The other returns `CONVERSATION_CONFLICT` in JSONL and can be retried against the updated history.
+
+### Optional HakuSpace integration
+
+Tensey runs standalone. The P3.1a HakuSpace candidate was validated in isolation for partial-result status, terminal error audit, canonical and legacy model settings, checkpoint discovery, and an offscreen render of the affected Agent UI. The tested combination was Quickshell 0.3.2 built with Qt 6.12.0 and run with Qt 6.12.1. Whole-desktop behavior, deployment and later UI changes are outside that verification.
+
+## V5 release validation scope
+
+Fast medium produced four exact frozen bilingual Agent scan reports. Balanced medium produced two exact single-target reports. In its English multi-target trial it rejected two premature final answers and returned a partial result with the second target pending. The remaining Balanced cases and all six Power pilots were blocked by the starting-temperature gate in P3.2a, so Balanced Vietnamese multi-target and Balanced and Power Chat lack results from that checkpoint. Earlier Fast medium Chat failed both frozen translation rubrics. Sustained thermal stability and most live low/high combinations remain unverified.
+
+One P3.2a Balanced medium probe on CPU llama.cpp b12005 submitted a single completion under a five-second Agent deadline. The external harness correlated backend receipt and client socket closure with the backend's explicit cancellation acknowledgement for task 0 and release of the same task before scope shutdown. It independently verified removal of the scope, PID, cgroup and listener. This observation applies to that request. Production terminal metadata can record the deadline and available transport evidence, while backend acknowledgement may remain unknown.
 
 ## Historical Benchmark (Pre-V4 Profiles)
 
