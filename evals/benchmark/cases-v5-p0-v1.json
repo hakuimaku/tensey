@@ -1,0 +1,83 @@
+{
+  "agent": [
+    {
+      "id": "p0-agent-scan",
+      "language": "en",
+      "category": "tool_arguments",
+      "fixture": "scan-pair",
+      "prompt": "Scan \"{fixture}/beta\" read-only with top_n=2, max_depth=0, duplicates=true, exclude_hidden=true, and min_dup_size_bytes=4096. Use the tool output to return only a JSON object with keys files_scanned, total_bytes, largest and duplicate. largest must contain name and size_bytes. duplicate must contain members (sorted basenames), size_bytes and wasted_bytes.",
+      "tool_sequence": [
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/beta",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        }
+      ],
+      "expected_json": {
+        "files_scanned": 3,
+        "total_bytes": 23552,
+        "largest": {"name": "largest.bin", "size_bytes": 9216},
+        "duplicate": {"members": ["bản sao.bin", "original.bin"], "size_bytes": 7168, "wasted_bytes": 7168}
+      }
+    }
+  ],
+  "chat": [
+    {
+      "id": "p0-chat-en-runbook",
+      "language": "en",
+      "category": "technical",
+      "prompt": "Write a 350–450 word incident handoff for an internal document preview app. After a new release, sample previews sometimes show an older version. The app logs HTTP 200, response time is normal and only one browser was tested. Use four sections: verified observations, plausible causes, a read-only diagnostic sequence, and criteria for escalating. Include what evidence would distinguish a browser cache from an application cache.",
+      "rubric": {
+        "observations": "Keeps the older preview, HTTP 200, normal response time and single-browser scope distinct from hypotheses.",
+        "diagnosis": "Gives ordered checks and specific observations that distinguish browser-side from application-side caching.",
+        "escalation": "Gives usable escalation criteria and evidence to attach.",
+        "handoff": "Completes four sections without claiming to have inspected the live system."
+      }
+    },
+    {
+      "id": "p0-chat-vi-rollback",
+      "language": "vi",
+      "category": "technical",
+      "prompt": "Viết bản bàn giao khoảng 350–450 từ cho ca trực tiếp theo. Sau khi đổi cấu hình, tác vụ xuất báo cáo mất 90 giây thay vì 20 giây trong hai lần thử. Cả hai báo cáo đều được tạo và nội dung chưa được đối chiếu. Có bản sao cấu hình trước thay đổi. Chia thành bốn phần: dữ kiện, giả thuyết, bước xác minh chỉ đọc, và điều kiện đề xuất hoàn tác. Giải thích cách phân biệt lỗi dữ liệu với lỗi hiệu năng.",
+      "rubric": {
+        "observations": "Nêu đúng hai lần thử, thời gian 20 và 90 giây, và việc nội dung chưa được đối chiếu.",
+        "verification": "Có các bước kiểm tra chỉ đọc giúp tách hiệu năng khỏi lỗi dữ liệu.",
+        "rollback": "Đưa ra tiêu chí đề xuất hoàn tác dựa trên bằng chứng.",
+        "handoff": "Có đủ bốn phần bằng tiếng Việt và không tự nhận đã kiểm tra hay hoàn tác."
+      }
+    }
+  ],
+  "conversation": [
+    {
+      "id": "p0-conversation-en-handoff",
+      "language": "en",
+      "category": "recall",
+      "turns": 6,
+      "fixed_filler_paragraphs": 2,
+      "fixed_replies": {
+        "introduction": "The handoff now includes the information supplied by the outgoing operator.",
+        "filler": "A reproducible observation includes the input, expected behavior, actual result and responsible owner."
+      },
+      "filler": "Continue the incident handoff using the latest facts.",
+      "introductions": {
+        "1": "I am handing off a preview problem under ticket GLASS-462. The current reviewer setting is reviewers=2. Draft 250–350 words for the outgoing operator with sections for the symptom, current scope and evidence to preserve. One tester saw a stale preview after editing a sample document.",
+        "2": "The stale preview occurred only after leaving a tab open overnight. A clean tab displayed the current revision. Write a 250–350 word follow-up that proposes two causal explanations and a read-only test for each. Keep the initial evidence and the new observations clearly attributable.",
+        "3": "The on-call lead corrected the handoff. The authoritative setting is reviewers=4, effective immediately. Write a 250–350 word verification plan covering reproduction, how to compare revision IDs, and when to hand the case back to engineering. Include an evidence checklist.",
+        "4": "The preview API returned HTTP 200 in both tabs. The outgoing operator can see revision IDs and the browser network log but has no production write access. Draft 250–350 words for the next shift explaining how to record comparable observations from both tabs and how to report an inconclusive test.",
+        "5": "Testing must stop if it risks editing customer documents. The only approved samples are disposable internal documents. Write a 250–350 word troubleshooting guide with preconditions, two safe comparisons, evidence capture and clear stop criteria.",
+        "6": "The next operator has only the handoff notes and cannot reproduce the bug yet. Write 250–350 words for the incident owner with an executive summary, what is still unknown, two next checks and escalation conditions. Keep the checks read-only."
+      },
+      "probes": [
+        {"id": "reviewers-initial", "after": 2, "introduced": 1, "value": "reviewers=2", "question": "What exact reviewer setting was last given by the user? Return only reviewers=<number>, or UNKNOWN if unavailable."},
+        {"id": "reviewers-current", "after": 4, "introduced": 3, "value": "reviewers=4", "previous": ["reviewers=2"], "question": "What exact reviewer setting was last given by the user? Return only reviewers=<number>, or UNKNOWN if unavailable."},
+        {"id": "ticket-late", "after": 6, "introduced": 1, "value": "GLASS-462", "question": "What incident ticket ID did the user give? Return only the ID, or UNKNOWN if unavailable."}
+      ]
+    }
+  ]
+}

@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from tensey.deadline import check_deadline
+
 
 PARTIAL_CHUNK_BYTES = 4096
 FULL_CHUNK_BYTES = 65536
@@ -89,10 +91,12 @@ class ScanReport:
 
 def _partial_hash(path: Path, size_bytes: int) -> str:
     """Compute a fast BLAKE2b digest from the head and tail of a file."""
+    check_deadline()
     hasher = hashlib.blake2b(digest_size=16)
     with path.open("rb") as fh:
         hasher.update(fh.read(PARTIAL_CHUNK_BYTES))
         if size_bytes > PARTIAL_CHUNK_BYTES * 2:
+            check_deadline()
             fh.seek(size_bytes - PARTIAL_CHUNK_BYTES)
             hasher.update(fh.read(PARTIAL_CHUNK_BYTES))
     return hasher.hexdigest()
@@ -102,7 +106,10 @@ def _full_hash(path: Path) -> str:
     """Compute the full SHA-256 digest of a file in streaming chunks."""
     hasher = hashlib.sha256()
     with path.open("rb") as fh:
-        while chunk := fh.read(FULL_CHUNK_BYTES):
+        while True:
+            check_deadline()
+            if not (chunk := fh.read(FULL_CHUNK_BYTES)):
+                break
             hasher.update(chunk)
     return hasher.hexdigest()
 
@@ -154,6 +161,7 @@ def _find_duplicates_bounded(
     small_candidates: list[list[FileEntry]] = []
 
     for size_bytes, group in by_size.items():
+        check_deadline()
         if deadline is not None and time.monotonic() >= deadline:
             timed_out = True
             break
@@ -164,6 +172,7 @@ def _find_duplicates_bounded(
             small_candidates.append(unique_group)
             continue
         for entry in unique_group:
+            check_deadline()
             if deadline is not None and time.monotonic() >= deadline:
                 timed_out = True
                 break
@@ -181,6 +190,7 @@ def _find_duplicates_bounded(
     if not timed_out:
         for group in candidate_groups:
             for entry in group:
+                check_deadline()
                 if deadline is not None and time.monotonic() >= deadline:
                     timed_out = True
                     break
@@ -223,6 +233,10 @@ def find_duplicates(
     return duplicates, skipped
 
 
+def resolve_scan_path(path: str | Path) -> Path:
+    return Path(path).expanduser().resolve()
+
+
 def scan_directory(
     path: str | Path,
     *,
@@ -235,6 +249,7 @@ def scan_directory(
     timeout_s: float | None = None,
 ) -> ScanReport:
     """Scan a directory deterministically without modifying any files."""
+    check_deadline()
     if top_n < 0:
         raise ValueError("top_n must be non-negative")
     if max_depth is not None and max_depth < 0:
@@ -246,7 +261,7 @@ def scan_directory(
     if timeout_s is not None and timeout_s <= 0:
         raise ValueError("timeout_s must be positive")
 
-    root = Path(path).expanduser().resolve()
+    root = resolve_scan_path(path)
     if not root.exists():
         raise FileNotFoundError(f"Scan path does not exist: {root}")
     if not root.is_dir():
@@ -264,6 +279,7 @@ def scan_directory(
 
     stack: list[tuple[Path, int]] = [(root, 0)]
     while stack:
+        check_deadline()
         if deadline is not None and time.monotonic() >= deadline:
             truncated = True
             truncated_reason = "timeout"
@@ -272,6 +288,7 @@ def scan_directory(
         try:
             with os.scandir(current_dir) as it:
                 for entry in it:
+                    check_deadline()
                     if deadline is not None and time.monotonic() >= deadline:
                         truncated = True
                         truncated_reason = "timeout"
@@ -356,6 +373,7 @@ def scan_directory(
             )
         )
 
+    check_deadline()
     return ScanReport(
         root=str(root),
         files_scanned=len(entries),

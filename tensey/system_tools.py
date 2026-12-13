@@ -12,6 +12,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from tensey.deadline import cap_timeout
 from tensey.hardware import (
     CPUINFO_PATH,
     detect_physical_cores,
@@ -129,7 +130,7 @@ def _probe_pci_devices() -> tuple[list[str], list[str]]:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=2.0,
+            timeout=cap_timeout(2.0),
         )
     except (OSError, subprocess.SubprocessError):
         return [], []
@@ -264,7 +265,7 @@ def _query_installed_packages(query: str, max_matches: int = 15) -> dict[str, An
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
-                timeout=3.0,
+                timeout=cap_timeout(3.0),
             )
             if proc.returncode == 0:
                 for line in proc.stdout.splitlines():
@@ -345,7 +346,7 @@ def get_process_top_info(limit: int = 6, sort_by: str = "cpu") -> dict[str, Any]
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
-                timeout=2.0,
+                timeout=cap_timeout(2.0),
             )
             if proc.returncode == 0:
                 for line in proc.stdout.splitlines():
@@ -384,14 +385,14 @@ def _probe_systemd_unit(service: str, user_scope: bool) -> dict[str, Any]:
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=2.0,
+            timeout=cap_timeout(2.0),
         )
         enabled = subprocess.run(
             [*base, "is-enabled", "--", service],
             stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
-            timeout=2.0,
+            timeout=cap_timeout(2.0),
         )
     except (OSError, subprocess.SubprocessError) as exc:
         return {"scope": "user" if user_scope else "system", "error": str(exc)}

@@ -203,9 +203,39 @@ python3 -m evals.benchmark --phase context --model balanced --level medium
 python3 -m evals.benchmark --phase matrix
 ```
 
-Use `--language`, repeatable `--case`, `--max-cases`, or `--max-seconds` to narrow a run. The duration limit is checked between tasks. Resume with the same experiment options and `--resume benchmark_results/RUN_ID`. Resume skips finished task IDs, including recorded failures. Use `--report benchmark_results/RUN_ID` to regenerate reports without inference.
+Use `--language`, repeatable `--case`, `--max-cases`, or `--max-seconds` to narrow a run. The duration limit is checked between tasks. Resume with the same experiment options and `--resume benchmark_results/RUN_ID`. Resume skips recorded cases and cases already started in the journal, including interrupted cases. Use a new run to retry a partial case. Use `--report benchmark_results/RUN_ID` to regenerate reports without inference.
 
-Each run writes a manifest, raw JSONL, JSON and CSV summaries, and a Markdown report under the ignored `benchmark_results/` directory. Latency for each trial excludes the initial warm-up. TTFT starts at the HTTP request and ends at the first nonempty content event. Percentiles use nearest rank and include the relevant sample count. Cold startup here means a new server process. The operating system's file cache may still contain model weights. The cgroup peak covers the lifetime of the server scope. Missing server metrics are stored as null.
+Each run writes a manifest, raw JSONL, an events journal, JSON and CSV summaries, and a Markdown report under the ignored `benchmark_results/` directory. The journal saves completed HTTP request metrics and recall scores as they become available. A graceful SIGINT preserves partial results. For an external `timeout --signal=INT`, keep the wrapper's exit status to distinguish wall timeout from manual interruption. SIGKILL can lose unflushed or in-flight records. Latency for each trial excludes the initial warm-up. TTFT starts at the HTTP request and ends at the first nonempty content event. Percentiles use nearest rank and include the relevant sample count. Cold startup here means a new server process. The operating system's file cache may still contain model weights. The cgroup peak covers the lifetime of the server scope. Missing server metrics are stored as null.
+
+### P1.1 benchmark dataset
+
+Select `--dataset p1.1-v1` to use the versioned Agent stress, Chat technical and log questions, English–Vietnamese translations, format constraints, and recall probes. The default `--dataset v4` continues to use the original Qwen2.5 corpus. The manifest records the dataset version and SHA-256, model revision, chat template source, reasoning settings, and sampling parameters. The refined dataset defaults to one repetition. Use `--repetitions` to override it.
+
+```bash
+for model in fast balanced power; do
+  python3 -m evals.benchmark --dataset p1.1-v1 --phase smoke --model "$model" --level medium --wait-ready 180
+done
+python3 -m evals.benchmark --dataset p1.1-v1 --phase matrix --model balanced --level medium --dry-run
+```
+
+Smoke selects six tasks per model at the current V4 medium limits. The fixed-history recall smoke covers an initial fact, an initial setting and its replacement. The full scripts also probe intervening facts and revisit early facts at turn 20. Use `--phase conversation` to run fixed and model-generated history with the existing Chat budget sweep. Recall probes assess the latest retained user statement, distinguish stale answers and forgotten facts, and expect `UNKNOWN` when the authoritative turn has left the prompt. Exact JSON assertions compare typed values, array order, and object keys. Agent sequence cases also check the ordered tool calls and arguments against the read-only fixture.
+
+Free-text answers start as pending review. The raw result contains the prompt, answer and named rubric criteria. Apply a review by adding a JSON object per line to `reviews.jsonl` in the run directory. Use the exact task key from the raw record and a boolean for each criterion in `checks`. The report requires every criterion to pass for the task to pass. Regenerate the report with `python3 -m evals.benchmark --report RUN_DIRECTORY`. Pending responses are excluded from the success denominator.
+
+Raw results include available system RAM around each trial and verified cgroup memory readings before and after inference. When the supervisor observes a cgroup OOM kill, it records the OOM counter delta and scope memory peak before the scope exits. The report counts observed OOM kills separately from hardware guard stops. Startup, warm-up, and trial diagnostics use the existing temperature, RAM, and zero-swap protections.
+
+### P1.2 and P1.3 benchmarks
+
+Use `--phase matrix --controlled --model MODEL` for the common P1.2 settings. Omitting `--controlled` uses the selected V4 profile. Inspect the workload and memory admission requirements with `--dry-run`. Use `--max-cases` and `--resume RUN_DIRECTORY` to run it in bounded batches.
+
+```bash
+python3 -m evals.benchmark --dataset p1.1-v1 --phase matrix --controlled --model balanced --dry-run
+python3 -m evals.benchmark --dataset p1.1-v1 --phase stability --model balanced --case stress-recall-vi \
+  --turns 20 --chat-cap 32 --server-mode reused --stop-on-resource --dry-run
+python3 -m evals.benchmark --dataset p1.1-v1 --phase scaling --model balanced --context-size 4096 --dry-run
+```
+
+Stability trials save a checkpoint every 10 conversation turns. The events journal already holds completed probes, so checkpoints record probe counts. Use `--server-mode fresh` to start a scope for each trial and `--no-prompt-cache` to run the cache-disabled comparison. Scaling separates allocated context from the measured prompt size. The 8192 allocation requires `--context-8192` and still passes through hardware admission. Resource trials record process RSS, cgroup memory and temperature where available.
 
 Automatic scoring checks case-specific facts, format, and tool outcomes. Review answers in the raw results for factual correctness, relevance, and clarity beyond those assertions. Compare recall overall and conditional on the requested fact appearing in the retained messages. The theoretical capacity table uses assumed message overheads.
 

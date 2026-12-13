@@ -9,17 +9,26 @@ import re
 import time
 import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from tensey.config import TenseyConfig
 from tensey.context_loader import build_persona_block, persona_char_budget, resolve_persona_policy
+from tensey.deadline import ACTIVE_AGENT, AgentInterruption, Deadline, check_deadline
 from tensey.hardware import HardwareGuardError, check_hardware
-from tensey.llm_client import LlamaServerClient
+from tensey.llm_client import AgentContextError, LlamaServerClient
 from tensey.models import supports_expanded_agent_context
 from tensey.rules import extract_primary_binary
 from tensey.safety import ExecutionPhase, SafetyViolationError, ToolRegistry, ToolSpec
+from tensey.scan_coverage import (
+    ScanTargetCoverage,
+    derive_scan_coverage,
+    extract_scan_targets,
+    format_partial_scan,
+    scan_recovery_feedback,
+)
+from tensey.scan_report import ScanReportUnavailable, render_scan_report
 
 
 DEFAULT_MAX_STEPS = 3
@@ -420,6 +429,25 @@ def _documented_man_example(excerpt: str, command: str, max_chars: int) -> str |
     return first
 
 
+def _bound_documentation(excerpt: str, budget: int) -> str:
+    if len(excerpt) <= budget:
+        return excerpt
+    marker = "... [truncated]"
+    available = budget - len(marker)
+    if available < 0:
+        raise AgentContextError("The document header leaves no room for a bounded excerpt in this profile.")
+    kept = []
+    for line in excerpt.splitlines():
+        if len(line) + 1 > available:
+            break
+        kept.append(line)
+        available -= len(line) + 1
+    # An incomplete continuation could change a command's arguments.
+    while kept and kept[-1].rstrip().endswith("\\"):
+        kept.pop()
+    return "\n".join([*kept, marker])
+
+
 def _command_overview_excerpt(excerpt: str) -> str:
     lines = excerpt.splitlines()
     heading = next(
@@ -512,6 +540,8 @@ class AgentResult:
     tool_calls: list[ToolCallRecord]
     meta: AgentMeta
     deterministic_risk: dict[str, Any] | None = None
+    scan_coverage: tuple[ScanTargetCoverage, ...] = ()
+    termination: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
@@ -525,7 +555,19 @@ class AgentResult:
         }
         if self.deterministic_risk is not None:
             data["deterministic_risk"] = self.deterministic_risk
+        if self.termination is not None:
+            data["termination"] = self.termination
         return data
+
+
+@dataclass
+class _RunProgress:
+    tool_calls: list[ToolCallRecord] = field(default_factory=list)
+    routed_tools: list[str] = field(default_factory=list)
+    timings: list[float] = field(default_factory=list)
+    coverage: Callable[[], tuple[ScanTargetCoverage, ...]] = field(default=lambda: ())
+    steps: int = 0
+    active_tool: str | None = None
 
 
 def route_tools(
@@ -649,7 +691,7 @@ def compact_tool_output(
     command_overview: bool = False,
     detail_request: str | None = None,
 ) -> str:
-    """Compact and truncate a tool result so it fits safely within ctx_size=2048."""
+    """Compact optional tool output without cutting indivisible fields."""
     if tool_name == "scan" and isinstance(output, dict) and "root" in output:
         root = str(output["root"])
         compact = {
@@ -683,6 +725,13 @@ def compact_tool_output(
             ],
         }
         rendered = json.dumps(compact, ensure_ascii=False)
+        if len(rendered) > max_chars:
+            compact["samples_omitted"] = True
+            for optional in ("cleanup_candidates", "duplicate_groups", "largest_files"):
+                compact[optional] = []
+                rendered = json.dumps(compact, ensure_ascii=False)
+                if len(rendered) <= max_chars:
+                    break
     elif tool_name == "man_lookup" and isinstance(output, dict):
         header_parts = [
             f"binary={output.get('binary')}",
@@ -693,26 +742,31 @@ def compact_tool_output(
         ]
         header = " ".join(header_parts)
         excerpt = str(output.get("excerpt") or "")
+        budget = max_chars - len(header) - 1
         if detail_request is not None:
-            excerpt = _compact_detailed_man_excerpt(excerpt, max_chars - len(header) - 1, detail_request)
+            if excerpt and budget < len("... [truncated]") and len(excerpt) > budget:
+                raise AgentContextError("The manual page header leaves no room for a bounded excerpt in this profile.")
+            excerpt = _compact_detailed_man_excerpt(excerpt, budget, detail_request)
         else:
             if command_overview:
                 excerpt = _command_overview_excerpt(excerpt)
             excerpt = _compress_man_excerpt(excerpt)
-            excerpt_budget = max(80, max_chars - len(header) - 2)
-            if len(excerpt) > excerpt_budget:
-                trunc_suffix = "\n... [truncated]"
-                cut = max(0, excerpt_budget - len(trunc_suffix))
-                excerpt = excerpt[:cut] + trunc_suffix
+            excerpt = _bound_documentation(excerpt, budget)
         rendered = f"{header}\n{excerpt}" if excerpt else header
     elif tool_name == "hakuspace_info" and isinstance(output, dict):
         topics = ", ".join(output.get("matched_topics") or [])
-        rendered = f"topics={topics}\n{output.get('content') or 'no HakuSpace knowledge found'}"
+        header = f"topics={topics}"
+        content = _bound_documentation(str(output.get("content") or "no HakuSpace knowledge found"),
+                                       max_chars - len(header) - 1)
+        rendered = f"{header}\n{content}" if content else header
     else:
         rendered = json.dumps(output, ensure_ascii=False, default=str)
 
     if len(rendered) > max_chars:
-        return rendered[: max(0, max_chars - 15)] + "... [truncated]"
+        raise AgentContextError(
+            f"The {tool_name} tool ran, but its result exceeds the Agent's observation limit. "
+            "Narrow the request or choose a larger profile."
+        )
     return rendered
 
 
@@ -938,18 +992,21 @@ def _format_tool_descriptions(specs: list[ToolSpec]) -> str:
 
 def _trim_observations(observations: list[str], max_chars: int) -> str:
     """Keep the most recent observations bounded within `max_chars`."""
+    if observations and len(observations[-1]) > max_chars:
+        raise AgentContextError(
+            "The latest tool observation exceeds the Agent's history limit. "
+            "Narrow the request or choose a larger profile."
+        )
     kept: list[str] = []
     total = 0
     for obs in reversed(observations):
-        if total + len(obs) > max_chars and kept:
+        size = len(obs) + (1 if kept else 0)
+        if total + size > max_chars:
             break
         kept.append(obs)
-        total += len(obs)
+        total += size
     kept.reverse()
-    joined = "\n".join(kept)
-    if len(joined) > max_chars:
-        return joined[:max_chars]
-    return joined
+    return "\n".join(kept)
 
 
 def _observed_man_targets(tool_calls: list[ToolCallRecord]) -> list[str]:
@@ -1064,9 +1121,11 @@ class AgentRunner:
         return None
 
     def _require_safe_hardware(self) -> None:
+        check_deadline()
         hw = check_hardware(self.config.max_temp_c, self.config.min_avail_ram_mb)
         if not hw.can_run_local:
             raise HardwareGuardError(hw.reason)
+        check_deadline()
 
     def run(
         self,
@@ -1075,10 +1134,59 @@ class AgentRunner:
         phase: ExecutionPhase = ExecutionPhase.READ_ONLY,
         max_steps: int | None = None,
         cwd: str | Path | None = None,
+        agent_deadline: float | None = None,
+        clock: Callable[[], float] = time.monotonic,
     ) -> AgentResult:
         """Execute up to `max_steps` bounded LLM turns using routed deterministic tools."""
         run_start = time.monotonic()
-        llm_turn_timings_s: list[float] = []
+        run = Deadline(agent_deadline, clock)
+        progress = _RunProgress()
+        token = ACTIVE_AGENT.set(run)
+        try:
+            try:
+                check_deadline()
+                result = self._run(prompt, phase, max_steps, cwd, progress, run_start)
+                check_deadline()
+                return result
+            except (AgentInterruption, KeyboardInterrupt, HardwareGuardError) as exc:
+                if isinstance(exc, HardwareGuardError):
+                    interruption = AgentInterruption("HARDWARE_GUARD", str(exc), 2)
+                elif isinstance(exc, KeyboardInterrupt):
+                    interruption = AgentInterruption("CANCELLED", "The Agent was cancelled.", 130)
+                else:
+                    interruption = exc
+                if run.cleanup_until is None:
+                    run.cleanup_cap()
+                interruption.details = {
+                    "client_transport_closed": None, "server_inference_cancelled": None,
+                    "scope_stop_requested": False, "scope_terminated": None, "cleanup_verified": None,
+                    **run.evidence,
+                }
+                if progress.active_tool is not None:
+                    interruption.details["tool_outcome_unknown"] = progress.active_tool
+                coverage = progress.coverage()
+                if any(item.status == "completed" for item in coverage):
+                    vietnamese = prompt.lstrip().casefold().startswith("quét")
+                    answer = format_partial_scan(coverage, progress.tool_calls, str(interruption),
+                                                 vietnamese=vietnamese)
+                    termination = {"code": interruption.code, "exit_status": interruption.exit_status,
+                                   "message": str(interruption), **interruption.details}
+                    return AgentResult(prompt, phase.value, progress.routed_tools, progress.steps, answer,
+                                       progress.tool_calls, self._build_meta(run_start, progress.timings),
+                                       scan_coverage=coverage, termination=termination)
+                if progress.tool_calls:
+                    interruption.details["tool_calls"] = [call.to_dict() for call in progress.tool_calls]
+                if isinstance(exc, HardwareGuardError):
+                    exc.details = interruption.details
+                    raise
+                if interruption is exc:
+                    raise
+                raise interruption from exc
+        finally:
+            ACTIVE_AGENT.reset(token)
+
+    def _run(self, prompt, phase, max_steps, cwd, progress: _RunProgress, run_start) -> AgentResult:
+        llm_turn_timings_s = progress.timings
 
         effective_max_steps = (
             max_steps
@@ -1092,6 +1200,7 @@ class AgentRunner:
         request_text = unicodedata.normalize("NFC", prompt).strip()
         _, detailed_lookup = _split_man_detail(request_text)
         routed_names = route_tools(request_text, available, max_tools=2)
+        progress.routed_tools = routed_names
         mentions_removal = bool(_TRASH_PATTERNS.search(prompt))
         vietnamese = bool(_VIETNAMESE_TEXT.search(request_text))
         technical_persona = _PERSONA_PROMPT
@@ -1145,10 +1254,37 @@ class AgentRunner:
 
         resolved_cwd = str(Path(cwd).expanduser()) if cwd is not None else os.getcwd()
         observations: list[str] = []
-        tool_calls: list[ToolCallRecord] = []
+        tool_calls = progress.tool_calls
         seen_calls: set[tuple[str, str]] = set()
         deterministic_risk: dict[str, Any] | None = None
         force_final = not candidate_specs
+        scan_spec = self.registry.get("scan", phase) if phase == ExecutionPhase.READ_ONLY else None
+        scan_resolver = scan_spec.resolve_path if scan_spec is not None else None
+        scan_targets = (
+            extract_scan_targets(prompt, scan_resolver, lambda args: _sanitize_tool_arguments(scan_spec, args))
+            if scan_spec is not None and scan_resolver is not None else ()
+        )
+        scan_vietnamese = request_text.casefold().startswith("quét")
+
+        def _coverage() -> tuple[ScanTargetCoverage, ...]:
+            if scan_targets and scan_resolver is not None:
+                return derive_scan_coverage(scan_targets, tool_calls, scan_resolver)
+            return ()
+
+        progress.coverage = _coverage
+
+        def execute_tool(name, arguments):
+            check_deadline()
+            progress.active_tool = name
+            try:
+                result = self.registry.execute(name, phase, **arguments)
+            except (AgentInterruption, KeyboardInterrupt, HardwareGuardError):
+                raise
+            except Exception:
+                progress.active_tool = None
+                raise
+            progress.active_tool = None
+            return result
 
         prefetch_plan = self._plan_deterministic_prefetch(request_text, routed_names)
         if prefetch_plan is not None:
@@ -1161,7 +1297,7 @@ class AgentRunner:
                 self._log(f"[tensey] prefetch: running {pf_spec.name} args={args_json}...")
                 self._emit("tool_start", step=0, tool=pf_spec.name, arguments=pf_args, prefetch=True)
                 try:
-                    raw_output = self.registry.execute(pf_spec.name, phase, **pf_args)
+                    raw_output = execute_tool(pf_spec.name, pf_args)
                     tool_s = max(0.0, time.monotonic() - t_tool)
                     tool_calls.append(
                         ToolCallRecord(
@@ -1171,6 +1307,16 @@ class AgentRunner:
                             output=raw_output,
                             error=None,
                         )
+                    )
+                    check_deadline()
+                    self._emit(
+                        "tool_end",
+                        step=0,
+                        tool=pf_spec.name,
+                        ok=True,
+                        error=None,
+                        elapsed_s=round(tool_s, 3),
+                        prefetch=True,
                     )
                     compact = compact_tool_output(
                         pf_spec.name,
@@ -1186,17 +1332,10 @@ class AgentRunner:
                         f"[tensey] prefetch: {pf_spec.name} ok "
                         f"({tool_s:.2f}s, compacted={len(compact)} chars{trunc_tag})"
                     )
-                    self._emit(
-                        "tool_end",
-                        step=0,
-                        tool=pf_spec.name,
-                        ok=True,
-                        error=None,
-                        elapsed_s=round(tool_s, 3),
-                        prefetch=True,
-                    )
                     observations.append(f"[prefetch] {pf_spec.name} -> {compact}")
                     force_final = True
+                except (AgentContextError, AgentInterruption, HardwareGuardError):
+                    raise
                 except (
                     SafetyViolationError,
                     FileNotFoundError,
@@ -1231,7 +1370,9 @@ class AgentRunner:
         t_server = time.monotonic()
         self._log("[tensey] ensuring llama-server is running...")
         self._emit("server_starting", url=self.config.base_url, profile=self.config.profile.name)
+        check_deadline()
         self.client.ensure_running()
+        check_deadline()
         server_s = max(0.0, time.monotonic() - t_server)
         self._log(f"[tensey] llama-server ready ({server_s:.2f}s)")
         self._emit("server_ready", url=self.config.base_url, elapsed_s=round(server_s, 3))
@@ -1251,16 +1392,37 @@ class AgentRunner:
                 tool_calls=tool_calls,
                 meta=meta,
                 deterministic_risk=deterministic_risk,
+                scan_coverage=_coverage(),
             )
 
+        scan_allowed = "scan" in allowed_tool_names
         for step in range(1, effective_max_steps + 1):
-            self._require_safe_hardware()
-            can_call_tool = bool(candidate_specs) and not force_final and step < effective_max_steps
+            check_deadline()
+            coverage = _coverage()
+            pending_scans = tuple(item for item in coverage if item.status != "completed")
+            if pending_scans and (step == effective_max_steps or not scan_allowed):
+                if not scan_allowed:
+                    reason = ("Công cụ quét không có trong danh sách được phép." if scan_vietnamese else
+                              "The scan tool is outside the allowed tool set.")
+                else:
+                    reason = ("Đã hết lượt có thể gọi công cụ trong giới hạn bước." if scan_vietnamese else
+                              "The step budget leaves no tool-decision turn.")
+                return _finish(step - 1, format_partial_scan(coverage, tool_calls, reason, vietnamese=scan_vietnamese))
 
-            obs_block = _trim_observations(observations, self.max_history_chars)
+            self._require_safe_hardware()
+            if coverage and not pending_scans and scan_targets[0].structured_report:
+                try:
+                    if scan_spec is None or not scan_spec.scan_report_evidence or scan_resolver is None:
+                        raise ScanReportUnavailable("The registered scanner does not certify the report evidence.")
+                    answer = render_scan_report(coverage, tool_calls, scan_resolver)
+                except ScanReportUnavailable as exc:
+                    self._log(f"[tensey] structured scan report unavailable: {exc}")
+                    answer = ("Đã quét xong. Dữ liệu quan sát không thể biểu diễn đầy đủ theo cấu trúc yêu cầu."
+                              if scan_vietnamese else f"Scan execution completed. Requested report unavailable. {exc}")
+                return _finish(step - 1, answer)
+            can_call_tool = bool(candidate_specs) and (not force_final or bool(pending_scans)) and step < effective_max_steps
+
             user_prompt = f"CWD: {resolved_cwd}\nPhase: {phase.value}\nUser request: {prompt}\n"
-            if obs_block:
-                user_prompt += f"\nTool observations:\n{obs_block}\n"
 
             if can_call_tool:
                 tools_doc = _format_tool_descriptions(candidate_specs)
@@ -1284,17 +1446,36 @@ class AgentRunner:
                 self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (tool decision)...")
                 self._emit("thinking", step=step, max_steps=effective_max_steps, mode="tool_decision")
                 t_llm = time.monotonic()
-                step_out = self.client.chat_json(
-                    system_prompt,
-                    user_prompt,
-                    _build_step_schema([s.name for s in candidate_specs]),
-                    max_tokens=self.config.profile.max_tokens,
-                )
+                recovering_scan = bool(pending_scans) and (step > 1 or bool(tool_calls))
+                try:
+                    if obs_block := _trim_observations(observations, self.max_history_chars):
+                        user_prompt += f"\nTool observations:\n{obs_block}\n"
+                    if recovering_scan:
+                        user_prompt += scan_recovery_feedback(pending_scans)
+                    check_deadline()
+                    step_out = self.client.chat_json(
+                        system_prompt,
+                        user_prompt,
+                        _build_step_schema([s.name for s in candidate_specs]),
+                        max_tokens=self.config.profile.max_tokens,
+                        check_context=True,
+                    )
+                except AgentContextError:
+                    if not recovering_scan:
+                        raise
+                    reason = ("Yêu cầu quét tiếp vượt giới hạn ngữ cảnh của cấu hình." if scan_vietnamese else
+                              "The recovery request exceeded the profile's context limit.")
+                    return _finish(step - 1, format_partial_scan(coverage, tool_calls, reason, vietnamese=scan_vietnamese))
                 turn_s = max(0.0, time.monotonic() - t_llm)
                 llm_turn_timings_s.append(turn_s)
+                progress.steps = step
+                check_deadline()
 
                 action = step_out.get("action")
                 if action == "final_answer":
+                    if pending_scans:
+                        self._log(f"[tensey] step {step}/{effective_max_steps}: final_answer rejected, scan incomplete")
+                        continue
                     answer = str(step_out.get("answer") or "").strip()
                     if answer:
                         missing_targets = _find_missing_man_targets(tool_calls, answer)
@@ -1347,6 +1528,9 @@ class AgentRunner:
 
                 call_key = _tool_call_key(spec.name, clean_args)
                 if call_key in seen_calls:
+                    if pending_scans:
+                        self._log(f"[tensey] step {step}/{effective_max_steps}: duplicate call to {spec.name} suppressed")
+                        continue
                     self._log(
                         f"[tensey] step {step}/{effective_max_steps}: duplicate call to {spec.name}, forcing synthesis"
                     )
@@ -1361,7 +1545,7 @@ class AgentRunner:
                 self._log(f"[tensey] step {step}/{effective_max_steps}: running {spec.name}...")
                 self._emit("tool_start", step=step, tool=spec.name, arguments=clean_args, prefetch=False)
                 try:
-                    raw_output = self.registry.execute(spec.name, phase, **clean_args)
+                    raw_output = execute_tool(spec.name, clean_args)
                     tool_s = max(0.0, time.monotonic() - t_tool)
                     tool_calls.append(
                         ToolCallRecord(
@@ -1372,8 +1556,18 @@ class AgentRunner:
                             error=None,
                         )
                     )
+                    check_deadline()
                     if spec.name == "evaluate_command_risk" and isinstance(raw_output, dict):
                         deterministic_risk = raw_output
+                    self._emit(
+                        "tool_end",
+                        step=step,
+                        tool=spec.name,
+                        ok=True,
+                        error=None,
+                        elapsed_s=round(tool_s, 3),
+                        prefetch=False,
+                    )
                     compact = compact_tool_output(
                         spec.name,
                         raw_output,
@@ -1384,16 +1578,9 @@ class AgentRunner:
                         f"[tensey] step {step}/{effective_max_steps}: {spec.name} ok "
                         f"({tool_s:.2f}s, compacted={len(compact)} chars{trunc_tag})"
                     )
-                    self._emit(
-                        "tool_end",
-                        step=step,
-                        tool=spec.name,
-                        ok=True,
-                        error=None,
-                        elapsed_s=round(tool_s, 3),
-                        prefetch=False,
-                    )
                     observations.append(f"[step {step}] {spec.name} -> {compact}")
+                except (AgentContextError, AgentInterruption, HardwareGuardError):
+                    raise
                 except (
                     SafetyViolationError,
                     FileNotFoundError,
@@ -1547,6 +1734,8 @@ class AgentRunner:
                     )
                     final_schema = FINAL_ANSWER_SCHEMA
             else:
+                if obs_block := _trim_observations(observations, self.max_history_chars):
+                    final_user_prompt += f"\nTool observations:\n{obs_block}\n"
                 final_system_prompt = (
                     f"{technical_persona}\nYou are in {phase.value.upper()} mode. "
                     "READ_ONLY permits inspection and restricts changes. "
@@ -1568,15 +1757,19 @@ class AgentRunner:
             self._log(f"[tensey] step {step}/{effective_max_steps}: thinking (final synthesis)...")
             self._emit("thinking", step=step, max_steps=effective_max_steps, mode="final_synthesis")
             t_llm = time.monotonic()
+            check_deadline()
             final_out = self.client.chat_json(
                 final_system_prompt,
                 final_user_prompt,
                 final_schema,
                 max_tokens=self.config.profile.max_tokens,
                 temperature=0.65 if tool_free_reply and not install_without_lookup else 0.1,
+                check_context=True,
             )
             turn_s = max(0.0, time.monotonic() - t_llm)
             llm_turn_timings_s.append(turn_s)
+            progress.steps = step
+            check_deadline()
             self._log(f"[tensey] step {step}/{effective_max_steps}: final_answer ({turn_s:.2f}s)")
             if detailed_man_answer:
                 final_answer = _format_detailed_man_answer(final_out, vietnamese)

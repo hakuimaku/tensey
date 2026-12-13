@@ -41,8 +41,13 @@ class TestLlamaSupervisor(unittest.TestCase):
     def test_local_oom_is_reported_as_a_memory_limit(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
+            group = root / "test.scope"
+            group.mkdir()
+            (group / "memory.peak").write_text("4294967296\n")
+            (group / "memory.swap.max").write_text("0\n")
+            (group / "memory.events").write_text("max 13\noom 4\noom_kill 1\n")
             with (
-                mock.patch("tensey.llm_supervisor.memory_cgroup"),
+                mock.patch("tensey.llm_supervisor.memory_cgroup", return_value=group),
                 mock.patch("tensey.llm_supervisor._oom_kills", side_effect=[0, 1]),
                 mock.patch("tensey.llm_supervisor.read_memory_mb", return_value=(9000, 16000)),
             ):
@@ -53,3 +58,8 @@ class TestLlamaSupervisor(unittest.TestCase):
             self.assertEqual(code, 2)
             failure = json.loads((root / "failure.json").read_text())
             self.assertIn("4096 MiB RAM limit", failure["message"])
+            self.assertEqual(failure["kind"], "cgroup_oom_kill")
+            self.assertEqual(failure["oom_kill_delta"], 1)
+            self.assertEqual(failure["memory"]["memory.peak"], 4294967296)
+            self.assertEqual(failure["memory"]["memory.swap.max"], 0)
+            self.assertEqual(failure["memory"]["memory.events"], {"max": 13, "oom": 4, "oom_kill": 1})

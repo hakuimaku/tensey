@@ -22,6 +22,7 @@ from tensey.agent import (
 from tensey.cli import _interactive_confirm_trash, main
 from tensey.config import load_config
 from tensey.hardware import HardwareStatus
+from tensey.llm_client import AgentContextError, LlamaServerClient
 from tensey.safety import ExecutionPhase, SafetyViolationError, build_default_registry
 
 
@@ -345,6 +346,34 @@ class TestRuleRouterAndCompaction(unittest.TestCase):
 class TestAgentRunner(unittest.TestCase):
     def _make_config(self, tmp: str):
         return load_config("1.5b", "medium", env_file=Path(tmp) / "missing.env")
+
+    def test_oversized_unicode_tool_result_stops_before_follow_up_inference(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg = self._make_config(tmp)
+            client = mock.MagicMock()
+            client.chat_json.return_value = {
+                "action": "call_tool", "tool": "scan", "arguments": {"path": tmp}, "answer": None,
+            }
+            registry = build_default_registry(config=cfg)
+            events = []
+
+            def record(event, payload):
+                events.append((event, payload))
+
+            runner = AgentRunner(cfg, registry, client, max_tool_output_chars=320, event_fn=record)
+            path = f"{tmp}/{'đường dẫn có dấu ' * 40}"
+            with (
+                mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                mock.patch.object(registry, "execute", return_value={"root": path}) as execute,
+                self.assertRaisesRegex(AgentContextError, "scan tool ran.+observation limit"),
+            ):
+                runner.run(f'Scan "{tmp}" for duplicate files')
+
+        client.chat_json.assert_called_once()
+        self.assertTrue(client.chat_json.call_args.kwargs["check_context"])
+        execute.assert_called_once_with("scan", ExecutionPhase.READ_ONLY, path=tmp)
+        self.assertEqual([(payload["ok"], payload["error"]) for event, payload in events if event == "tool_end"],
+                         [(True, None)])
 
     def test_sanitize_tool_arguments_coerces_and_validates_types(self) -> None:
         reg = build_default_registry()
@@ -810,6 +839,84 @@ class TestAgentRunner(unittest.TestCase):
 
 
 class TestCliAskAndOfflineEval(unittest.TestCase):
+    def test_agent_context_boundary_uses_the_sent_template_and_unicode_prompt(self) -> None:
+        config = load_config("fast", "medium")
+        boundary = config.profile.ctx_size - config.profile.max_tokens - 1
+        path = "/tmp/Tài liệu/ảnh mới"
+        prompt = f'Scan "{path}" for duplicate files'
+        for count, error_code in ((boundary, None), (boundary + 1, "INVALID_ARGS"), (None, "SERVER_UNAVAILABLE")):
+            with self.subTest(count=count):
+                requests = []
+
+                def respond(request, **_):
+                    endpoint = request.full_url.split("/", 3)[-1]
+                    payload = json.loads(request.data)
+                    requests.append((endpoint, payload))
+                    if endpoint == "apply-template":
+                        return io.BytesIO(json.dumps({"prompt": f"<user>{path}</user>"}).encode("utf-8"))
+                    if endpoint == "tokenize":
+                        tokens = [23] * count if count is not None else [False]
+                        return io.BytesIO(json.dumps({"tokens": tokens}).encode("utf-8"))
+                    choice = {"message": {"content": '{"action":"final_answer","answer":"Finished."}'}}
+                    return io.BytesIO(json.dumps({"choices": [choice]}).encode("utf-8"))
+
+                with (
+                    mock.patch("tensey.cli.load_config", return_value=config),
+                    mock.patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
+                    mock.patch.object(LlamaServerClient, "ensure_running") as ensure,
+                    mock.patch.object(LlamaServerClient, "_read_state", return_value=None),
+                    mock.patch("tensey.safety.ToolRegistry.execute") as execute,
+                    mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=respond),
+                    redirect_stdout(io.StringIO()) as stdout,
+                ):
+                    rc = main(["ask", "--stream", "jsonl", "--max-steps", "2", prompt])
+
+                event = json.loads(stdout.getvalue().splitlines()[-1])
+                self.assertEqual(event["api_version"], "1")
+                ensure.assert_called_once()
+                execute.assert_not_called()
+                self.assertEqual([endpoint for endpoint, _ in requests[:2]], ["apply-template", "tokenize"])
+                self.assertIn(prompt, requests[0][1]["messages"][-1]["content"])
+                self.assertEqual(requests[1][1], {"content": f"<user>{path}</user>",
+                                                   "add_special": True, "parse_special": True})
+                if error_code is None:
+                    self.assertEqual(rc, 0)
+                    self.assertEqual(event["event"], "result")
+                    self.assertTrue(event["answer"].startswith("Scan incomplete."))
+                    self.assertEqual([endpoint for endpoint, _ in requests[2:]], ["v1/chat/completions"])
+                    self.assertEqual(requests[2][1]["messages"], requests[0][1]["messages"])
+                    self.assertEqual(requests[2][1]["response_format"], requests[0][1]["response_format"])
+                    self.assertEqual(requests[2][1]["max_tokens"], config.profile.max_tokens)
+                else:
+                    self.assertEqual(rc, 1)
+                    self.assertEqual(event["event"], "error")
+                    self.assertEqual(event["error"]["code"], error_code)
+                    self.assertEqual(len(requests), 2)
+
+    def test_agent_retry_reuses_preflight_and_respects_reported_usage(self) -> None:
+        config = load_config("balanced", "medium")
+        cap = config.profile.max_tokens
+        context = config.profile.ctx_size
+        truncated = '{"answer":'
+        for reported, retries in ((None, True), (context - cap - 1, False)):
+            with (
+                self.subTest(reported=reported),
+                mock.patch.object(LlamaServerClient, "_read_state", return_value=None),
+                mock.patch.object(LlamaServerClient, "chat_input_tokens", return_value=context - cap - 101) as tokens,
+                mock.patch.object(LlamaServerClient, "_request_chat",
+                                  side_effect=[(truncated, "length", reported), ('{"answer":"ok"}', "stop", None)]) as request,
+            ):
+                client = LlamaServerClient(config)
+                if retries:
+                    self.assertEqual(client.chat_json("system", "user", FINAL_ANSWER_SCHEMA, check_context=True),
+                                     {"answer": "ok"})
+                    self.assertEqual([call.args[0]["max_tokens"] for call in request.call_args_list], [cap, cap + 100])
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "truncated"):
+                        client.chat_json("system", "user", FINAL_ANSWER_SCHEMA, check_context=True)
+                    request.assert_called_once()
+                tokens.assert_called_once()
+
     def test_cli_chat_sends_one_text_request_without_creating_a_tool_registry(self) -> None:
         prompt = "Máy mình đang bao nhiêu độ?\nContext: lần đo hôm qua là 45°C."
         parts = ["Mình có số đo hôm qua,", " còn nhiệt độ hiện tại thì chưa biết."]
@@ -879,6 +986,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
             mock.patch("tensey.hardware.check_hardware", return_value=_healthy_hw()),
             mock.patch("tensey.llm_client.LlamaServerClient.ensure_running"),
             mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
+            mock.patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", return_value=100) as count_tokens,
             mock.patch(
                 "tensey.llm_client.urllib.request.urlopen",
                 side_effect=[io.BytesIO(json.dumps(chunk).encode("utf-8")) for chunk in chunks],
@@ -888,6 +996,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
             rc = main(["ask", "--stream", "jsonl", "Check CPU temperature"])
 
         self.assertEqual(rc, 0)
+        count_tokens.assert_called_once()
         self.assertEqual(request.call_count, 2)
         self.assertEqual([json.loads(call.args[0].data)["max_tokens"] for call in request.call_args_list],
                          [448, 896])
@@ -910,6 +1019,7 @@ class TestCliAskAndOfflineEval(unittest.TestCase):
             mock.patch("tensey.llm_client.LlamaServerClient.ensure_running"),
             mock.patch("tensey.llm_client.LlamaServerClient._read_state", return_value=None),
             mock.patch("tensey.safety.ToolRegistry.execute") as execute,
+            mock.patch("tensey.llm_client.LlamaServerClient.chat_input_tokens", return_value=3000),
             mock.patch("tensey.llm_client.urllib.request.urlopen",
                        return_value=io.BytesIO(json.dumps(response).encode())) as request,
             redirect_stdout(io.StringIO()) as stdout,

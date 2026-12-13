@@ -15,6 +15,7 @@ from typing import Any, Sequence
 from tensey.agent import AgentRunner, HardwareGuardError, route_tools
 from tensey.cli import EXPLAIN_MIN_MEDIUM_SCHEMA, EXPLAIN_SCHEMA, SUMMARY_ONLY_SCHEMA
 from tensey.config import VALID_LEVELS, load_config
+from tensey.deadline import AgentInterruption
 from tensey.hardware import read_cpu_temp_c
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.models import MODEL_SELECTORS
@@ -224,6 +225,9 @@ def run_profile_eval(
                 err = route_err
                 try:
                     agent_res = runner.run(prompt, phase=phase, max_steps=max_steps)
+                    if agent_res.termination is not None:
+                        terminal = agent_res.termination
+                        raise AgentInterruption(terminal["code"], terminal["message"], terminal["exit_status"])
                     schema_ok = bool(agent_res.answer.strip())
                     called_names = [tc.tool for tc in agent_res.tool_calls]
                     if expected_tool := case.get("expected_tool_called"):
@@ -242,7 +246,9 @@ def run_profile_eval(
                                 f"expected deterministic risk {case['expected_risk_level']!r}, "
                                 f"got {det_risk.get('risk_level')!r}"
                             )
-                except (LlamaServerError, HardwareGuardError) as exc:
+                except (LlamaServerError, HardwareGuardError, AgentInterruption) as exc:
+                    if isinstance(exc, AgentInterruption) and exc.code == "CANCELLED":
+                        raise KeyboardInterrupt from exc
                     tool_call_ok = False
                     err = str(exc)
                 _sample_temp()

@@ -62,6 +62,19 @@ def _oom_kills(group: Path) -> int:
     return int(dict(line.split() for line in (group / "memory.events").read_text().splitlines())["oom_kill"])
 
 
+def cgroup_memory_snapshot(group: Path) -> dict:
+    result = {}
+    for name in ("memory.current", "memory.peak", "memory.swap.current", "memory.swap.max", "memory.events", "memory.stat"):
+        try:
+            raw = (group / name).read_text().strip()
+            result[name] = int(raw) if raw.isdecimal() else {
+                key: int(value) for key, value in map(str.split, raw.splitlines())
+            }
+        except (ValueError, OSError):
+            result[name] = None
+    return result
+
+
 def write_runtime_file(path: Path, data: str) -> None:
     temporary = path.with_name(f".{path.name}.{os.getpid()}")
     temporary.write_text(data, encoding="utf-8")
@@ -73,6 +86,7 @@ def supervise(
     reserve_mb: int, command: list[str],
 ) -> int:
     server = None
+    diagnostic = {}
     try:
         group = memory_cgroup(scope, limit_mb)
         oom_kills = _oom_kills(group)
@@ -85,14 +99,23 @@ def supervise(
             except subprocess.TimeoutExpired:
                 require_memory(reserve_mb)
             else:
-                if status == -signal.SIGKILL and _oom_kills(group) > oom_kills:
-                    raise HardwareGuardError(
-                        f"llama-server reached its {limit_mb} MiB RAM limit. Select a smaller model or context."
-                    )
+                if status == -signal.SIGKILL:
+                    oom_delta = _oom_kills(group) - oom_kills
+                    if oom_delta > 0:
+                        diagnostic = {
+                            "kind": "cgroup_oom_kill", "oom_kill_delta": oom_delta,
+                            "memory": {
+                                "pid": server.pid, "limit_bytes": limit_mb * MIB, "peak_scope": "server_lifetime",
+                                **cgroup_memory_snapshot(group),
+                            },
+                        }
+                        raise HardwareGuardError(
+                            f"llama-server reached its {limit_mb} MiB RAM limit. Select a smaller model or context."
+                        )
                 return status if status >= 0 else 128 - status
     except (HardwareGuardError, OSError, KeyError, ValueError) as exc:
         message = str(exc) if isinstance(exc, HardwareGuardError) else f"llama-server supervisor failed: {exc}"
-        write_runtime_file(failure_path, json.dumps({"run_id": run_id, "message": message}))
+        write_runtime_file(failure_path, json.dumps({"run_id": run_id, "message": message, **diagnostic}))
         print(message, file=sys.stderr, flush=True)
         return 2
     finally:

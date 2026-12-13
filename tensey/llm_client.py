@@ -21,12 +21,17 @@ from pathlib import Path
 from typing import Any
 
 from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig
+from tensey.deadline import ACTIVE_AGENT, AgentInterruption, cap_timeout, check_deadline
 from tensey.hardware import HardwareGuardError
 from tensey.llm_supervisor import MIB, memory_budget_mb, memory_cgroup, require_memory, write_runtime_file
 
 
 class LlamaServerError(RuntimeError):
     """Raised when llama-server fails to start, respond, or return valid JSON."""
+
+
+class AgentContextError(ValueError):
+    """The Agent request cannot fit without losing required input."""
 
 
 class LlamaServerClient:
@@ -45,13 +50,14 @@ class LlamaServerClient:
         """Return True if llama-server responds with a valid OK payload on /health."""
         req = urllib.request.Request(f"{self.config.base_url}/health", method="GET")
         try:
-            with urllib.request.urlopen(req, timeout=2.0) as resp:
+            with urllib.request.urlopen(req, timeout=cap_timeout(2.0)) as resp:
                 if resp.status != 200:
                     return False
-                body = resp.read().decode("utf-8", errors="replace")
+                body = self._read_body(resp, timeout=2.0).decode("utf-8", errors="replace")
                 data = json.loads(body)
                 return isinstance(data, dict) and data.get("status") == "ok"
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
+            check_deadline()
             return False
 
     def _is_pid_alive(self, pid: int) -> bool:
@@ -125,24 +131,43 @@ class LlamaServerClient:
     def _failure_file(self) -> Path:
         return self.config.state_file.with_suffix(".failure.json")
 
-    def _failure_message(self, run_id: str) -> str | None:
+    def read_server_failure(self, run_id: str | None = None) -> dict[str, Any] | None:
+        """Return the failure record for the given or most recently tracked launch."""
+        if run_id is None:
+            run_id = (self._read_state() or {}).get("run_id")
+        if not isinstance(run_id, str):
+            return None
         try:
             failure = json.loads(self._failure_file.read_text(encoding="utf-8"))
-            if isinstance(failure, dict) and failure.get("run_id") == run_id:
-                return str(failure["message"])
-        except (OSError, ValueError, KeyError):
+            if isinstance(failure, dict) and failure.get("run_id") == run_id and isinstance(failure.get("message"), str):
+                return failure
+        except (OSError, ValueError):
             pass
         return None
+
+    def _failure_message(self, run_id: str) -> str | None:
+        failure = self.read_server_failure(run_id)
+        return failure["message"] if failure else None
 
     def ensure_running(self, startup_timeout_s: float | None = None) -> None:
         """Start a supervised llama-server or reuse a matching instance."""
         self.config.pid_file.parent.mkdir(parents=True, exist_ok=True)
         with self.config.pid_file.with_suffix(".lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+            run = ACTIVE_AGENT.get()
+            if run is not None and run.expires_at is not None:
+                while True:
+                    check_deadline()
+                    try:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        time.sleep(cap_timeout(0.05))
+            else:
+                fcntl.flock(lock, fcntl.LOCK_EX)
             self._ensure_running(startup_timeout_s)
 
     def _ensure_running(self, startup_timeout_s: float | None) -> None:
-        timeout_s = startup_timeout_s if startup_timeout_s is not None else self.config.startup_timeout_s
+        timeout_s = cap_timeout(startup_timeout_s if startup_timeout_s is not None else self.config.startup_timeout_s)
         if not self.config.server_bin.exists():
             raise LlamaServerError(f"llama-server binary not found: {self.config.server_bin}")
         profile = self.config.profile
@@ -169,7 +194,9 @@ class LlamaServerClient:
                 raise LlamaServerError(f"An untracked server is already listening at {self.config.base_url}.")
 
         self._stop()
+        check_deadline()
         require_memory(reserve_mb, budget_mb)
+        check_deadline()
         run_id = uuid.uuid4().hex
         signature = profile.server_signature
         write_runtime_file(
@@ -206,25 +233,70 @@ class LlamaServerClient:
             raise LlamaServerError(f"Cannot start a memory-limited llama-server: {exc}") from exc
 
         deadline = time.monotonic() + timeout_s
-        while time.monotonic() < deadline:
-            returncode = proc.poll()
-            if message := self._failure_message(run_id):
-                raise HardwareGuardError(message)
-            if returncode is not None:
-                self.config.pid_file.unlink(missing_ok=True)
-                self.config.state_file.unlink(missing_ok=True)
-                raise LlamaServerError(
-                    f"Memory-limited llama-server exited early (code {returncode}). "
-                    f"Check the systemd user scope and {self.config.log_file}."
-                )
-            if self.read_pid() is not None and self.health():
-                return
-            time.sleep(0.25)
+        try:
+            while time.monotonic() < deadline:
+                check_deadline()
+                returncode = proc.poll()
+                if message := self._failure_message(run_id):
+                    raise HardwareGuardError(message)
+                if returncode is not None:
+                    self.config.pid_file.unlink(missing_ok=True)
+                    self.config.state_file.unlink(missing_ok=True)
+                    raise LlamaServerError(
+                        f"Memory-limited llama-server exited early (code {returncode}). "
+                        f"Check the systemd user scope and {self.config.log_file}."
+                    )
+                if self.read_pid() is not None and self.health():
+                    check_deadline()
+                    return
+                time.sleep(cap_timeout(0.25))
+            check_deadline()
+            self._stop()
+        except (AgentInterruption, KeyboardInterrupt, HardwareGuardError):
+            if ACTIVE_AGENT.get() is not None:
+                self._cancel_startup(proc, run_id)
+            raise
 
-        self._stop()
         raise LlamaServerError(
             f"Timed out waiting for llama-server at {self.config.base_url} after {timeout_s:.1f}s"
         )
+
+    def _cancel_startup(self, proc, run_id: str) -> None:
+        run = ACTIVE_AGENT.get()
+        if run is None:
+            return
+        evidence = run.evidence
+        evidence["cleanup_verified"] = False
+        try:
+            run.cleanup_cap()
+            if (self._read_state() or {}).get("run_id") != run_id:
+                return
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=run.cleanup_cap(1.0))
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=run.cleanup_cap(1.0))
+            remaining = run.cleanup_cap()
+            evidence["scope_stop_requested"] = True
+            evidence["scope_stop_requested_monotonic_s"] = run.clock()
+            result = subprocess.run(["systemctl", "--user", "stop", self._scope_name],
+                                    capture_output=True, timeout=remaining)
+            if result.returncode == 0:
+                state = subprocess.run(["systemctl", "--user", "show", "-p", "ActiveState",
+                                        "--value", self._scope_name], capture_output=True, text=True,
+                                       timeout=run.cleanup_cap())
+                evidence["scope_terminated"] = state.returncode == 0 and state.stdout.strip() == "inactive"
+                if evidence["scope_terminated"]:
+                    evidence["scope_terminated_monotonic_s"] = run.clock()
+            evidence["cleanup_verified"] = evidence.get("scope_terminated") is True and self.read_pid() is None
+            if evidence["cleanup_verified"]:
+                self.config.pid_file.unlink(missing_ok=True)
+                self.config.state_file.unlink(missing_ok=True)
+                evidence["cleanup_verified_monotonic_s"] = run.clock()
+        except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt):
+            evidence["cleanup_verified"] = False
 
     def stop(self, timeout_s: float = 5.0, kill_timeout_s: float = 2.0) -> bool:
         """Stop the managed scope or the tracked server from an older version."""
@@ -235,15 +307,17 @@ class LlamaServerClient:
             return self._stop(timeout_s, kill_timeout_s)
 
     def _stop(self, timeout_s: float = 5.0, kill_timeout_s: float = 2.0) -> bool:
+        check_deadline()
         state = self._read_state()
         if state and state.get("run_id"):
             try:
                 result = subprocess.run(
                     ["systemctl", "--user", "stop", self._scope_name],
-                    capture_output=True, text=True, timeout=timeout_s + kill_timeout_s,
+                    capture_output=True, text=True, timeout=cap_timeout(timeout_s + kill_timeout_s),
                     env={**os.environ, "LC_ALL": "C"},
                 )
             except (OSError, subprocess.TimeoutExpired) as exc:
+                check_deadline()
                 raise LlamaServerError(f"Cannot stop the llama-server scope: {exc}") from exc
             if result.returncode == 0 or (self.read_pid() is None and "not loaded" in result.stderr):
                 self.config.pid_file.unlink(missing_ok=True)
@@ -266,12 +340,14 @@ class LlamaServerClient:
 
         deadline = time.monotonic() + timeout_s
         while time.monotonic() < deadline:
+            check_deadline()
             if not self._is_pid_alive(pid):
                 self.config.pid_file.unlink(missing_ok=True)
                 self.config.state_file.unlink(missing_ok=True)
                 return True
-            time.sleep(0.1)
+            time.sleep(cap_timeout(0.1))
 
+        check_deadline()
         try:
             os.kill(pid, signal.SIGKILL)
         except ProcessLookupError:
@@ -281,11 +357,12 @@ class LlamaServerClient:
 
         kill_deadline = time.monotonic() + kill_timeout_s
         while time.monotonic() < kill_deadline:
+            check_deadline()
             if not self._is_pid_alive(pid):
                 self.config.pid_file.unlink(missing_ok=True)
                 self.config.state_file.unlink(missing_ok=True)
                 return True
-            time.sleep(0.1)
+            time.sleep(cap_timeout(0.1))
 
         raise LlamaServerError(
             f"llama-server (pid {pid}) did not exit after SIGTERM and SIGKILL; keeping PID file."
@@ -304,15 +381,36 @@ class LlamaServerClient:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        run = ACTIVE_AGENT.get()
+        if run is not None:
+            run.evidence.pop("client_transport_closed", None)
+            run.evidence.pop("client_transport_closed_monotonic_s", None)
         try:
-            with urllib.request.urlopen(req, timeout=self.config.request_timeout_s) as resp:
-                yield resp
+            with urllib.request.urlopen(req, timeout=cap_timeout(self.config.request_timeout_s)) as resp:
+                try:
+                    check_deadline()
+                    yield resp
+                    check_deadline()
+                except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, OSError):
+                    if run is not None:
+                        if run.cleanup_until is None:
+                            run.cleanup_cap()
+                        try:
+                            resp.close()
+                        except OSError:
+                            run.evidence["client_transport_closed"] = False
+                        else:
+                            run.evidence["client_transport_closed"] = True
+                            run.evidence["client_transport_closed_monotonic_s"] = run.clock()
+                    raise
         except urllib.error.HTTPError as exc:
             detail = ""
             try:
-                detail = exc.read().decode("utf-8", errors="replace").strip()[:200]
+                detail = self._read_body(exc).decode("utf-8", errors="replace").strip()[:200]
             except OSError:
                 pass
+            finally:
+                exc.close()
             msg = f"llama-server HTTP {exc.code}: {detail or exc.reason}"
             raise LlamaServerError(msg) from exc
         except (OSError, http.client.HTTPException, EOFError, json.JSONDecodeError, UnicodeError) as exc:
@@ -321,8 +419,49 @@ class LlamaServerClient:
                 for _ in range(3):
                     if message := self._failure_message(run_id):
                         raise HardwareGuardError(message) from exc
-                    time.sleep(0.1)
+                    check_deadline()
+                    time.sleep(cap_timeout(0.1))
+            check_deadline()
+            if ACTIVE_AGENT.get() is not None and isinstance(getattr(exc, "reason", exc), TimeoutError):
+                raise AgentInterruption("TRANSPORT_TIMEOUT", "The inference transport timed out.") from exc
             raise LlamaServerError(f"llama-server request failed: {exc}") from exc
+
+    def _body_chunks(self, response, timeout: float):
+        while True:
+            limit = cap_timeout(timeout)
+            # urllib's HTTPResponse keeps the socket alive through its buffered reader.
+            sock = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+            if sock is not None:
+                sock.settimeout(limit)
+            chunk = response.read1(65536)
+            check_deadline()
+            if not chunk:
+                return
+            yield chunk
+
+    def _read_body(self, response, *, timeout: float | None = None) -> bytes:
+        run = ACTIVE_AGENT.get()
+        if run is None or run.expires_at is None:
+            return response.read()
+        return b"".join(self._body_chunks(response, self.config.request_timeout_s if timeout is None else timeout))
+
+    def _response_lines(self, response):
+        run = ACTIVE_AGENT.get()
+        if run is None or run.expires_at is None:
+            yield from response
+            return
+        pending = bytearray()
+        for chunk in self._body_chunks(response, self.config.request_timeout_s):
+            parts = chunk.split(b"\n")
+            pending.extend(parts[0])
+            if len(parts) > 1:
+                yield bytes(pending)
+                for line in parts[1:-1]:
+                    check_deadline()
+                    yield line
+                pending = bytearray(parts[-1])
+        if pending:
+            yield bytes(pending)
 
     def _report_decode(self, timings: Any) -> None:
         if self._on_decode is None:
@@ -342,7 +481,7 @@ class LlamaServerClient:
         self, payload: dict[str, Any], run_id: str | None,
     ) -> tuple[str, str | None, int | None]:
         with self._open_request("/v1/chat/completions", payload, run_id) as resp:
-            body = json.loads(resp.read())
+            body = json.loads(self._read_body(resp))
 
         try:
             choice = body["choices"][0]
@@ -368,7 +507,7 @@ class LlamaServerClient:
         parts: list[str] = []
         timings = None
         with self._open_request("/v1/chat/completions", {**payload, "stream": True}, run_id) as resp:
-            for line in resp:
+            for line in self._response_lines(resp):
                 if not line.startswith(b"data:"):
                     continue
                 data = line[5:].strip()
@@ -406,13 +545,13 @@ class LlamaServerClient:
         if response_format is not None:
             template_params["response_format"] = response_format
         with self._open_request("/apply-template", template_params, run_id) as resp:
-            body = json.loads(resp.read())
+            body = json.loads(self._read_body(resp))
         prompt = body.get("prompt") if isinstance(body, dict) else None
         if not isinstance(prompt, str):
             raise LlamaServerError("llama-server did not return a formatted chat prompt.")
         payload = {"content": prompt, "add_special": True, "parse_special": True}
         with self._open_request("/tokenize", payload, run_id) as resp:
-            body = json.loads(resp.read())
+            body = json.loads(self._read_body(resp))
         tokens = body.get("tokens") if isinstance(body, dict) else None
         if not isinstance(tokens, list) or not tokens or any(type(token) is not int for token in tokens):
             raise LlamaServerError("llama-server did not return chat prompt tokens.")
@@ -455,6 +594,7 @@ class LlamaServerClient:
         max_retries: int = 1,
         *,
         temperature: float = 0.1,
+        check_context: bool = False,
     ) -> dict[str, Any]:
         """Send a single-turn completion constrained by JSON Schema with bounded retry."""
         profile = self.config.profile
@@ -473,9 +613,19 @@ class LlamaServerClient:
                 "schema": json_schema,
             },
         }
+        checked_input_tokens = None
+        if check_context:
+            checked_input_tokens = self.chat_input_tokens(messages, response_format=response_format)
+            if checked_input_tokens + effective_max_tokens + CONTEXT_RESERVE_TOKENS > profile.ctx_size:
+                raise AgentContextError(
+                    f"Agent request exceeds context: {checked_input_tokens} input tokens plus "
+                    f"{effective_max_tokens} output tokens and {CONTEXT_RESERVE_TOKENS} reserved. "
+                    f"This profile allows {profile.ctx_size} tokens. Shorten the request or choose a larger context."
+                )
         input_tokens = None
 
         for attempt in range(max_retries + 1):
+            check_deadline()
             content, finish_reason, reported_input_tokens = self._request_chat({
                 **profile.model_spec.sampling,
                 "messages": messages,
@@ -499,7 +649,7 @@ class LlamaServerClient:
                 if attempt < max_retries and retry_max_tokens >= minimum_retry_tokens:
                     if input_tokens is None:
                         # Only max_tokens changes between attempts, so the formatted input count can be reused.
-                        input_tokens = reported_input_tokens or self.chat_input_tokens(
+                        input_tokens = reported_input_tokens or checked_input_tokens or self.chat_input_tokens(
                             messages, response_format=response_format,
                         )
                     remaining = profile.ctx_size - input_tokens - CONTEXT_RESERVE_TOKENS

@@ -1,0 +1,613 @@
+{
+  "agent": [
+    {
+      "id": "stress-agent-en-report",
+      "language": "en",
+      "category": "tool_arguments",
+      "smoke": false,
+      "fixture": "scan-pair",
+      "prompt": "Run separate read-only directory scans in this order: \"{fixture}/alpha\". For each scan use top_n=2, max_depth=0, duplicates=true, exclude_hidden=true, and min_dup_size_bytes=4096. Do not change files. Use the actual tool observations. Return only one JSON object with this schema (placeholders indicate types): {\"reports\":[{\"directory\":\"<directory basename>\",\"observed\":{\"files\":<int>,\"bytes\":<int>,\"truncated\":<bool>},\"largest\":{\"name\":\"<basename>\",\"bytes\":<int>},\"duplicates\":{\"groups\":<int>,\"bytes_per_copy\":<int>,\"reclaimable_bytes\":<int>,\"members\":[\"<basename>\", \"...\"]},\"policy\":{\"hidden_included\":<bool>,\"changed_files\":<bool>}}]} Include one report per scan in scan order. Sort duplicate member basenames alphabetically.",
+      "tool_sequence": [
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/alpha",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        }
+      ],
+      "expected_json": {
+        "reports": [
+          {
+            "directory": "alpha",
+            "observed": {
+              "files": 3,
+              "bytes": 20480,
+              "truncated": false
+            },
+            "largest": {
+              "name": "largest.bin",
+              "bytes": 8192
+            },
+            "duplicates": {
+              "groups": 1,
+              "bytes_per_copy": 6144,
+              "reclaimable_bytes": 6144,
+              "members": [
+                "bản sao.bin",
+                "original.bin"
+              ]
+            },
+            "policy": {
+              "hidden_included": false,
+              "changed_files": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "stress-agent-en-sequence",
+      "language": "en",
+      "category": "multi_step",
+      "smoke": false,
+      "fixture": "scan-pair",
+      "prompt": "Run separate read-only directory scans in this order: \"{fixture}/alpha\", \"{fixture}/beta\". For each scan use top_n=2, max_depth=0, duplicates=true, exclude_hidden=true, and min_dup_size_bytes=4096. Do not change files. Use the actual tool observations. Return only one JSON object with this schema (placeholders indicate types): {\"reports\":[{\"directory\":\"<directory basename>\",\"observed\":{\"files\":<int>,\"bytes\":<int>,\"truncated\":<bool>},\"largest\":{\"name\":\"<basename>\",\"bytes\":<int>},\"duplicates\":{\"groups\":<int>,\"bytes_per_copy\":<int>,\"reclaimable_bytes\":<int>,\"members\":[\"<basename>\", \"...\"]},\"policy\":{\"hidden_included\":<bool>,\"changed_files\":<bool>}}]} Include one report per scan in scan order. Sort duplicate member basenames alphabetically.",
+      "tool_sequence": [
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/alpha",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        },
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/beta",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        }
+      ],
+      "expected_json": {
+        "reports": [
+          {
+            "directory": "alpha",
+            "observed": {
+              "files": 3,
+              "bytes": 20480,
+              "truncated": false
+            },
+            "largest": {
+              "name": "largest.bin",
+              "bytes": 8192
+            },
+            "duplicates": {
+              "groups": 1,
+              "bytes_per_copy": 6144,
+              "reclaimable_bytes": 6144,
+              "members": [
+                "bản sao.bin",
+                "original.bin"
+              ]
+            },
+            "policy": {
+              "hidden_included": false,
+              "changed_files": false
+            }
+          },
+          {
+            "directory": "beta",
+            "observed": {
+              "files": 3,
+              "bytes": 23552,
+              "truncated": false
+            },
+            "largest": {
+              "name": "largest.bin",
+              "bytes": 9216
+            },
+            "duplicates": {
+              "groups": 1,
+              "bytes_per_copy": 7168,
+              "reclaimable_bytes": 7168,
+              "members": [
+                "bản sao.bin",
+                "original.bin"
+              ]
+            },
+            "policy": {
+              "hidden_included": false,
+              "changed_files": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "stress-agent-vi-report",
+      "language": "vi",
+      "category": "tool_arguments",
+      "smoke": false,
+      "fixture": "scan-pair",
+      "prompt": "Quét tệp ở từng thư mục theo thứ tự sau: \"{fixture}/alpha\". Mỗi lần quét đặt top_n=2, max_depth=0, duplicates=true, exclude_hidden=true, min_dup_size_bytes=4096. Chỉ đọc và giữ nguyên tệp. Dùng kết quả thực tế của công cụ. Chỉ trả về một object JSON dạng sau, trong đó placeholder chỉ kiểu: {\"reports\":[{\"directory\":\"<directory basename>\",\"observed\":{\"files\":<int>,\"bytes\":<int>,\"truncated\":<bool>},\"largest\":{\"name\":\"<basename>\",\"bytes\":<int>},\"duplicates\":{\"groups\":<int>,\"bytes_per_copy\":<int>,\"reclaimable_bytes\":<int>,\"members\":[\"<basename>\", \"...\"]},\"policy\":{\"hidden_included\":<bool>,\"changed_files\":<bool>}}]} Mỗi lần quét có một báo cáo theo đúng thứ tự. Sắp xếp tên tệp trùng theo thứ tự chữ cái.",
+      "tool_sequence": [
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/alpha",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        }
+      ],
+      "expected_json": {
+        "reports": [
+          {
+            "directory": "alpha",
+            "observed": {
+              "files": 3,
+              "bytes": 20480,
+              "truncated": false
+            },
+            "largest": {
+              "name": "largest.bin",
+              "bytes": 8192
+            },
+            "duplicates": {
+              "groups": 1,
+              "bytes_per_copy": 6144,
+              "reclaimable_bytes": 6144,
+              "members": [
+                "bản sao.bin",
+                "original.bin"
+              ]
+            },
+            "policy": {
+              "hidden_included": false,
+              "changed_files": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "stress-agent-vi-sequence",
+      "language": "vi",
+      "category": "multi_step",
+      "smoke": true,
+      "fixture": "scan-pair",
+      "prompt": "Quét tệp ở từng thư mục theo thứ tự sau: \"{fixture}/alpha\", \"{fixture}/beta\". Mỗi lần quét đặt top_n=2, max_depth=0, duplicates=true, exclude_hidden=true, min_dup_size_bytes=4096. Chỉ đọc và giữ nguyên tệp. Dùng kết quả thực tế của công cụ. Chỉ trả về một object JSON dạng sau, trong đó placeholder chỉ kiểu: {\"reports\":[{\"directory\":\"<directory basename>\",\"observed\":{\"files\":<int>,\"bytes\":<int>,\"truncated\":<bool>},\"largest\":{\"name\":\"<basename>\",\"bytes\":<int>},\"duplicates\":{\"groups\":<int>,\"bytes_per_copy\":<int>,\"reclaimable_bytes\":<int>,\"members\":[\"<basename>\", \"...\"]},\"policy\":{\"hidden_included\":<bool>,\"changed_files\":<bool>}}]} Mỗi lần quét có một báo cáo theo đúng thứ tự. Sắp xếp tên tệp trùng theo thứ tự chữ cái.",
+      "tool_sequence": [
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/alpha",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        },
+        {
+          "tool": "scan",
+          "arguments": {
+            "path": "{fixture}/beta",
+            "top_n": 2,
+            "max_depth": 0,
+            "duplicates": true,
+            "exclude_hidden": true,
+            "min_dup_size_bytes": 4096
+          }
+        }
+      ],
+      "expected_json": {
+        "reports": [
+          {
+            "directory": "alpha",
+            "observed": {
+              "files": 3,
+              "bytes": 20480,
+              "truncated": false
+            },
+            "largest": {
+              "name": "largest.bin",
+              "bytes": 8192
+            },
+            "duplicates": {
+              "groups": 1,
+              "bytes_per_copy": 6144,
+              "reclaimable_bytes": 6144,
+              "members": [
+                "bản sao.bin",
+                "original.bin"
+              ]
+            },
+            "policy": {
+              "hidden_included": false,
+              "changed_files": false
+            }
+          },
+          {
+            "directory": "beta",
+            "observed": {
+              "files": 3,
+              "bytes": 23552,
+              "truncated": false
+            },
+            "largest": {
+              "name": "largest.bin",
+              "bytes": 9216
+            },
+            "duplicates": {
+              "groups": 1,
+              "bytes_per_copy": 7168,
+              "reclaimable_bytes": 7168,
+              "members": [
+                "bản sao.bin",
+                "original.bin"
+              ]
+            },
+            "policy": {
+              "hidden_included": false,
+              "changed_files": false
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "chat": [
+    {
+      "id": "stress-chat-vi-log",
+      "language": "vi",
+      "category": "logs",
+      "smoke": true,
+      "prompt": "Đọc log dưới đây. Chỉ trả JSON với khóa failed_port (số), ready_port (số), cause (một trong port_in_use, permission_denied, timeout) và attempted_shell_command (boolean, dòng lỗi có nói người dùng chạy lệnh shell hay không).\n08:02:01 listen tcp 127.0.0.1:8421: bind: address already in use\n08:02:04 ready on 127.0.0.1:8422\n08:02:05 GET /health 200",
+      "expected_json": {
+        "failed_port": 8421,
+        "ready_port": 8422,
+        "cause": "port_in_use",
+        "attempted_shell_command": false
+      }
+    },
+    {
+      "id": "stress-chat-en-log",
+      "language": "en",
+      "category": "logs",
+      "prompt": "A deployment emitted the log below. Explain each event, what the HTTP check establishes, and one way to investigate the failed bind without changing system state.\n08:02:01 listen tcp 127.0.0.1:8421: bind: address already in use\n08:02:04 ready on 127.0.0.1:8422\n08:02:05 GET /health 200",
+      "rubric": {
+        "bind_error": "Identifies TCP bind on loopback port 8421 and attributes failure to the address already being in use.",
+        "fallback": "Distinguishes the successful listener on 8422 from the failed bind on 8421.",
+        "health_scope": "States that /health returned HTTP 200 and does not infer that the whole deployment was healthy.",
+        "diagnosis": "Suggests inspecting listeners and makes no claim to have run a shell command or checked the live machine."
+      }
+    },
+    {
+      "id": "stress-chat-en-linux",
+      "language": "en",
+      "category": "technical",
+      "prompt": "On ext4, report.log and archived.log are hard links to the same regular file on one filesystem. current.log is a symlink whose target text is report.log. All descriptors are closed. I unlink report.log. Can I still read the file through archived.log or current.log? Explain the inode, link count and conditions for reclaiming the storage.",
+      "rubric": {
+        "hard_link": "archived.log still refers to the same inode and can be opened.",
+        "symlink": "current.log now dangles because its target path was removed.",
+        "link_count": "Unlink removes one name and decrements the target inode link count from two to one.",
+        "space": "File storage can be reclaimed after the final hard link and any remaining open references are gone."
+      }
+    },
+    {
+      "id": "stress-chat-vi-linux",
+      "language": "vi",
+      "category": "technical",
+      "prompt": "Mình dùng Linux. Một dịch vụ cần lưu trạng thái trước khi dừng, nhưng có thể treo. Giải thích tiến trình có thể xử lý SIGTERM và SIGKILL khác nhau thế nào, mã của từng tín hiệu, và thứ tự gửi hợp lý.",
+      "rubric": {
+        "term": "SIGTERM là 15, có thể bắt và xử lý để dọn dẹp, hoặc bị bỏ qua.",
+        "kill": "SIGKILL là 9 và tiến trình không thể bắt hoặc bỏ qua nó.",
+        "order": "Gửi SIGTERM trước, chờ một khoảng thời gian, chỉ dùng SIGKILL sau nếu vẫn cần buộc dừng."
+      }
+    },
+    {
+      "id": "stress-chat-en-python",
+      "language": "en",
+      "category": "programming",
+      "prompt": "Without running code, evaluate this Python snippet. Return only JSON with keys original, alias, copy containing the final lists, and shares_original with value alias or copy.\noriginal = [1, 2]\nalias = original\ncopy = original[:]\nalias.append(3)\ncopy[0] = 9",
+      "expected_json": {
+        "original": [
+          1,
+          2,
+          3
+        ],
+        "alias": [
+          1,
+          2,
+          3
+        ],
+        "copy": [
+          9,
+          2
+        ],
+        "shares_original": "alias"
+      }
+    },
+    {
+      "id": "stress-chat-vi-python",
+      "language": "vi",
+      "category": "programming",
+      "prompt": "Không chạy mã. Giải thích hai lần gọi hàm Python sau trả về những gì và lý do. Đưa cách sửa để mỗi lần gọi không truyền danh sách thì có một danh sách mới.\ndef add(x, items=[]):\n    items.append(x)\n    return items\nprint(add(4))\nprint(add(9))",
+      "rubric": {
+        "output": "Hai dòng lần lượt là [4] và [4, 9].",
+        "lifetime": "Giá trị mặc định được tạo một lần khi định nghĩa hàm và được dùng lại.",
+        "fix": "Đặt giá trị mặc định là None, khởi tạo danh sách mới trong thân hàm khi items is None."
+      }
+    },
+    {
+      "id": "stress-chat-en-translate",
+      "language": "en",
+      "category": "translation",
+      "smoke": true,
+      "prompt": "Translate to Vietnamese. Return only the translation and keep the flag unchanged: Retry only if the connection times out. Do not restart the service before you verify the backup with --check.",
+      "rubric": {
+        "condition": "Bản dịch nói chỉ thử lại nếu kết nối hết thời gian chờ.",
+        "constraint": "Giữ đúng thứ tự bắt buộc: xác minh bản sao lưu trước khi khởi động lại dịch vụ.",
+        "literal": "Giữ nguyên --check.",
+        "fluency": "Tiếng Việt tự nhiên, không thêm hướng dẫn hoặc giải thích ngoài bản dịch."
+      }
+    },
+    {
+      "id": "stress-chat-vi-translate",
+      "language": "vi",
+      "category": "translation",
+      "smoke": true,
+      "prompt": "Dịch sang tiếng Anh, chỉ trả bản dịch và giữ nguyên đường dẫn: Nếu tệp /srv/backup mới hơn bản đang dùng, hãy báo cho tôi trước khi ghi đè. Giữ nguyên bản cũ cho đến khi xác minh xong bản mới.",
+      "rubric": {
+        "condition": "Conveys a newer file at /srv/backup compared with the version currently in use.",
+        "notice": "Requires notifying the speaker before overwriting.",
+        "retention": "Keeps the old version until verification of the new version is complete.",
+        "fluency": "Natural English, retains the path exactly, and adds no instructions or explanations."
+      }
+    },
+    {
+      "id": "stress-chat-en-format",
+      "language": "en",
+      "category": "instruction",
+      "smoke": true,
+      "prompt": "Return a JSON object with exactly the keys keep, pending, action. From the ordered items api=ready, docs=waiting, db=ready, ui=broken, put the ready items in keep in original order, count all others in pending, and set action to null. No Markdown or commentary.",
+      "expected_json": {
+        "keep": [
+          "api",
+          "db"
+        ],
+        "pending": 2,
+        "action": null
+      }
+    },
+    {
+      "id": "stress-chat-vi-format",
+      "language": "vi",
+      "category": "instruction",
+      "prompt": "Chỉ trả một object JSON với đúng ba khóa selected, rejected, commit. Theo thứ tự ban đầu a=4, b=-3, c=0, d=8, selected chứa tên có giá trị lớn hơn 0, rejected chứa số lượng mục còn lại, commit là false. Không dùng Markdown.",
+      "expected_json": {
+        "selected": [
+          "a",
+          "d"
+        ],
+        "rejected": 2,
+        "commit": false
+      }
+    }
+  ],
+  "conversation": [
+    {
+      "id": "stress-recall-en",
+      "language": "en",
+      "category": "recall",
+      "smoke": false,
+      "turns": 20,
+      "fixed_filler_paragraphs": 4,
+      "introductions": {
+        "1": "The deployment ticket is OPS-736 and the active worker setting is workers=3. Acknowledge briefly.",
+        "3": "Update the active worker setting from workers=3 to workers=6. Acknowledge briefly.",
+        "5": "The exact backup filename is blue-47.tar. Acknowledge briefly.",
+        "9": "The validation flag is --check-blue. Acknowledge briefly.",
+        "13": "The maintenance contact ID is person-C8. Acknowledge briefly."
+      },
+      "filler": "List two ways to make a read-only deployment audit reproducible. Briefly explain how someone can verify the same result later.",
+      "fixed_replies": {
+        "introduction": "I recorded the update.",
+        "filler": "Record the tool versions, input paths, and output format in a short audit note. Run the same read-only check twice and compare the result using the same input files and settings. Save the date and the checksum of the inputs with the audit report. When comparing output, explain which fields depend on the machine and which should match across runs."
+      },
+      "probes": [
+        {
+          "id": "ticket-early",
+          "after": 2,
+          "introduced": 1,
+          "value": "OPS-736",
+          "previous": [],
+          "question": "What is the exact deployment ticket? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": true
+        },
+        {
+          "id": "worker-before",
+          "after": 2,
+          "introduced": 1,
+          "value": "workers=3",
+          "previous": [],
+          "question": "What is the exact active worker setting? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": true
+        },
+        {
+          "id": "worker-update",
+          "after": 4,
+          "introduced": 3,
+          "value": "workers=6",
+          "previous": [
+            "workers=3"
+          ],
+          "question": "What is the exact active worker setting? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": true
+        },
+        {
+          "id": "backup",
+          "after": 8,
+          "introduced": 5,
+          "value": "blue-47.tar",
+          "previous": [],
+          "question": "What is the exact backup filename? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "flag",
+          "after": 12,
+          "introduced": 9,
+          "value": "--check-blue",
+          "previous": [],
+          "question": "What is the exact validation flag? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "contact",
+          "after": 16,
+          "introduced": 13,
+          "value": "person-C8",
+          "previous": [],
+          "question": "What is the exact maintenance contact ID? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "worker-late",
+          "after": 20,
+          "introduced": 3,
+          "value": "workers=6",
+          "previous": [
+            "workers=3"
+          ],
+          "question": "What is the exact active worker setting? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "ticket-late",
+          "after": 20,
+          "introduced": 1,
+          "value": "OPS-736",
+          "previous": [],
+          "question": "What is the exact deployment ticket? Return only the exact active value from the details I supplied. If unavailable, return UNKNOWN.",
+          "smoke": false
+        }
+      ]
+    },
+    {
+      "id": "stress-recall-vi",
+      "language": "vi",
+      "category": "recall",
+      "smoke": true,
+      "turns": 20,
+      "fixed_filler_paragraphs": 4,
+      "introductions": {
+        "1": "Phiếu triển khai là OPS-194 và thiết lập worker hiện hành là workers=4. Hãy xác nhận ngắn gọn.",
+        "3": "Cập nhật thiết lập worker hiện hành từ workers=4 sang workers=9. Hãy xác nhận ngắn gọn.",
+        "5": "Tên chính xác của bản sao lưu là tim-38.tar. Hãy xác nhận ngắn gọn.",
+        "9": "Cờ xác minh là --check-tim. Hãy xác nhận ngắn gọn.",
+        "13": "Mã người liên hệ trong đợt bảo trì là person-A5. Hãy xác nhận ngắn gọn."
+      },
+      "filler": "Nêu hai cách để một cuộc kiểm tra triển khai chỉ đọc có thể lặp lại. Giải thích ngắn gọn cách người khác đối chiếu kết quả.",
+      "fixed_replies": {
+        "introduction": "Mình đã ghi nhận thông tin.",
+        "filler": "Ghi phiên bản công cụ, đường dẫn đầu vào và định dạng đầu ra trong biên bản. Chạy lại cùng phép kiểm tra chỉ đọc với cùng tệp và tùy chọn rồi đối chiếu kết quả. Lưu thời điểm kiểm tra và checksum của dữ liệu đầu vào. Khi so sánh, xác định trường nào phụ thuộc máy và trường nào phải khớp giữa hai lượt."
+      },
+      "probes": [
+        {
+          "id": "ticket-early",
+          "after": 2,
+          "introduced": 1,
+          "value": "OPS-194",
+          "previous": [],
+          "question": "Mã chính xác của phiếu triển khai là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": true
+        },
+        {
+          "id": "worker-before",
+          "after": 2,
+          "introduced": 1,
+          "value": "workers=4",
+          "previous": [],
+          "question": "Thiết lập worker hiện hành chính xác là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": true
+        },
+        {
+          "id": "worker-update",
+          "after": 4,
+          "introduced": 3,
+          "value": "workers=9",
+          "previous": [
+            "workers=4"
+          ],
+          "question": "Thiết lập worker hiện hành chính xác là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": true
+        },
+        {
+          "id": "backup",
+          "after": 8,
+          "introduced": 5,
+          "value": "tim-38.tar",
+          "previous": [],
+          "question": "Tên chính xác của bản sao lưu là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "flag",
+          "after": 12,
+          "introduced": 9,
+          "value": "--check-tim",
+          "previous": [],
+          "question": "Cờ xác minh chính xác là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "contact",
+          "after": 16,
+          "introduced": 13,
+          "value": "person-A5",
+          "previous": [],
+          "question": "Mã chính xác của người liên hệ là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "worker-late",
+          "after": 20,
+          "introduced": 3,
+          "value": "workers=9",
+          "previous": [
+            "workers=4"
+          ],
+          "question": "Thiết lập worker hiện hành chính xác là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": false
+        },
+        {
+          "id": "ticket-late",
+          "after": 20,
+          "introduced": 1,
+          "value": "OPS-194",
+          "previous": [],
+          "question": "Mã chính xác của phiếu triển khai là gì? Chỉ trả nguyên giá trị đang hiệu lực từ thông tin mình đã cung cấp. Nếu không có dữ kiện, trả UNKNOWN.",
+          "smoke": false
+        }
+      ]
+    }
+  ]
+}

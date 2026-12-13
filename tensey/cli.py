@@ -15,6 +15,7 @@ from tensey.agent import AgentMeta, AgentResult, AgentRunner
 from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig, VALID_LEVELS, load_config
 from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
 from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict, ConversationError, ConversationStore
+from tensey.deadline import AgentInterruption
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.models import MODEL_SELECTORS
@@ -598,6 +599,7 @@ def cmd_ask(
     cwd: str | None = None,
     chat: bool = False,
     conversation: str | None = None,
+    agent_deadline: float | None = None,
 ) -> int:
     decode_samples: list[tuple[int, float] | None] = []
     client = LlamaServerClient(config, on_decode=decode_samples.append)
@@ -610,6 +612,8 @@ def cmd_ask(
         if conversation is not None and not chat:
             raise ValueError("--conversation requires --chat")
         if chat:
+            if agent_deadline is not None:
+                raise ValueError("--agent-deadline is only supported in Agent mode")
             if allow_confirm or max_steps is not None or cwd is not None:
                 raise ValueError("--chat cannot be combined with --allow-confirm, --max-steps, or --cwd")
             if not prompt.strip():
@@ -630,7 +634,8 @@ def cmd_ask(
             confirm_fn = _interactive_confirm_trash if allow_confirm else None
             registry = build_default_registry(config=config, confirm_fn=confirm_fn)
             runner = AgentRunner(config, registry, client, log_fn=log_fn, event_fn=event_fn)
-            result = runner.run(prompt, phase=phase, max_steps=max_steps, cwd=cwd)
+            deadline_option = {} if agent_deadline is None else {"agent_deadline": agent_deadline}
+            result = runner.run(prompt, phase=phase, max_steps=max_steps, cwd=cwd, **deadline_option)
         data = result.to_dict()
         observed = [sample for sample in decode_samples if sample is not None]
         if observed and len(observed) == len(decode_samples):
@@ -644,9 +649,15 @@ def cmd_ask(
         if store is not None and snapshot is not None:
             data["conversation_revision"] = store.append(snapshot, prompt, result.answer, data["meta"])
             data["conversation_id"] = snapshot.conversation_id
+    except AgentInterruption as exc:
+        if is_jsonl:
+            emit_jsonl("error", make_error("ask", exc.code, str(exc), details=exc.details))
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
+        return exc.exit_status
     except HardwareGuardError as exc:
         if is_jsonl:
-            emit_jsonl("error", make_error("ask", ERR_HARDWARE_GUARD, str(exc)))
+            emit_jsonl("error", make_error("ask", ERR_HARDWARE_GUARD, str(exc), details=getattr(exc, "details", None)))
         else:
             print(f"Blocked by hardware guard: {exc}", file=sys.stderr)
         return 2
@@ -667,7 +678,7 @@ def cmd_ask(
         emit_jsonl("result", make_ok("ask", data))
     else:
         print(json.dumps(data, indent=2, ensure_ascii=False))
-    return 0
+    return result.termination["exit_status"] if result.termination is not None else 0
 
 
 def cmd_conversation(action: str, selector: str, limit: int | None, title: str | None) -> int:
@@ -794,6 +805,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Working directory context passed to the agent",
     )
+    ask.add_argument("--agent-deadline", type=float, metavar="SECONDS",
+                     help="Optional positive finite wall-clock budget for Agent mode")
 
     conversation = sub.add_parser("conversation", help="Manage local chat history")
     actions = conversation.add_subparsers(dest="action", required=True)
@@ -863,6 +876,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 cwd=args.cwd,
                 chat=args.chat,
                 conversation=args.conversation,
+                agent_deadline=args.agent_deadline,
             )
     except HardwareGuardError as exc:
         print(f"Blocked by hardware guard: {exc}", file=sys.stderr)

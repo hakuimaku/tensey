@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from tensey.rules import SYSTEM_ROOT_PATHS, evaluate_command_risk, extract_primary_binary
+from tensey.deadline import ACTIVE_AGENT, cap_timeout, check_deadline
 
 if TYPE_CHECKING:
     from tensey.config import TenseyConfig
@@ -45,6 +46,8 @@ class ToolSpec:
     handler: Callable[..., Any]
     parameters_schema: dict[str, Any] = field(default_factory=_default_parameters_schema)
     description_vi: str | None = None
+    resolve_path: Callable[[str], Path] | None = None
+    scan_report_evidence: bool = False
 
 
 class ToolRegistry:
@@ -144,6 +147,11 @@ def move_to_trash(
     if not confirm_fn(targets):
         return []
 
+    if run := ACTIVE_AGENT.get():
+        run.evidence.setdefault("confirmed_operations", []).append(
+            {"tool": "move_to_trash", "paths": [str(path) for path in targets]}
+        )
+    check_deadline()
     subprocess.run(
         ["gio", "trash", "--", *[str(p) for p in targets]],
         check=True,
@@ -207,7 +215,7 @@ def lookup_manpage(
             ["man", "--pager=cat", "--", binary],
             capture_output=True,
             text=True,
-            timeout=2.0,
+            timeout=cap_timeout(2.0),
         )
         if proc.returncode == 0 and proc.stdout.strip():
             lines = [ln for ln in proc.stdout.splitlines() if ln.strip()][:capped_lines]
@@ -233,7 +241,7 @@ def lookup_manpage(
                         stdin=subprocess.DEVNULL,
                         capture_output=True,
                         text=True,
-                        timeout=6.0,
+                        timeout=cap_timeout(6.0),
                         env=clean_env,
                     )
                     lines = _extract_help_lines(proc, capped_lines)
@@ -259,7 +267,7 @@ def lookup_manpage(
                 stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
-                timeout=2.0,
+                timeout=cap_timeout(2.0),
                 env=clean_env,
             )
             if proc.returncode == 0 and proc.stdout.strip():
@@ -310,7 +318,7 @@ def build_default_registry(
     """Create a ToolRegistry populated with deterministic built-in tensey tools."""
     from tensey.context_loader import query_hakuspace_info
     from tensey.hardware import check_hardware
-    from tensey.scanner import scan_directory
+    from tensey.scanner import resolve_scan_path, scan_directory
     from tensey.system_tools import (
         get_datetime_info,
         get_process_top_info,
@@ -347,6 +355,8 @@ def build_default_registry(
             description_vi="Quét thư mục để xem kích thước, loại tệp và tìm tệp trùng.",
             mutating=False,
             handler=_scan_handler,
+            resolve_path=resolve_scan_path,
+            scan_report_evidence=True,
             parameters_schema={
                 "type": "object",
                 "properties": {
