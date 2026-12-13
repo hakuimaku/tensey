@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -841,6 +842,10 @@ class TestAgentRunner(unittest.TestCase):
 class TestCliAskAndOfflineEval(unittest.TestCase):
     def test_agent_context_boundary_uses_the_sent_template_and_unicode_prompt(self) -> None:
         config = load_config("fast", "medium")
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        model = root / "fast.gguf"
+        model.write_bytes(b"GGUF")
+        config = replace(config, profile=replace(config.profile, model_path=model))
         boundary = config.profile.ctx_size - config.profile.max_tokens - 1
         path = "/tmp/Tài liệu/ảnh mới"
         prompt = f'Scan "{path}" for duplicate files'

@@ -5,7 +5,6 @@ from __future__ import annotations
 import io
 import json
 import os
-import signal
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -13,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
+from tests.server_fixture import SYNTHETIC_ELF, SYNTHETIC_GGUF, ServerHost
 from tensey.cli import EXPLAIN_MIN_MEDIUM_SCHEMA, _collect_man_snippet, main
 from tensey.config import load_config
 from tensey.hardware import (
@@ -24,7 +24,7 @@ from tensey.hardware import (
     read_memory_mb,
 )
 from tensey.llm_client import LlamaServerClient, LlamaServerError
-from tensey.llm_supervisor import MIB, memory_budget_mb
+from tensey.llm_supervisor import MIB, memory_budget_mb, require_memory
 from tensey.rules import evaluate_command_risk, extract_primary_binary
 from tensey.safety import (
     ExecutionPhase,
@@ -269,8 +269,24 @@ class TestSafety(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "dummy.txt"
             target.write_text("hi")
-            trashed = move_to_trash([target], confirm_fn=lambda _: False)
+            confirm = mock.Mock(return_value=False)
+            with (
+                mock.patch("tensey.safety.shutil.which", return_value="/usr/bin/gio"),
+                mock.patch("tensey.safety.subprocess.run") as gio,
+            ):
+                trashed = move_to_trash([target], confirm_fn=confirm)
             self.assertEqual(trashed, [])
+            self.assertTrue(target.exists())
+            confirm.assert_called_once_with([target])
+            gio.assert_not_called()
+            with (
+                mock.patch("tensey.safety.shutil.which", return_value=None),
+                mock.patch("tensey.safety.subprocess.run") as gio,
+                self.assertRaisesRegex(RuntimeError, "gio.*required"),
+            ):
+                move_to_trash([target], confirm_fn=confirm)
+            confirm.assert_called_once()
+            gio.assert_not_called()
             self.assertTrue(target.exists())
 
     def test_move_to_trash_preserves_symlink_target(self) -> None:
@@ -413,9 +429,10 @@ class TestClientLifecycleAndJson(unittest.TestCase):
     def _make_client(self, tmp: str, model: str = "3b", level: str = "medium") -> tuple[LlamaServerClient, Path]:
         p = Path(tmp)
         fake_bin = p / "llama-server"
-        fake_bin.write_text("#!/bin/sh\n")
+        fake_bin.write_bytes(SYNTHETIC_ELF)
+        fake_bin.chmod(0o755)
         fake_model = p / "model.gguf"
-        fake_model.write_text("gguf")
+        fake_model.write_bytes(SYNTHETIC_GGUF)
         base_cfg = load_config(model, level, env_file=p / "missing.env")
         fake_profile = base_cfg.profile.__class__(
             **{**base_cfg.profile.__dict__, "model_path": fake_model}
@@ -433,123 +450,81 @@ class TestClientLifecycleAndJson(unittest.TestCase):
         return LlamaServerClient(cfg), p
 
     def test_restarts_on_profile_mismatch(self) -> None:
-        mock_proc = mock.MagicMock()
-        mock_proc.poll.return_value = None
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp, "3b", "medium")
-            client.config.state_file.write_text('{"run_id":"old","model_path":"/other.gguf"}')
-            with (
-                mock.patch.object(client, "health", return_value=True),
-                mock.patch.object(client, "read_pid", side_effect=[99998, 99999]),
-                mock.patch.object(client, "_stop") as mock_stop,
-                mock.patch("tensey.llm_client.require_memory") as guard,
-                mock.patch("tensey.llm_client.subprocess.Popen", return_value=mock_proc) as launch,
-            ):
-                client.ensure_running()
-                mock_stop.assert_called_once()
-                state_path = client.config.state_file
-                state = json.loads(state_path.read_text())
-                self.assertEqual("balanced/medium", state["profile"])
-                guard.assert_called_once_with(client.config.min_avail_ram_mb, state["memory_max_mb"])
-                command = launch.call_args.args[0]
-                self.assertIn(f"--property=MemoryMax={state['memory_max_mb'] * MIB}", command)
-                self.assertIn("--property=MemorySwapMax=0", command)
-                self.assertEqual(command[command.index("--parallel") + 1], "1")
-                self.assertEqual(state["parallel"], 1)
-
-            state_path.write_text(json.dumps({**state, "profile": "3b/low"}))
-            with (
-                mock.patch.object(client, "health", return_value=True),
-                mock.patch.object(client, "read_pid", return_value=99999),
-                mock.patch("tensey.llm_client.memory_cgroup"),
-                mock.patch.object(client, "_stop") as mock_stop,
-                mock.patch("tensey.llm_client.subprocess.Popen") as mock_popen,
-            ):
-                client.ensure_running()
-                mock_stop.assert_not_called()
-                mock_popen.assert_not_called()
+            client, root = self._make_client(tmp, "3b", "medium")
+            host = ServerHost(self, root)
+            client.ensure_running()
+            state = json.loads(client.config.state_file.read_text())
+            self.assertEqual(state["profile"], "balanced/medium")
+            self.assertIn(f"--property=MemoryMax={state['memory_max_mb'] * MIB}", host.launches[0])
+            self.assertIn("--property=MemorySwapMax=0", host.launches[0])
+            self.assertEqual(state["parallel"], 1)
+            state["profile"] = "3b/low"
+            client.config.state_file.write_text(json.dumps(state))
+            client.ensure_running()
+            self.assertEqual(len(host.launches), 1)
+            profile = replace(client.config.profile, ctx_size=3072)
+            LlamaServerClient(replace(client.config, profile=profile)).ensure_running()
+            self.assertEqual(host.events[2], ("stop", state["scope"]))
+            self.assertEqual(len(host.launches), 2)
 
     def test_restarts_for_unverified_or_different_server_capacity(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp)
-            config = client.config
-            profile = config.profile
-            state = {
-                "run_id": "old",
-                "profile": profile.name,
-                "memory_max_mb": memory_budget_mb(profile.model, profile.model_path.stat().st_size, profile.ctx_size),
-                "reserve_mb": config.min_avail_ram_mb,
-                **profile.server_signature,
-            }
-            legacy_state = state.copy()
-            del legacy_state["parallel"]
-            for old_state in (legacy_state, {**state, "parallel": 2}, {**state, "ctx_size": 3072}):
-                config.state_file.write_text(json.dumps(old_state))
-                with (
-                    self.subTest(state=old_state),
-                    mock.patch.object(client, "health", return_value=True),
-                    mock.patch.object(client, "read_pid", side_effect=[99998, 99999]),
-                    mock.patch.object(client, "_stop") as stop,
-                    mock.patch("tensey.llm_client.require_memory"),
-                    mock.patch("tensey.llm_client.subprocess.Popen") as launch,
-                ):
-                    launch.return_value.poll.return_value = None
+            client, root = self._make_client(tmp)
+            host = ServerHost(self, root)
+            client.ensure_running()
+            for number, value in enumerate((None, 2), start=2):
+                with self.subTest(value=value):
+                    state = json.loads(client.config.state_file.read_text())
+                    if value is None:
+                        del state["parallel"]
+                    else:
+                        state["parallel"] = value
+                    client.config.state_file.write_text(json.dumps(state))
                     client.ensure_running()
-                    stop.assert_called_once()
-                    launch.assert_called_once()
+                    self.assertIn(("stop", state["scope"]), host.events)
+                    self.assertEqual(len(host.launches), number)
 
     def test_json_and_text_reuse_server_with_different_output_budgets(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            agent, _ = self._make_client(tmp)
+            agent, root = self._make_client(tmp)
+            host = ServerHost(self, root)
             config = agent.config
             profile = config.profile
             chat = LlamaServerClient(replace(config, profile=replace(profile, max_tokens=300, chat_max_tokens=512)))
-            config.state_file.write_text(json.dumps({
-                "run_id": "active",
-                "profile": profile.name,
-                "memory_max_mb": memory_budget_mb(profile.model, profile.model_path.stat().st_size, profile.ctx_size),
-                "reserve_mb": config.min_avail_ram_mb,
-                **profile.server_signature,
-            }))
             replies = [
                 {"choices": [{"message": {"content": '{"answer": "Agent"}'}, "finish_reason": "stop"}]},
                 {"choices": [{"message": {"content": "Chat"}, "finish_reason": "stop"}]},
             ]
-            with (
-                mock.patch.object(LlamaServerClient, "health", return_value=True),
-                mock.patch.object(LlamaServerClient, "read_pid", return_value=99999),
-                mock.patch("tensey.llm_client.memory_cgroup") as cgroup,
-                mock.patch.object(LlamaServerClient, "_stop") as stop,
-                mock.patch("tensey.llm_client.subprocess.Popen") as launch,
-                mock.patch("tensey.llm_client.urllib.request.urlopen", side_effect=[
-                    io.BytesIO(json.dumps(reply).encode()) for reply in replies
-                ]) as request,
-            ):
+            with mock.patch("tensey.llm_client._DIRECT_HTTP.open", side_effect=[
+                io.BytesIO(json.dumps(reply).encode()) for reply in replies
+            ]) as request:
                 agent.ensure_running()
                 self.assertEqual(agent.chat_json("sys", "usr", {"type": "object"}), {"answer": "Agent"})
                 chat.ensure_running()
                 self.assertEqual(chat.chat_text([{"role": "user", "content": "usr"}]), "Chat")
 
-            self.assertEqual(cgroup.call_count, 2)
-            stop.assert_not_called()
-            launch.assert_not_called()
+            self.assertEqual(len(host.launches), 1)
+            self.assertEqual(len(host.verified_memory), 4)
+            self.assertFalse(any(event[0] == "stop" for event in host.events if isinstance(event, tuple)))
             self.assertEqual([json.loads(call.args[0].data)["max_tokens"] for call in request.call_args_list],
                              [profile.max_tokens, chat.config.profile.chat_max_tokens])
 
     def test_preflight_blocks_larger_model_before_launch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp, "7b", "high")
+            client, root = self._make_client(tmp, "7b", "high")
+            host = ServerHost(self, root)
             with client.config.profile.model_path.open("r+b") as model:
                 model.truncate(4400 * MIB)
             budget = memory_budget_mb("7b", 4400 * MIB, client.config.profile.ctx_size)
             with (
                 mock.patch.object(client, "health", return_value=False),
                 mock.patch("tensey.llm_supervisor.read_memory_mb", return_value=(9000, 16000)),
-                mock.patch("tensey.llm_client.subprocess.Popen") as launch,
+                mock.patch("tensey.llm_client.require_memory", side_effect=require_memory),
                 self.assertRaisesRegex(HardwareGuardError, str(budget + client.config.min_avail_ram_mb)),
             ):
                 client.ensure_running()
-            launch.assert_not_called()
+            host.popen.assert_not_called()
 
     def test_chat_reports_memory_guard_after_connection_is_cut(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -597,44 +572,23 @@ class TestClientLifecycleAndJson(unittest.TestCase):
             ):
                 self.assertTrue(client.health())
 
-    def test_stop_sigkill_fallback_and_keeps_pid_if_alive(self) -> None:
+    def test_stop_keeps_tracking_and_never_signals_unverified_legacy_pid(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            client, _ = self._make_client(tmp)
+            client, root = self._make_client(tmp)
+            host = ServerHost(self, root)
+            client.ensure_running()
+            scope = host.as_legacy(client)
+            self.assertTrue(client.stop())
+            self.assertIn(("stop", scope), host.events)
+            self.assertFalse(client.config.pid_file.exists())
+
             client.config.pid_file.write_text("42424", encoding="utf-8")
             client.config.state_file.write_text('{"pid": 42424, "profile": "fast"}', encoding="utf-8")
-
-            # Alive during SIGTERM wait, dead after SIGKILL.
-            signals_sent: list[int] = []
-
-            def fake_kill(pid: int, sig: int) -> None:
-                signals_sent.append(sig)
-
-            with (
-                mock.patch.object(client, "read_pid", return_value=42424),
-                mock.patch.object(
-                    client,
-                    "_is_pid_alive",
-                    side_effect=lambda _: signal.SIGKILL not in signals_sent,
-                ),
-                mock.patch("tensey.llm_client.os.kill", side_effect=fake_kill),
-                mock.patch("tensey.llm_client.time.sleep"),
-            ):
-                stopped = client.stop(timeout_s=0.0, kill_timeout_s=1.0)
-                self.assertTrue(stopped)
-                self.assertEqual(signals_sent, [signal.SIGTERM, signal.SIGKILL])
-                self.assertFalse(client.config.pid_file.exists())
-
-            # Stays alive even after SIGKILL -> must raise and keep pid_file.
-            client.config.pid_file.write_text("42424", encoding="utf-8")
-            with (
-                mock.patch.object(client, "read_pid", return_value=42424),
-                mock.patch.object(client, "_is_pid_alive", return_value=True),
-                mock.patch("tensey.llm_client.os.kill"),
-                mock.patch("tensey.llm_client.time.sleep"),
-            ):
-                with self.assertRaises(LlamaServerError):
-                    client.stop(timeout_s=0.0, kill_timeout_s=0.0)
-                self.assertTrue(client.config.pid_file.exists())
+            with mock.patch("os.kill") as kill, self.assertRaisesRegex(LlamaServerError, "establish ownership"):
+                client.stop()
+            kill.assert_not_called()
+            self.assertTrue(client.config.pid_file.exists())
+            self.assertTrue(client.config.state_file.exists())
 
     def test_chat_json_retries_on_length_truncation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -8,7 +8,7 @@ import http.client
 import json
 import math
 import os
-import signal
+import re
 import subprocess
 import sys
 import time
@@ -23,11 +23,31 @@ from typing import Any
 from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig
 from tensey.deadline import ACTIVE_AGENT, AgentInterruption, cap_timeout, check_deadline
 from tensey.hardware import HardwareGuardError
-from tensey.llm_supervisor import MIB, memory_budget_mb, memory_cgroup, require_memory, write_runtime_file
+from tensey.llm_supervisor import MIB, memory_cgroup, require_memory, write_runtime_file
+from tensey.server_runtime import (
+    PROC_ROOT, STATE_VERSION, Process, Scope, StartupSettings, boot_id, endpoint_at, file_identity,
+    has_supervisor, inspect_scope, process_group, read_process, systemctl,
+)
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_DIRECT_HTTP = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+
+
+def _valid_run_id(value: object) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{32}", value) is not None
 
 
 class LlamaServerError(RuntimeError):
     """Raised when llama-server fails to start, respond, or return valid JSON."""
+
+
+class ManagedServerChanged(LlamaServerError):
+    """The pinned server was replaced before the next HTTP exchange."""
 
 
 class AgentContextError(ValueError):
@@ -45,94 +65,104 @@ class LlamaServerClient:
     ) -> None:
         self.config = config
         self._on_decode = on_decode
+        self._server_run_id: str | None = None
+        self._server_settings: StartupSettings | None = None
 
-    def health(self) -> bool:
+    def health(self, managed_endpoint: str | None = None) -> bool:
         """Return True if llama-server responds with a valid OK payload on /health."""
-        req = urllib.request.Request(f"{self.config.base_url}/health", method="GET")
+        check = _DIRECT_HTTP.open if managed_endpoint is not None else urllib.request.urlopen
+        req = urllib.request.Request(f"{managed_endpoint or self.config.base_url}/health", method="GET")
         try:
-            with urllib.request.urlopen(req, timeout=cap_timeout(2.0)) as resp:
+            with check(req, timeout=cap_timeout(2.0)) as resp:
                 if resp.status != 200:
                     return False
                 body = self._read_body(resp, timeout=2.0).decode("utf-8", errors="replace")
                 data = json.loads(body)
                 return isinstance(data, dict) and data.get("status") == "ok"
+        except urllib.error.HTTPError as exc:
+            exc.close()
+            check_deadline()
+            return False
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
             check_deadline()
             return False
-
-    def _is_pid_alive(self, pid: int) -> bool:
-        """Return True if pid exists and is not a reaped or zombie process."""
-        try:
-            waited_pid, _ = os.waitpid(pid, os.WNOHANG)
-            if waited_pid == pid:
-                return False
-        except ChildProcessError:
-            pass
-
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        except PermissionError:
-            return True
-        except OSError:
-            return False
-
-        # On Linux, os.kill(pid, 0) still succeeds on zombie (<defunct>) processes.
-        try:
-            stat_text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8")
-            rparen = stat_text.rfind(")")
-            if rparen != -1 and stat_text[rparen + 2 : rparen + 3] == "Z":
-                return False
-        except OSError:
-            pass
-
-        return True
-
-    def read_pid(self) -> int | None:
-        """Return the tracked server PID only while the executable matches."""
-        try:
-            pid = int(self.config.pid_file.read_text(encoding="utf-8").strip())
-            if pid > 0 and os.path.samefile(f"/proc/{pid}/exe", self.config.server_bin):
-                return pid if self._is_pid_alive(pid) else None
-        except (ValueError, OSError):
-            pass
-        return None
 
     def _read_state(self) -> dict[str, Any] | None:
         try:
             data = json.loads(self.config.state_file.read_text(encoding="utf-8"))
             return data if isinstance(data, dict) else None
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):
             return None
-
-    def read_active_state(self) -> dict[str, Any] | None:
-        """Return tracked server state if the process is alive and readable."""
-        return self._read_state() if self.read_pid() is not None else None
-
-    def read_active_profile(self) -> str | None:
-        """Return the profile name of the tracked running server, if any."""
-        data = self.read_active_state()
-        if data is None:
-            return None
-        profile = data.get("profile")
-        return profile if isinstance(profile, str) else None
-
-    def _matches_active_server(self, state: dict[str, Any]) -> bool:
-        """Require all startup settings so older state without a slot count is replaced."""
-        return all(state.get(key) == value for key, value in self.config.profile.server_signature.items())
 
     @property
-    def _scope_name(self) -> str:
+    def _scope_prefix(self) -> str:
         key = hashlib.sha256(os.fsencode(self.config.pid_file.resolve())).hexdigest()[:16]
-        return f"tensey-llama-{key}.scope"
+        return f"tensey-llama-{key}"
+
+    def _scope_for_run(self, run_id: str) -> str:
+        return f"{self._scope_prefix}-{run_id}.scope"
 
     @property
     def _failure_file(self) -> Path:
         return self.config.state_file.with_suffix(".failure.json")
 
+    def _read_pid_file(self) -> int | None:
+        try:
+            pid = int(self.config.pid_file.read_text(encoding="utf-8").strip())
+        except FileNotFoundError:
+            return None
+        if pid < 1:
+            raise ValueError("Invalid llama-server PID file.")
+        return pid
+
+    def _ready_process(self, state: dict[str, Any]) -> Process | None:
+        if state.get("state_version") != STATE_VERSION or not _valid_run_id(state.get("run_id")):
+            return None
+        pid = self._read_pid_file()
+        if pid is None or pid != state.get("pid") or state.get("boot_id") != boot_id():
+            return None
+        process = read_process(pid)
+        if process is None or process.start_ticks != state.get("pid_start_ticks"):
+            return None
+        group = process_group(pid)
+        name = self._scope_for_run(state["run_id"])
+        if group is None or group.name != name or state.get("scope") != name or str(group) != state.get("scope_cgroup"):
+            return None
+        group_stat = group.stat()
+        if [group_stat.st_dev, group_stat.st_ino] != state.get("scope_inode"):
+            return None
+        exe_stat = (PROC_ROOT / str(pid) / "exe").stat()
+        executable = state.get("executable_identity")
+        if not isinstance(executable, list) or [exe_stat.st_dev, exe_stat.st_ino] != executable[:2]:
+            return None
+        return process
+
+    def read_pid(self) -> int | None:
+        """Read the PID of a verified, tracked server."""
+        try:
+            process = self._ready_process(self._read_state() or {})
+            return process.pid if process is not None else None
+        except (OSError, ValueError, IndexError):
+            return None
+
+    def read_active_state(self) -> dict[str, Any] | None:
+        """Return verified tracked server state."""
+        state = self._read_state()
+        try:
+            return state if state is not None and self._ready_process(state) is not None else None
+        except (OSError, ValueError, IndexError):
+            return None
+
+    def read_active_profile(self) -> str | None:
+        state = self.read_active_state()
+        profile = state.get("profile") if state is not None else None
+        return profile if isinstance(profile, str) else None
+
+    def _matches_active_server(self, state: dict[str, Any], settings: StartupSettings) -> bool:
+        return all(type(state.get(key)) is type(value) and state[key] == value
+                   for key, value in settings.identity.items())
+
     def read_server_failure(self, run_id: str | None = None) -> dict[str, Any] | None:
-        """Return the failure record for the given or most recently tracked launch."""
         if run_id is None:
             run_id = (self._read_state() or {}).get("run_id")
         if not isinstance(run_id, str):
@@ -149,224 +179,342 @@ class LlamaServerClient:
         failure = self.read_server_failure(run_id)
         return failure["message"] if failure else None
 
-    def ensure_running(self, startup_timeout_s: float | None = None) -> None:
-        """Start a supervised llama-server or reuse a matching instance."""
-        self.config.pid_file.parent.mkdir(parents=True, exist_ok=True)
+    @contextmanager
+    def _server_lock(self, mode: int) -> Iterator[None]:
         with self.config.pid_file.with_suffix(".lock").open("a") as lock:
             run = ACTIVE_AGENT.get()
             if run is not None and run.expires_at is not None:
                 while True:
                     check_deadline()
                     try:
-                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        fcntl.flock(lock, mode | fcntl.LOCK_NB)
                         break
                     except BlockingIOError:
                         time.sleep(cap_timeout(0.05))
             else:
-                fcntl.flock(lock, fcntl.LOCK_EX)
-            self._ensure_running(startup_timeout_s)
+                fcntl.flock(lock, mode)
+            yield
+
+    def _supervisor(self, scope: Scope, run_id: str) -> Process | None:
+        for pid in scope.members():
+            try:
+                process = read_process(pid)
+                if process and has_supervisor(process, scope.name, self.config.pid_file, self._failure_file, run_id):
+                    if process_group(pid) == scope.group and read_process(pid) == process:
+                        return process
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+        return None
+
+    def _owned_scope(self, state: dict[str, Any] | None, cap: Callable[[float], float]) -> tuple[Scope | None, Process | None]:
+        pid = self._read_pid_file()
+        child = read_process(pid) if pid is not None else None
+        if state is None:
+            if self.config.state_file.exists() or child is not None:
+                raise LlamaServerError("Cannot establish ownership from the llama-server tracking files.")
+            names = [f"{self._scope_prefix}.scope", f"{self._scope_prefix}-*.scope"]
+            result = systemctl(["list-units", "--all", "--type=scope", "--plain", "--no-legend", "--", *names], cap(2.0))
+            if result.returncode != 0 or any(
+                inspect_scope(line.split()[0], cap(2.0)) is not None for line in result.stdout.splitlines() if line.strip()
+            ):
+                raise LlamaServerError("Cannot rule out an untracked llama-server scope.")
+            return None, None
+
+        run_id = state.get("run_id")
+        version = state.get("state_version")
+        if not _valid_run_id(run_id) or (version is not None and version != STATE_VERSION):
+            raise LlamaServerError("Cannot establish ownership from the llama-server state.")
+        name = self._scope_for_run(run_id) if version == STATE_VERSION else f"{self._scope_prefix}.scope"
+        if version == STATE_VERSION and state.get("scope") != name:
+            raise LlamaServerError("The llama-server scope does not match its launch ID.")
+        if pid is None and type(state.get("pid")) is int and state["pid"] > 0:
+            recorded = read_process(state["pid"])
+            if recorded and recorded.start_ticks == state.get("pid_start_ticks") and state.get("boot_id") == boot_id():
+                raise LlamaServerError("The PID file is missing for a live tracked server.")
+        scope = inspect_scope(name, cap(2.0))
+        if scope is None:
+            if child is not None:
+                raise LlamaServerError("A live tracked PID remains without its llama-server scope.")
+            return None, None
+
+        if child is not None and process_group(child.pid) != scope.group:
+            raise LlamaServerError("The tracked PID is outside the llama-server scope.")
+        if "pid" in state and child is not None and self._ready_process(state) != child:
+            raise LlamaServerError("The tracked llama-server PID identity changed.")
+        if version == STATE_VERSION and child is not None and "pid" in state:
+            if state.get("scope_invocation_id") != scope.invocation_id:
+                raise LlamaServerError("The tracked llama-server scope invocation changed.")
+            return scope, child
+        supervisor = self._supervisor(scope, run_id)
+        if supervisor is None or (child is not None and child.parent != supervisor.pid):
+            raise LlamaServerError("Cannot verify the supervisor for the tracked llama-server scope.")
+        return scope, child
+
+    def ensure_running(self, startup_timeout_s: float | None = None) -> None:
+        """Reuse a verified server or switch under the startup lock."""
+        self.config.pid_file.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with self._server_lock(fcntl.LOCK_EX):
+                self._ensure_running(startup_timeout_s)
+        except (OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
+            check_deadline()
+            raise LlamaServerError(f"Cannot verify or start llama-server: {exc}") from exc
 
     def _ensure_running(self, startup_timeout_s: float | None) -> None:
         timeout_s = cap_timeout(startup_timeout_s if startup_timeout_s is not None else self.config.startup_timeout_s)
-        if not self.config.server_bin.exists():
-            raise LlamaServerError(f"llama-server binary not found: {self.config.server_bin}")
-        profile = self.config.profile
-        if not profile.model_path.exists():
-            raise LlamaServerError(f"Model file not found: {profile.model_path}")
-
-        reserve_mb = self.config.min_avail_ram_mb
-        budget_mb = memory_budget_mb(profile.model, profile.model_path.stat().st_size, profile.ctx_size)
-        state = self._read_state() or {}
-        managed = bool(state.get("run_id"))
-        pid = self.read_pid()
-        if self.health():
-            if (
-                managed and pid is not None and self._matches_active_server(state)
-                and state.get("memory_max_mb") == budget_mb and state.get("reserve_mb") == reserve_mb
-            ):
-                try:
-                    memory_cgroup(self._scope_name, budget_mb, pid)
-                except (OSError, HardwareGuardError):
-                    pass
-                else:
+        settings = StartupSettings.from_config(self.config)
+        check_deadline()
+        state = self._read_state()
+        scope, child = self._owned_scope(state, cap_timeout)
+        endpoint, conflict = endpoint_at(settings.addresses, settings.port, child.pid if child else None)
+        if conflict:
+            raise LlamaServerError(f"An untracked listener conflicts with {self.config.base_url}.")
+        if scope and child and endpoint and state and self._matches_active_server(state, settings):
+            try:
+                memory_cgroup(scope.name, settings.memory_max_mb, child.pid)
+            except (OSError, HardwareGuardError):
+                pass
+            else:
+                if (self.health(endpoint) and settings.files_match() and read_process(child.pid) == child
+                        and endpoint_at(settings.addresses, settings.port, child.pid) == (endpoint, False)):
+                    check_deadline()
+                    self._server_run_id, self._server_settings = state["run_id"], settings
                     return
-            if not managed and pid is None:
-                raise LlamaServerError(f"An untracked server is already listening at {self.config.base_url}.")
 
-        self._stop()
+        if not settings.files_match():
+            raise LlamaServerError("The target executable or checkpoint changed before switch.")
+        if scope is not None:
+            if run := ACTIVE_AGENT.get():
+                run.evidence["target_profile"] = self.config.profile.name
+            self._stop_scope(scope, child, state["run_id"], self._stop_cap(7.0), "previous_")
+        self._clear_tracking()
+        self._server_run_id, self._server_settings = None, None
+        try:
+            self._admit_and_launch(settings, timeout_s)
+        except (HardwareGuardError, LlamaServerError, OSError, ValueError, subprocess.SubprocessError) as exc:
+            if scope is None:
+                raise
+            error = HardwareGuardError if isinstance(exc, HardwareGuardError) else LlamaServerError
+            raise error(f"Previous llama-server stopped. Target {self.config.profile.name} failed: {exc}") from exc
+
+    def _admit_and_launch(self, settings: StartupSettings, timeout_s: float) -> None:
         check_deadline()
-        require_memory(reserve_mb, budget_mb)
+        require_memory(settings.reserve_mb, settings.memory_max_mb)
         check_deadline()
+        if not settings.files_match():
+            raise LlamaServerError("The target executable or checkpoint changed during startup preparation.")
+        if endpoint_at(settings.addresses, settings.port, None)[1]:
+            raise LlamaServerError(f"An untracked listener conflicts with {self.config.base_url}.")
+        self._launch(settings, timeout_s)
+
+    def _launch(self, settings: StartupSettings, timeout_s: float) -> None:
         run_id = uuid.uuid4().hex
-        signature = profile.server_signature
-        write_runtime_file(
-            self.config.state_file,
-            json.dumps({
-                "run_id": run_id,
-                "profile": profile.name,
-                "memory_max_mb": budget_mb,
-                "reserve_mb": reserve_mb,
-                **signature,
-            }),
-        )
+        name = self._scope_for_run(run_id)
+        state = {"run_id": run_id, "profile": self.config.profile.name, "scope": name, **settings.identity}
+        write_runtime_file(self.config.state_file, json.dumps(state))
         launcher = [
             "systemd-run", "--user", "--scope", "--quiet", "--expand-environment=no",
-            f"--unit={self._scope_name}", f"--property=MemoryMax={budget_mb * MIB}",
-            "--property=MemorySwapMax=0", "--property=OOMPolicy=continue",
-            "--property=TimeoutStopSec=2s",
-            sys.executable, "-m", "tensey.llm_supervisor", self._scope_name,
-            str(self.config.pid_file), str(self._failure_file), run_id, str(budget_mb), str(reserve_mb),
-            str(self.config.server_bin.resolve()), "-m", str(profile.model_path.resolve()),
-            "--host", self.config.host, "--port", str(self.config.port),
-            "-t", str(profile.threads), "-c", str(profile.ctx_size),
-            "--parallel", str(signature["parallel"]),
-            *profile.model_spec.server_args,
+            f"--unit={name}", f"--property=MemoryMax={settings.memory_max_mb * MIB}",
+            "--property=MemorySwapMax=0", "--property=OOMPolicy=continue", "--property=TimeoutStopSec=2s",
+            sys.executable, "-m", "tensey.llm_supervisor", name, str(self.config.pid_file),
+            str(self._failure_file), run_id, str(settings.memory_max_mb), str(settings.reserve_mb), *settings.argv,
         ]
         try:
             with self.config.log_file.open("ab") as log:
                 proc = subprocess.Popen(
-                    launcher, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                    start_new_session=True,
+                    launcher, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
                 )
         except OSError as exc:
-            self.config.state_file.unlink(missing_ok=True)
+            self._clear_tracking()
             raise LlamaServerError(f"Cannot start a memory-limited llama-server: {exc}") from exc
 
         deadline = time.monotonic() + timeout_s
         try:
             while time.monotonic() < deadline:
                 check_deadline()
-                returncode = proc.poll()
                 if message := self._failure_message(run_id):
                     raise HardwareGuardError(message)
-                if returncode is not None:
-                    self.config.pid_file.unlink(missing_ok=True)
-                    self.config.state_file.unlink(missing_ok=True)
+                if (status := proc.poll()) is not None:
                     raise LlamaServerError(
-                        f"Memory-limited llama-server exited early (code {returncode}). "
+                        f"Memory-limited llama-server exited early (code {status}). "
                         f"Check the systemd user scope and {self.config.log_file}."
                     )
-                if self.read_pid() is not None and self.health():
-                    check_deadline()
-                    return
+                if self._read_pid_file() is not None:
+                    scope, child = self._owned_scope(state, cap_timeout)
+                    if scope is not None and child is not None and self._verify_target(settings, scope, child):
+                        check_deadline()
+                        state.update(
+                            pid=child.pid, pid_start_ticks=child.start_ticks, boot_id=boot_id(),
+                            scope_cgroup=str(scope.group), scope_invocation_id=scope.invocation_id,
+                            scope_inode=list(scope.inode),
+                        )
+                        write_runtime_file(self.config.state_file, json.dumps(state))
+                        self._server_run_id, self._server_settings = run_id, settings
+                        return
                 time.sleep(cap_timeout(0.25))
             check_deadline()
-            self._stop()
-        except (AgentInterruption, KeyboardInterrupt, HardwareGuardError):
-            if ACTIVE_AGENT.get() is not None:
-                self._cancel_startup(proc, run_id)
+            raise LlamaServerError(f"Timed out waiting for llama-server at {self.config.base_url} after {timeout_s:.1f}s")
+        except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, LlamaServerError,
+                OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
+            verified = self._cancel_startup(proc, run_id)
+            if not verified and isinstance(exc, (LlamaServerError, OSError, ValueError)):
+                raise LlamaServerError(f"{exc} Startup cleanup could not be verified.") from exc
             raise
 
-        raise LlamaServerError(
-            f"Timed out waiting for llama-server at {self.config.base_url} after {timeout_s:.1f}s"
+    def _verify_target(self, settings: StartupSettings, scope: Scope, child: Process) -> bool:
+        exe = (PROC_ROOT / str(child.pid) / "exe").stat()
+        if file_identity(exe) != settings.executable_identity or not settings.files_match():
+            raise LlamaServerError("The launched executable or checkpoint does not match the target.")
+        if memory_cgroup(scope.name, settings.memory_max_mb, child.pid) != scope.group:
+            raise HardwareGuardError("The launched llama-server is outside its verified memory scope.")
+        endpoint, conflict = endpoint_at(settings.addresses, settings.port, child.pid)
+        if conflict:
+            raise LlamaServerError(f"An untracked listener conflicts with {self.config.base_url}.")
+        return (
+            endpoint is not None and self.health(endpoint) and read_process(child.pid) == child
+            and endpoint_at(settings.addresses, settings.port, child.pid) == (endpoint, False)
         )
 
-    def _cancel_startup(self, proc, run_id: str) -> None:
+    def _clear_tracking(self) -> None:
+        self.config.pid_file.unlink(missing_ok=True)
+        self.config.state_file.unlink(missing_ok=True)
+
+    @staticmethod
+    def _stop_cap(seconds: float) -> Callable[[float], float]:
+        deadline = time.monotonic() + seconds
+
+        def cap(limit: float) -> float:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("llama-server stop time budget exhausted")
+            return cap_timeout(min(limit, remaining))
+
+        return cap
+
+    def _stop_scope(
+        self, scope: Scope, child: Process | None, run_id: str, cap: Callable[[float], float], evidence_prefix: str | None = None,
+    ) -> None:
+        if (self._read_state() or {}).get("run_id") != run_id or inspect_scope(scope.name, cap(2.0)) != scope:
+            raise LlamaServerError("The llama-server scope changed before stop.")
         run = ACTIVE_AGENT.get()
-        if run is None:
-            return
-        evidence = run.evidence
-        evidence["cleanup_verified"] = False
-        try:
-            run.cleanup_cap()
-            if (self._read_state() or {}).get("run_id") != run_id:
+        timeout = cap(7.0)
+        if run is not None and evidence_prefix is not None:
+            run.evidence[f"{evidence_prefix}scope_stop_requested"] = True
+            run.evidence[f"{evidence_prefix}scope_stop_requested_monotonic_s"] = run.clock()
+            run.evidence[f"{evidence_prefix}scope_terminated"] = None
+        result = systemctl(["stop", "--", scope.name], timeout)
+        if result.returncode != 0:
+            raise LlamaServerError(f"Cannot stop the llama-server scope: {result.stderr.strip()}")
+        while True:
+            current = inspect_scope(scope.name, cap(2.0))
+            if current is not None and current != scope:
+                raise LlamaServerError("The llama-server scope changed while verifying stop.")
+            remaining = read_process(child.pid) if child is not None else None
+            child_exited = remaining is None or remaining.start_ticks != child.start_ticks
+            if current is None and scope.group_removed() and child_exited:
+                if (self._read_state() or {}).get("run_id") != run_id:
+                    raise LlamaServerError("The llama-server tracking state changed while verifying stop.")
+                if run is not None and evidence_prefix is not None:
+                    run.evidence[f"{evidence_prefix}scope_terminated"] = True
+                    run.evidence[f"{evidence_prefix}scope_terminated_monotonic_s"] = run.clock()
                 return
-            if proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=run.cleanup_cap(1.0))
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait(timeout=run.cleanup_cap(1.0))
-            remaining = run.cleanup_cap()
-            evidence["scope_stop_requested"] = True
-            evidence["scope_stop_requested_monotonic_s"] = run.clock()
-            result = subprocess.run(["systemctl", "--user", "stop", self._scope_name],
-                                    capture_output=True, timeout=remaining)
-            if result.returncode == 0:
-                state = subprocess.run(["systemctl", "--user", "show", "-p", "ActiveState",
-                                        "--value", self._scope_name], capture_output=True, text=True,
-                                       timeout=run.cleanup_cap())
-                evidence["scope_terminated"] = state.returncode == 0 and state.stdout.strip() == "inactive"
-                if evidence["scope_terminated"]:
-                    evidence["scope_terminated_monotonic_s"] = run.clock()
-            evidence["cleanup_verified"] = evidence.get("scope_terminated") is True and self.read_pid() is None
-            if evidence["cleanup_verified"]:
-                self.config.pid_file.unlink(missing_ok=True)
-                self.config.state_file.unlink(missing_ok=True)
-                evidence["cleanup_verified_monotonic_s"] = run.clock()
-        except (OSError, subprocess.TimeoutExpired, KeyboardInterrupt):
+            time.sleep(cap(0.05))
+
+    def _cancel_startup(self, proc, run_id: str) -> bool:
+        run = ACTIVE_AGENT.get()
+        evidence = run.evidence if run is not None else None
+        cap = run.cleanup_cap if run is not None else self._stop_cap(7.0)
+        if evidence is not None:
             evidence["cleanup_verified"] = False
+        try:
+            cap(1.0)
+            state = self._read_state()
+            if state is None or state.get("run_id") != run_id:
+                return False
+            try:
+                scope, child = self._owned_scope(state, cap)
+            except (LlamaServerError, OSError, ValueError, IndexError, subprocess.SubprocessError):
+                scope = child = None
+            try:
+                if scope is not None:
+                    self._stop_scope(scope, child, run_id, cap, "")
+            finally:
+                if (self._read_state() or {}).get("run_id") == run_id and proc.poll() is None:
+                    self._terminate_launcher(proc, cap)
+            if (self._read_state() or {}).get("run_id") != run_id:
+                return False
+            scope, child = self._owned_scope(state, cap)
+            if scope is not None:
+                self._stop_scope(scope, child, run_id, cap, "")
+            self._clear_tracking()
+            if evidence is not None:
+                evidence["cleanup_verified"] = True
+                evidence["cleanup_verified_monotonic_s"] = run.clock()
+            return True
+        except (AgentInterruption, HardwareGuardError, LlamaServerError, OSError, ValueError, IndexError,
+                subprocess.SubprocessError, KeyboardInterrupt):
+            return False
+
+    @staticmethod
+    def _terminate_launcher(proc, cap: Callable[[float], float]) -> None:
+        timeout = cap(1.0)
+        proc.terminate()
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timeout = cap(1.0)
+            proc.kill()
+            proc.wait(timeout=timeout)
 
     def stop(self, timeout_s: float = 5.0, kill_timeout_s: float = 2.0) -> bool:
-        """Stop the managed scope or the tracked server from an older version."""
+        """Stop only an independently verified owned scope."""
         if not self.config.pid_file.parent.is_dir():
             return False
-        with self.config.pid_file.with_suffix(".lock").open("a") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            return self._stop(timeout_s, kill_timeout_s)
+        try:
+            with self._server_lock(fcntl.LOCK_EX):
+                state = self._read_state()
+                cap = self._stop_cap(timeout_s + kill_timeout_s)
+                scope, child = self._owned_scope(state, cap)
+                if scope is not None:
+                    self._stop_scope(scope, child, state["run_id"], cap)
+                self._clear_tracking()
+                return scope is not None
+        except (OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
+            check_deadline()
+            raise LlamaServerError(f"Cannot verify or stop the llama-server scope: {exc}") from exc
 
-    def _stop(self, timeout_s: float = 5.0, kill_timeout_s: float = 2.0) -> bool:
-        check_deadline()
-        state = self._read_state()
-        if state and state.get("run_id"):
+    @property
+    def _request_run_id(self) -> str | None:
+        return self._server_run_id or (self._read_state() or {}).get("run_id")
+
+    @contextmanager
+    def _request_url(self, endpoint: str) -> Iterator[str]:
+        settings = self._server_settings
+        if settings is None:
+            if _valid_run_id((self._read_state() or {}).get("run_id")):
+                raise LlamaServerError("Verify the managed llama-server before sending a request.")
+            yield f"{self.config.base_url}{endpoint}"
+            return
+        with self._server_lock(fcntl.LOCK_SH):
+            state = self._read_state() or {}
+            if state.get("run_id") != self._server_run_id:
+                raise ManagedServerChanged("The managed llama-server changed during the request.")
             try:
-                result = subprocess.run(
-                    ["systemctl", "--user", "stop", self._scope_name],
-                    capture_output=True, text=True, timeout=cap_timeout(timeout_s + kill_timeout_s),
-                    env={**os.environ, "LC_ALL": "C"},
-                )
-            except (OSError, subprocess.TimeoutExpired) as exc:
-                check_deadline()
-                raise LlamaServerError(f"Cannot stop the llama-server scope: {exc}") from exc
-            if result.returncode == 0 or (self.read_pid() is None and "not loaded" in result.stderr):
-                self.config.pid_file.unlink(missing_ok=True)
-                self.config.state_file.unlink(missing_ok=True)
-                return result.returncode == 0
-            raise LlamaServerError(f"Cannot stop the llama-server scope: {result.stderr.strip()}")
-
-        pid = self.read_pid()
-        if pid is None:
-            self.config.pid_file.unlink(missing_ok=True)
-            self.config.state_file.unlink(missing_ok=True)
-            return False
-
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except ProcessLookupError:
-            self.config.pid_file.unlink(missing_ok=True)
-            self.config.state_file.unlink(missing_ok=True)
-            return True
-
-        deadline = time.monotonic() + timeout_s
-        while time.monotonic() < deadline:
-            check_deadline()
-            if not self._is_pid_alive(pid):
-                self.config.pid_file.unlink(missing_ok=True)
-                self.config.state_file.unlink(missing_ok=True)
-                return True
-            time.sleep(cap_timeout(0.1))
-
-        check_deadline()
-        try:
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            self.config.pid_file.unlink(missing_ok=True)
-            self.config.state_file.unlink(missing_ok=True)
-            return True
-
-        kill_deadline = time.monotonic() + kill_timeout_s
-        while time.monotonic() < kill_deadline:
-            check_deadline()
-            if not self._is_pid_alive(pid):
-                self.config.pid_file.unlink(missing_ok=True)
-                self.config.state_file.unlink(missing_ok=True)
-                return True
-            time.sleep(cap_timeout(0.1))
-
-        raise LlamaServerError(
-            f"llama-server (pid {pid}) did not exit after SIGTERM and SIGKILL; keeping PID file."
-        )
+                child = self._ready_process(state)
+                base_url = None
+                if child is not None:
+                    memory_cgroup(state["scope"], settings.memory_max_mb, child.pid)
+                    base_url, conflict = endpoint_at(settings.addresses, settings.port, child.pid)
+                    if conflict:
+                        base_url = None
+            except (ValueError, IndexError) as exc:
+                raise LlamaServerError("Cannot verify the managed llama-server endpoint.") from exc
+            if base_url is not None:
+                yield f"{base_url}{endpoint}"
+                return
+            if self._server_run_id and (message := self._failure_message(self._server_run_id)):
+                raise HardwareGuardError(message)
+            raise LlamaServerError("Cannot verify the managed llama-server endpoint.")
 
     @contextmanager
     def _open_request(
@@ -375,44 +523,41 @@ class LlamaServerClient:
         if isinstance(run_id, str) and (message := self._failure_message(run_id)):
             raise HardwareGuardError(message)
         data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(
-            f"{self.config.base_url}{endpoint}",
-            data=data,
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
         run = ACTIVE_AGENT.get()
         if run is not None:
             run.evidence.pop("client_transport_closed", None)
             run.evidence.pop("client_transport_closed_monotonic_s", None)
         try:
-            with urllib.request.urlopen(req, timeout=cap_timeout(self.config.request_timeout_s)) as resp:
+            open_response = _DIRECT_HTTP.open if self._server_settings is not None else urllib.request.urlopen
+            with self._request_url(endpoint) as url:
+                request = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
                 try:
-                    check_deadline()
-                    yield resp
-                    check_deadline()
-                except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, OSError):
-                    if run is not None:
-                        if run.cleanup_until is None:
-                            run.cleanup_cap()
+                    with open_response(request, timeout=cap_timeout(self.config.request_timeout_s)) as resp:
                         try:
-                            resp.close()
-                        except OSError:
-                            run.evidence["client_transport_closed"] = False
-                        else:
-                            run.evidence["client_transport_closed"] = True
-                            run.evidence["client_transport_closed_monotonic_s"] = run.clock()
-                    raise
-        except urllib.error.HTTPError as exc:
-            detail = ""
-            try:
-                detail = self._read_body(exc).decode("utf-8", errors="replace").strip()[:200]
-            except OSError:
-                pass
-            finally:
-                exc.close()
-            msg = f"llama-server HTTP {exc.code}: {detail or exc.reason}"
-            raise LlamaServerError(msg) from exc
+                            check_deadline()
+                            yield resp
+                            check_deadline()
+                        except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, OSError):
+                            if run is not None:
+                                if run.cleanup_until is None:
+                                    run.cleanup_cap()
+                                try:
+                                    resp.close()
+                                except OSError:
+                                    run.evidence["client_transport_closed"] = False
+                                else:
+                                    run.evidence["client_transport_closed"] = True
+                                    run.evidence["client_transport_closed_monotonic_s"] = run.clock()
+                            raise
+                except urllib.error.HTTPError as exc:
+                    detail = ""
+                    try:
+                        detail = self._read_body(exc).decode("utf-8", errors="replace").strip()[:200]
+                    except OSError:
+                        pass
+                    finally:
+                        exc.close()
+                    raise LlamaServerError(f"llama-server HTTP {exc.code}: {detail or exc.reason}") from exc
         except (OSError, http.client.HTTPException, EOFError, json.JSONDecodeError, UnicodeError) as exc:
             if isinstance(run_id, str):
                 # The connection may close before the supervisor records a cgroup OOM.
@@ -540,7 +685,7 @@ class LlamaServerClient:
         response_format: dict[str, Any] | None = None,
     ) -> int:
         """Count the model's formatted chat prompt, including special tokens."""
-        run_id = (self._read_state() or {}).get("run_id")
+        run_id = self._request_run_id
         template_params: dict[str, Any] = {"messages": messages}
         if response_format is not None:
             template_params["response_format"] = response_format
@@ -566,8 +711,7 @@ class LlamaServerClient:
         grammar: str | None = None,
     ) -> str:
         """Send a chat completion that returns plain text."""
-        state = self._read_state()
-        run_id = state.get("run_id") if state else None
+        run_id = self._request_run_id
         spec = self.config.profile.model_spec
         payload = {
             **spec.sampling,
@@ -599,8 +743,7 @@ class LlamaServerClient:
         """Send a single-turn completion constrained by JSON Schema with bounded retry."""
         profile = self.config.profile
         effective_max_tokens = max_tokens or profile.max_tokens
-        state = self._read_state()
-        run_id = state.get("run_id") if state else None
+        run_id = self._request_run_id
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},

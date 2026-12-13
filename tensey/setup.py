@@ -81,7 +81,7 @@ def run_doctor(
                 "checkpoint": spec.checkpoint,
                 "architecture": spec.architecture,
                 "license": spec.license,
-                "quantization": "Q4_K_M",
+                "quantization": spec.quantization,
                 "revision": spec.revision,
                 "expected_sha256": spec.sha256,
                 "filename": filename,

@@ -17,8 +17,9 @@ from tensey.config import TenseyConfig
 from tensey.context_loader import build_persona_block, persona_char_budget, resolve_persona_policy
 from tensey.deadline import ACTIVE_AGENT, AgentInterruption, Deadline, check_deadline
 from tensey.hardware import HardwareGuardError, check_hardware
-from tensey.llm_client import AgentContextError, LlamaServerClient
+from tensey.llm_client import AgentContextError, LlamaServerClient, ManagedServerChanged
 from tensey.models import supports_expanded_agent_context
+from tensey.protocol import ERR_SERVER_UNAVAILABLE
 from tensey.rules import extract_primary_binary
 from tensey.safety import ExecutionPhase, SafetyViolationError, ToolRegistry, ToolSpec
 from tensey.scan_coverage import (
@@ -1148,11 +1149,13 @@ class AgentRunner:
                 result = self._run(prompt, phase, max_steps, cwd, progress, run_start)
                 check_deadline()
                 return result
-            except (AgentInterruption, KeyboardInterrupt, HardwareGuardError) as exc:
+            except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, ManagedServerChanged) as exc:
                 if isinstance(exc, HardwareGuardError):
                     interruption = AgentInterruption("HARDWARE_GUARD", str(exc), 2)
                 elif isinstance(exc, KeyboardInterrupt):
                     interruption = AgentInterruption("CANCELLED", "The Agent was cancelled.", 130)
+                elif isinstance(exc, ManagedServerChanged):
+                    interruption = AgentInterruption(ERR_SERVER_UNAVAILABLE, str(exc))
                 else:
                     interruption = exc
                 if run.cleanup_until is None:

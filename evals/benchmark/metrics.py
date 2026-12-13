@@ -326,13 +326,13 @@ class BenchmarkClient(LlamaServerClient):
 
 
 def memory_snapshot(client):
-    pid = client.read_pid()
     state = client.read_active_state()
-    if pid is None or state is None:
+    if state is None:
         return None
     try:
+        pid = state["pid"]
         limit = state["memory_max_mb"]
-        group = memory_cgroup(client._scope_name, limit, pid)
+        group = memory_cgroup(state["scope"], limit, pid)
     except (OSError, KeyError, HardwareGuardError):
         return None
     rss = {}

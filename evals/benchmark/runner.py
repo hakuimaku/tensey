@@ -21,13 +21,13 @@ from pathlib import Path
 
 from tensey.agent import AgentRunner
 from tensey.cli import _run_chat
-from tensey.config import CONTEXT_RESERVE_TOKENS, VALID_LEVELS, VALID_MODELS, _PROFILE_MATRIX, load_config
+from tensey.config import CONTEXT_RESERVE_TOKENS, VALID_LEVELS, VALID_MODELS, load_config
 from tensey.conversations import ConversationStore
 from tensey.deadline import AgentInterruption
 from tensey.hardware import HardwareGuardError, check_hardware, detect_physical_cores, read_cpu_temp_c, read_memory_mb
 from tensey.llm_client import LlamaServerError
 from tensey.llm_supervisor import memory_budget_mb, require_memory
-from tensey.models import resolve_model_id
+from tensey.models import get_profile_defaults, resolve_model_id
 from tensey.safety import ExecutionPhase, SafetyViolationError, build_default_registry
 
 from .journal import JOURNAL_NAME, timestamp, write_record
@@ -89,19 +89,19 @@ def load_cases(path=CASES_PATH):
 def clean_config(model, level):
     config = load_config(model, level)
     # Production environment still determines paths and guards. Replace tunable parameters with V4 defaults.
-    matrix_key = (config.profile.model, level)
-    threads_cap = _PROFILE_MATRIX[matrix_key][0]
+    defaults = get_profile_defaults(config.profile.model, level)
     cores = max(1, detect_physical_cores())
-    values = _PROFILE_MATRIX[matrix_key][1:]
-    ctx, agent, chat, steps, tool_chars, history_chars, request_timeout, startup_timeout = values
+    threads = min(defaults.threads_cap, cores) if defaults.threads_cap is not None else cores
     profile = replace(
-        config.profile, threads=min(threads_cap, cores) if threads_cap else cores,
-        ctx_size=ctx, max_tokens=agent, chat_max_tokens=chat, max_steps=steps,
-        max_tool_output_chars=tool_chars, max_history_chars=history_chars,
-        request_timeout_s=request_timeout, startup_timeout_s=startup_timeout,
+        config.profile, threads=threads, ctx_size=defaults.ctx_size, max_tokens=defaults.max_tokens,
+        chat_max_tokens=defaults.chat_max_tokens, max_steps=defaults.max_steps,
+        max_tool_output_chars=defaults.max_tool_output_chars, max_history_chars=defaults.max_history_chars,
+        request_timeout_s=defaults.request_timeout_s, startup_timeout_s=defaults.startup_timeout_s,
     )
-    return replace(config, profile=profile, host="127.0.0.1", request_timeout_s=request_timeout,
-                   startup_timeout_s=startup_timeout, persona_mode="off", open_tools=False)
+    return replace(
+        config, profile=profile, host="127.0.0.1", request_timeout_s=defaults.request_timeout_s,
+        startup_timeout_s=defaults.startup_timeout_s, persona_mode="off", open_tools=False,
+    )
 
 
 def benchmark_config(args, model, level):
@@ -825,7 +825,7 @@ def make_manifest(args, jobs):
             "checkpoint": spec.checkpoint, "repository": spec.repository,
             "revision": spec.revision, "expected_sha256": spec.sha256, "architecture": spec.architecture,
             "filename": model.name, "size_bytes": model.stat().st_size if model.is_file() else None,
-            "quantization_from_filename": "Q4_K_M",
+            "quantization_from_filename": spec.quantization,
             "sampling": {**spec.sampling, "chat_temperature": spec.chat_temperature},
             "server_args": list(spec.server_args),
             "chat_template": "embedded GGUF Jinja",

@@ -12,6 +12,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from tests.server_fixture import SYNTHETIC_ELF, SYNTHETIC_GGUF, ServerHost
+
 from evals.benchmark.metrics import BenchmarkClient
 from evals.benchmark.runner import DATASETS, fixture_registry, load_cases, make_scan_pair
 from evals.benchmark.scoring import same_json
@@ -50,8 +52,9 @@ class TestAgentDeadline(unittest.TestCase):
         config = load_config("fast", "medium", env_file=self.root / "missing.env")
         model = self.root / "model"
         binary = self.root / "llama-server"
-        model.touch()
-        binary.touch()
+        model.write_bytes(SYNTHETIC_GGUF)
+        binary.write_bytes(SYNTHETIC_ELF)
+        binary.chmod(0o755)
         self.config = replace(config, state_file=self.root / "state.json", pid_file=self.root / "server.pid",
                               log_file=self.root / "server.log", server_bin=binary,
                               profile=replace(config.profile, model_path=model))
@@ -130,46 +133,70 @@ class TestAgentDeadline(unittest.TestCase):
 
     def test_startup_deadline_cleans_only_its_owned_scope(self):
         for exhausted in (False, True):
-            with self.subTest(exhausted=exhausted):
+            with self.subTest(exhausted=exhausted), tempfile.TemporaryDirectory() as directory:
                 self.clock.now = 0
-                process = Mock()
-                process.poll.return_value = None
+                root = Path(directory)
+                client = LlamaServerClient(replace(self.config, pid_file=root / "pid", state_file=root / "state",
+                                                   log_file=root / "log"))
+                host = ServerHost(self, root)
+                host.ready = False
 
-                def systemctl(command, **kwargs):
-                    self.assertLessEqual(kwargs["timeout"], 10)
-                    if exhausted:
+                def systemctl(command, timeout):
+                    self.assertLessEqual(timeout, 10)
+                    if exhausted and command[0] == "stop":
                         self.clock.advance(10)
                         raise subprocess.TimeoutExpired(command, 10)
-                    return SimpleNamespace(returncode=0, stdout="inactive\n")
+                    return host.systemctl(command, timeout)
 
                 with (
                     active_run(self.clock) as run,
-                    patch.object(self.client, "health", return_value=False),
-                    patch.object(self.client, "read_pid", return_value=None),
-                    patch.object(self.client, "_stop"),
-                    patch("tensey.llm_client.require_memory"),
-                    patch("tensey.llm_client.subprocess.Popen", return_value=process),
-                    patch("tensey.llm_client.subprocess.run", side_effect=systemctl) as system,
+                    patch("tensey.llm_client.systemctl", side_effect=systemctl) as system,
                     patch("tensey.llm_client.time.sleep", side_effect=self.clock.advance),
                 ):
                     with self.assertRaises(AgentInterruption) as failure:
-                        self.client.ensure_running()
+                        client.ensure_running()
                     self.assertEqual(failure.exception.code, "AGENT_DEADLINE_EXCEEDED")
                     self.assertTrue(run.evidence["scope_stop_requested"])
                     self.assertEqual(run.evidence["cleanup_verified"], not exhausted)
-                    self.assertEqual(system.call_count, 1 if exhausted else 2)
+                    launch_scope = host.launches[0][5].removeprefix("--unit=")
+                    self.assertEqual(system.call_args.args[0], ["stop", "--", launch_scope])
+                    self.assertEqual(client.config.state_file.exists(), exhausted)
+                    self.assertEqual(client.config.pid_file.exists(), exhausted)
                     if exhausted:
                         with self.assertRaises(TimeoutError):
                             run.cleanup_cap()
 
     def test_changed_scope_ownership_prevents_stop(self):
         with (active_run(self.clock) as run, patch.object(self.client, "_read_state", return_value={"run_id": "other"}),
-              patch("tensey.llm_client.subprocess.run") as system):
+              patch("tensey.llm_client.systemctl") as system):
             process = Mock()
             self.client._cancel_startup(process, "mine")
             self.assertFalse(run.evidence["cleanup_verified"])
         process.terminate.assert_not_called()
         system.assert_not_called()
+
+    def test_deadline_during_switch_records_previous_stop_as_unresolved(self):
+        host = ServerHost(self, self.root)
+        self.client.ensure_running()
+        state = self.config.state_file.read_text()
+        target = LlamaServerClient(replace(self.config, profile=replace(self.config.profile, threads=1)))
+
+        def expire(command, timeout):
+            self.assertEqual(command[:2], ["stop", "--"])
+            self.assertLessEqual(timeout, 1)
+            raise AgentInterruption("AGENT_DEADLINE_EXCEEDED", "The Agent deadline expired.")
+
+        with (
+            active_run(self.clock) as run,
+            patch("tensey.llm_client.systemctl", side_effect=expire),
+            self.assertRaises(AgentInterruption),
+        ):
+            target.ensure_running()
+        self.assertTrue(run.evidence["previous_scope_stop_requested"])
+        self.assertIsNone(run.evidence["previous_scope_terminated"])
+        self.assertNotIn("cleanup_verified", run.evidence)
+        self.assertEqual(self.config.state_file.read_text(), state)
+        self.assertEqual(len(host.launches), 1)
 
     def test_scan_deadline_preserves_completed_target_and_unknown_inflight_outcome(self):
         one, two = (self.root / name for name in ("one", "two"))

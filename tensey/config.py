@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from tensey.hardware import detect_physical_cores
-from tensey.models import MODELS, ModelSpec, resolve_model_id
+from tensey.models import MODELS, PROFILE_LEVELS, ModelSpec, get_profile_defaults, resolve_model_id
+from tensey.server_runtime import PARALLEL_SLOTS, http_url, profile_signature
 
 
 def get_default_env_file() -> Path:
@@ -80,26 +81,11 @@ def get_default_threads(
 
 
 VALID_MODELS = tuple(MODELS)
-VALID_LEVELS = ("low", "medium", "high")
+VALID_LEVELS = PROFILE_LEVELS
 VALID_PERSONA_MODES = ("auto", "on", "off")
 CONTEXT_RESERVE_TOKENS = 1
 
 MODEL_FILES = {model_id: spec.filename for model_id, spec in MODELS.items()}
-
-# (threads_cap, ctx_size, max_tokens, chat_max_tokens, max_steps, max_tool_output_chars,
-#  max_history_chars, request_timeout_s, startup_timeout_s)
-_PROFILE_MATRIX: dict[tuple[str, str], tuple[int | None, int, int, int, int, int, int, float, float]] = {
-    ("fast", "low"):    (6,    2048, 256,  384, 2,  900, 1400,  60.0, 30.0),
-    ("fast", "medium"): (6,    3072, 384,  512, 3, 1200, 2200,  60.0, 30.0),
-    ("fast", "high"):   (8,    4096, 448,  640, 3, 1600, 2800,  90.0, 30.0),
-    ("balanced", "low"):    (6,    3072, 320,  448, 3, 1200, 2000,  60.0, 30.0),
-    ("balanced", "medium"): (8,    4096, 448,  640, 4, 1600, 3000, 120.0, 30.0),
-    ("balanced", "high"):   (None, 6144, 640,  896, 5, 2200, 4200, 150.0, 30.0),
-    ("power",    "low"):    (8,    4096, 384,  512, 3, 1600, 2800, 150.0, 60.0),
-    ("power",    "medium"): (None, 6144, 640,  768, 4, 2200, 4200, 240.0, 60.0),
-    ("power",    "high"):   (None, 8192, 768, 1024, 5, 2800, 5600, 300.0, 60.0),
-}
-
 
 @dataclass(frozen=True)
 class ModelProfile:
@@ -126,13 +112,7 @@ class ModelProfile:
     @property
     def server_signature(self) -> dict[str, object]:
         """Server-side parameters that require restarting llama-server when changed."""
-        return {
-            "model_path": str(self.model_path),
-            "ctx_size": self.ctx_size,
-            "threads": self.threads,
-            "parallel": 1,
-            "model_args": list(self.model_spec.server_args),
-        }
+        return profile_signature(self.model_path, self.ctx_size, self.threads, PARALLEL_SLOTS, self.model_spec.server_args)
 
 
 @dataclass(frozen=True)
@@ -155,7 +135,7 @@ class TenseyConfig:
 
     @property
     def base_url(self) -> str:
-        return f"http://{self.host}:{self.port}"
+        return http_url(self.host, self.port)
 
 
 def _env_positive_int(key: str, default: int, file_env: dict[str, str]) -> int:
@@ -182,21 +162,15 @@ def get_profile(
     """Build a ModelProfile for the given (model, level) pair with optional env overrides."""
     model = resolve_model_id(model)
     spec = MODELS[model]
-    if level not in VALID_LEVELS:
-        valid = ", ".join(VALID_LEVELS)
-        raise ValueError(f"Unknown level {level!r}. Valid levels: {valid}")
+    defaults = get_profile_defaults(model, level)
 
     env_map = file_env or {}
     models_dir = (storage_dir or get_default_storage_dir(env_map)) / "models"
-    (
-        cap, ctx_size, max_tokens, chat_max_tokens, max_steps, max_tool_out, max_hist, req_to, start_to,
-    ) = _PROFILE_MATRIX[(model, level)]
-    resolved_threads = threads if threads is not None else get_default_threads(env_map, cap=cap)
-    ctx_size = _env_positive_int("TENSEY_CTX_SIZE", ctx_size, env_map)
-    max_tokens = _env_positive_int("TENSEY_MAX_TOKENS", max_tokens, env_map)
-    if _env_get("TENSEY_MAX_TOKENS", None, env_map):
-        chat_max_tokens = max_tokens
-    chat_max_tokens = _env_positive_int("TENSEY_CHAT_MAX_TOKENS", chat_max_tokens, env_map)
+    resolved_threads = threads if threads is not None else get_default_threads(env_map, cap=defaults.threads_cap)
+    ctx_size = _env_positive_int("TENSEY_CTX_SIZE", defaults.ctx_size, env_map)
+    max_tokens = _env_positive_int("TENSEY_MAX_TOKENS", defaults.max_tokens, env_map)
+    chat_default = max_tokens if _env_get("TENSEY_MAX_TOKENS", None, env_map) else defaults.chat_max_tokens
+    chat_max_tokens = _env_positive_int("TENSEY_CHAT_MAX_TOKENS", chat_default, env_map)
     for setting, output_tokens in (("TENSEY_MAX_TOKENS", max_tokens), ("TENSEY_CHAT_MAX_TOKENS", chat_max_tokens)):
         if ctx_size - output_tokens - CONTEXT_RESERVE_TOKENS < 1:
             raise ValueError(f"{setting} leaves no input space in TENSEY_CTX_SIZE={ctx_size}")
@@ -210,11 +184,11 @@ def get_profile(
         ctx_size=ctx_size,
         max_tokens=max_tokens,
         chat_max_tokens=chat_max_tokens,
-        max_steps=_env_positive_int("TENSEY_MAX_STEPS", max_steps, env_map),
-        max_tool_output_chars=_env_positive_int("TENSEY_MAX_TOOL_OUTPUT_CHARS", max_tool_out, env_map),
-        max_history_chars=_env_positive_int("TENSEY_MAX_HISTORY_CHARS", max_hist, env_map),
-        request_timeout_s=req_to,
-        startup_timeout_s=start_to,
+        max_steps=_env_positive_int("TENSEY_MAX_STEPS", defaults.max_steps, env_map),
+        max_tool_output_chars=_env_positive_int("TENSEY_MAX_TOOL_OUTPUT_CHARS", defaults.max_tool_output_chars, env_map),
+        max_history_chars=_env_positive_int("TENSEY_MAX_HISTORY_CHARS", defaults.max_history_chars, env_map),
+        request_timeout_s=defaults.request_timeout_s,
+        startup_timeout_s=defaults.startup_timeout_s,
     )
 
 
