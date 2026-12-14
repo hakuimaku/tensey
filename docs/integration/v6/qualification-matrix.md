@@ -2,6 +2,8 @@
 
 Qualified December 14, 2026 using isolated HakuSpace and Tensey fixtures. This matrix covers knowledge discovery, retrieval and integration. The [P0/K1 baseline](baseline-results.md) records the earlier desktop results.
 
+The [M1.1 regression matrix](m1.1-qualification-matrix.md) records the later cross-repository qualification and current project gates.
+
 | Gate | Result | Evidence |
 |---|---|---|
 | Knowledge Engine correctness | **GO** | 131/131 entries discovered in each source, copy and symlink fixture. All five scopes and roles covered. Paired fixtures check K1 parser agreement, malformed input, filesystem boundaries, invalidation and bounded reads. |
