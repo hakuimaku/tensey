@@ -104,6 +104,24 @@ class ModelProfile:
     max_history_chars: int = 2400
     request_timeout_s: float = 60.0
     startup_timeout_s: float = 30.0
+    gpu_layers: int = 0
+    global_gpu_layers: int | None = None
+    model_gpu_layers: int | None = None
+
+    @property
+    def gpu_configuration(self) -> dict[str, int | str | None]:
+        source = "default"
+        if self.model_gpu_layers is not None:
+            source = "model_override"
+        elif self.global_gpu_layers is not None:
+            source = "global"
+        return {
+            "model": self.model,
+            "global_layers": self.global_gpu_layers,
+            "model_override_layers": self.model_gpu_layers,
+            "effective_layers": self.gpu_layers,
+            "configuration_source": source,
+        }
 
     @property
     def model_spec(self) -> ModelSpec:
@@ -112,7 +130,10 @@ class ModelProfile:
     @property
     def server_signature(self) -> dict[str, object]:
         """Server-side parameters that require restarting llama-server when changed."""
-        return profile_signature(self.model_path, self.ctx_size, self.threads, PARALLEL_SLOTS, self.model_spec.server_args)
+        return profile_signature(
+            self.model_path, self.ctx_size, self.threads, PARALLEL_SLOTS, self.model_spec.server_args,
+            self.gpu_layers,
+        )
 
 
 @dataclass(frozen=True)
@@ -151,6 +172,19 @@ def _env_positive_int(key: str, default: int, file_env: dict[str, str]) -> int:
     return value
 
 
+def _env_gpu_layers(key: str, file_env: dict[str, str]) -> int | None:
+    raw = _env_get(key, None, file_env)
+    if raw is None:
+        return None
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise ValueError(f"{key} must be a non-negative integer") from exc
+    if value < 0:
+        raise ValueError(f"{key} must be a non-negative integer")
+    return value
+
+
 def get_profile(
     model: str = "balanced",
     level: str = "medium",
@@ -165,6 +199,8 @@ def get_profile(
     defaults = get_profile_defaults(model, level)
 
     env_map = file_env or {}
+    global_gpu_layers = _env_gpu_layers("TENSEY_GPU_LAYERS", env_map)
+    model_gpu_layers = _env_gpu_layers(f"TENSEY_{model.upper()}_GPU_LAYERS", env_map)
     models_dir = (storage_dir or get_default_storage_dir(env_map)) / "models"
     resolved_threads = threads if threads is not None else get_default_threads(env_map, cap=defaults.threads_cap)
     ctx_size = _env_positive_int("TENSEY_CTX_SIZE", defaults.ctx_size, env_map)
@@ -189,6 +225,9 @@ def get_profile(
         max_history_chars=_env_positive_int("TENSEY_MAX_HISTORY_CHARS", defaults.max_history_chars, env_map),
         request_timeout_s=defaults.request_timeout_s,
         startup_timeout_s=defaults.startup_timeout_s,
+        gpu_layers=model_gpu_layers if model_gpu_layers is not None else (global_gpu_layers or 0),
+        global_gpu_layers=global_gpu_layers,
+        model_gpu_layers=model_gpu_layers,
     )
 
 

@@ -26,7 +26,7 @@ from tensey.hardware import HardwareGuardError
 from tensey.llm_supervisor import MIB, memory_cgroup, require_memory, write_runtime_file
 from tensey.server_runtime import (
     PROC_ROOT, STATE_VERSION, Process, Scope, StartupSettings, boot_id, endpoint_at, file_identity,
-    has_supervisor, inspect_scope, process_group, read_process, systemctl,
+    has_supervisor, inspect_scope, observed_gpu_layers, process_group, read_process, systemctl,
 )
 
 
@@ -159,6 +159,9 @@ class LlamaServerClient:
         return profile if isinstance(profile, str) else None
 
     def _matches_active_server(self, state: dict[str, Any], settings: StartupSettings) -> bool:
+        offloaded = state.get("offloaded_gpu_layers")
+        if settings.gpu_layers and (type(offloaded) is not int or not 0 < offloaded <= settings.gpu_layers):
+            return False
         return all(type(state.get(key)) is type(value) and state[key] == value
                    for key, value in settings.identity.items())
 
@@ -320,46 +323,74 @@ class LlamaServerClient:
             str(self._failure_file), run_id, str(settings.memory_max_mb), str(settings.reserve_mb), *settings.argv,
         ]
         try:
-            with self.config.log_file.open("ab") as log:
+            log = self.config.log_file.open("a+b" if settings.gpu_layers else "ab")
+        except OSError as exc:
+            self._clear_tracking()
+            raise LlamaServerError(f"Cannot open the llama-server log: {exc}") from exc
+
+        with log:
+            try:
+                log_offset = os.fstat(log.fileno()).st_size if settings.gpu_layers else 0
                 proc = subprocess.Popen(
                     launcher, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
                 )
-        except OSError as exc:
-            self._clear_tracking()
-            raise LlamaServerError(f"Cannot start a memory-limited llama-server: {exc}") from exc
+            except OSError as exc:
+                self._clear_tracking()
+                raise LlamaServerError(f"Cannot start a memory-limited llama-server: {exc}") from exc
 
-        deadline = time.monotonic() + timeout_s
-        try:
-            while time.monotonic() < deadline:
-                check_deadline()
-                if message := self._failure_message(run_id):
-                    raise HardwareGuardError(message)
-                if (status := proc.poll()) is not None:
-                    raise LlamaServerError(
-                        f"Memory-limited llama-server exited early (code {status}). "
-                        f"Check the systemd user scope and {self.config.log_file}."
-                    )
-                if self._read_pid_file() is not None:
-                    scope, child = self._owned_scope(state, cap_timeout)
-                    if scope is not None and child is not None and self._verify_target(settings, scope, child):
-                        check_deadline()
-                        state.update(
-                            pid=child.pid, pid_start_ticks=child.start_ticks, boot_id=boot_id(),
-                            scope_cgroup=str(scope.group), scope_invocation_id=scope.invocation_id,
-                            scope_inode=list(scope.inode),
+            deadline = time.monotonic() + timeout_s
+            gpu_log_deadline = None
+            try:
+                while time.monotonic() < deadline:
+                    check_deadline()
+                    if message := self._failure_message(run_id):
+                        raise HardwareGuardError(message)
+                    if (status := proc.poll()) is not None:
+                        raise LlamaServerError(
+                            f"Memory-limited llama-server exited early (code {status}). "
+                            f"Check the systemd user scope and {self.config.log_file}."
                         )
-                        write_runtime_file(self.config.state_file, json.dumps(state))
-                        self._server_run_id, self._server_settings = run_id, settings
-                        return
-                time.sleep(cap_timeout(0.25))
-            check_deadline()
-            raise LlamaServerError(f"Timed out waiting for llama-server at {self.config.base_url} after {timeout_s:.1f}s")
-        except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, LlamaServerError,
-                OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
-            verified = self._cancel_startup(proc, run_id)
-            if not verified and isinstance(exc, (LlamaServerError, OSError, ValueError)):
-                raise LlamaServerError(f"{exc} Startup cleanup could not be verified.") from exc
-            raise
+                    if self._read_pid_file() is not None:
+                        scope, child = self._owned_scope(state, cap_timeout)
+                        if scope is not None and child is not None and self._verify_target(settings, scope, child):
+                            offloaded = (
+                                observed_gpu_layers(log.fileno(), log_offset, settings.gpu_layers)
+                                if settings.gpu_layers else 0
+                            )
+                            if offloaded is None:
+                                # llama.cpp can flush its log after its health endpoint becomes ready.
+                                now = time.monotonic()
+                                if gpu_log_deadline is None:
+                                    gpu_log_deadline = min(deadline, now + 1.0)
+                                if now >= gpu_log_deadline:
+                                    break
+                                time.sleep(cap_timeout(min(0.1, gpu_log_deadline - now)))
+                                continue
+                            check_deadline()
+                            state.update(
+                                pid=child.pid, pid_start_ticks=child.start_ticks, boot_id=boot_id(),
+                                scope_cgroup=str(scope.group), scope_invocation_id=scope.invocation_id,
+                                scope_inode=list(scope.inode), offloaded_gpu_layers=offloaded,
+                            )
+                            write_runtime_file(self.config.state_file, json.dumps(state))
+                            self._server_run_id, self._server_settings = run_id, settings
+                            return
+                    time.sleep(cap_timeout(0.25))
+                check_deadline()
+                if gpu_log_deadline is not None:
+                    raise LlamaServerError(
+                        "llama-server did not report a positive GPU layer offload with a GPU model buffer for this launch. "
+                        f"Check GPU support and {self.config.log_file}."
+                    )
+                raise LlamaServerError(
+                    f"Timed out waiting for llama-server at {self.config.base_url} after {timeout_s:.1f}s"
+                )
+            except (AgentInterruption, KeyboardInterrupt, HardwareGuardError, LlamaServerError,
+                    OSError, ValueError, IndexError, subprocess.SubprocessError) as exc:
+                verified = self._cancel_startup(proc, run_id)
+                if not verified and isinstance(exc, (LlamaServerError, OSError, ValueError)):
+                    raise LlamaServerError(f"{exc} Startup cleanup could not be verified.") from exc
+                raise
 
     def _verify_target(self, settings: StartupSettings, scope: Scope, child: Process) -> bool:
         exe = (PROC_ROOT / str(child.pid) / "exe").stat()

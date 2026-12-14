@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 import urllib.error
@@ -12,18 +13,23 @@ from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
-from tensey.cli import cmd_ask, cmd_server, cmd_status
+from tensey.cli import cmd_ask, cmd_doctor, cmd_server, cmd_status
 from tensey.config import load_config
 from tensey.hardware import HardwareGuardError, HardwareStatus
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.llm_supervisor import memory_cgroup
 from tensey.protocol import emit_jsonl
-from tensey.server_runtime import Process, endpoint_at, inspect_scope, read_process
+from tensey.server_runtime import (
+    STARTUP_LOG_LIMIT, Process, StartupSettings, endpoint_at, gpu_diagnostics, inspect_scope, read_process,
+)
 from tests.server_fixture import SYNTHETIC_ELF, SYNTHETIC_GGUF, ServerHost
 
 
 RAW_HEALTH = LlamaServerClient.health
 HEALTHY = HardwareStatus(45, "fixture", 12000, 16000, True, "fixture")
+TENSOR_LOAD = b"load_tensors: loading model tensors, this can take a while...\n"
+LAYER_SUMMARY = b"load_tensors: offloaded 4/24 layers to GPU\n"
+GPU_LOG = TENSOR_LOAD + LAYER_SUMMARY + b"load_tensors:      Vulkan0 model buffer size =  304.25 MiB\n"
 
 
 class TestModelSwitching(unittest.TestCase):
@@ -51,6 +57,16 @@ class TestModelSwitching(unittest.TestCase):
     def state(self):
         return json.loads(self.fast.config.state_file.read_text())
 
+    def gpu_client(self, layers, **changes):
+        profile = replace(self.fast.config.profile, gpu_layers=layers)
+        return LlamaServerClient(replace(self.fast.config, profile=profile, **changes))
+
+    def set_startup_log(self, output):
+        def spawn(argv, **kwargs):
+            os.write(kwargs["stdout"].fileno(), output)
+            return self.host.spawn(argv, **kwargs)
+        self.host.popen.side_effect = spawn
+
     def test_alias_and_request_only_changes_reuse_scope(self):
         self.fast.ensure_running()
         state = self.state()
@@ -64,6 +80,37 @@ class TestModelSwitching(unittest.TestCase):
         self.assertEqual(alias.read_pid(), state["pid"])
         self.assertEqual(len(self.host.launches), 1)
         self.assertEqual(len(self.host.verified_memory), 2)
+
+    def test_per_model_override_changes_only_effective_runtime_identity(self):
+        self.fast.ensure_running()
+        cpu = self.state()
+        with patch.dict(os.environ, {"TENSEY_POWER_GPU_LAYERS": "8"}):
+            self.client("1.5b").ensure_running()
+        self.assertEqual(self.state(), cpu)
+
+        self.set_startup_log(GPU_LOG)
+        with patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "0", "TENSEY_FAST_GPU_LAYERS": "4"}):
+            gpu = self.client("1.5b")
+            gpu.ensure_running()
+        active = self.state()
+        self.assertNotEqual(active["pid"], cpu["pid"])
+        self.assertEqual(active["gpu_layers"], 4)
+        self.assertEqual(active["offloaded_gpu_layers"], 4)
+        self.assertNotIn(cpu["scope"], self.host.scopes)
+        argv = self.host.launches[-1]
+        self.assertEqual(argv[argv.index("--n-gpu-layers") + 1], "4")
+
+        with patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "4", "TENSEY_POWER_GPU_LAYERS": "1"}):
+            self.client("fast").ensure_running()
+        self.assertEqual(self.state(), active)
+
+        with patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "4", "TENSEY_FAST_GPU_LAYERS": "0"}):
+            self.client("fast").ensure_running()
+        self.assertNotEqual(self.state()["pid"], active["pid"])
+        self.assertNotIn(active["scope"], self.host.scopes)
+        argv = self.host.launches[-1]
+        self.assertEqual(argv[argv.index("--n-gpu-layers") + 1], "0")
+        self.assertEqual(argv[argv.index("--device") + 1], "none")
 
     def test_server_settings_changes_replace_only_after_previous_stop(self):
         self.fast.ensure_running()
@@ -117,6 +164,136 @@ class TestModelSwitching(unittest.TestCase):
                 self.assertIn(("stop", old["scope"]), self.host.events)
                 key = "executable_identity" if path == self.binary else "model_identity"
                 self.assertNotEqual(new[key], old[key])
+
+    def test_gpu_layer_and_executable_changes_use_safe_replacement(self):
+        self.fast.ensure_running()
+        old = self.state()
+        self.set_startup_log(GPU_LOG)
+        gpu = self.gpu_client(4)
+        self.assertNotEqual(
+            StartupSettings.from_config(gpu.config).identity, StartupSettings.from_config(self.fast.config).identity,
+        )
+        new_bin = self.root / "llama-server-vulkan"
+        new_bin.write_bytes(SYNTHETIC_ELF)
+        new_bin.chmod(0o700)
+        for target in (gpu, self.gpu_client(8), self.gpu_client(8, server_bin=new_bin), self.fast):
+            layers = target.config.profile.gpu_layers
+            with self.subTest(binary=target.config.server_bin, layers=layers):
+                target.ensure_running()
+                current = self.state()
+                self.assertEqual(current["gpu_layers"], layers)
+                self.assertEqual(current["offloaded_gpu_layers"], 4 if layers else 0)
+                self.assertEqual(current["server_bin"], str(target.config.server_bin))
+                self.assertEqual(current["memory_max_mb"], old["memory_max_mb"])
+                self.assertEqual(self.host.events[-3:], [
+                    ("stop", old["scope"]), ("admit", old["reserve_mb"], old["memory_max_mb"]), "launch",
+                ])
+                argv = self.host.launches[-1]
+                self.assertEqual(argv[argv.index("--n-gpu-layers") + 1], str(layers))
+                self.assertEqual("--device" in argv, layers == 0)
+                if layers:
+                    self.assertEqual(argv[argv.index("--log-verbosity") + 1], "4")
+                self.assertIn("--property=MemorySwapMax=0", argv)
+                self.assertEqual(set(self.host.scopes), {current["scope"]})
+                target.ensure_running()
+                self.assertEqual(self.state(), current)
+                old = current
+
+    def test_pre_gpu_state_is_replaced_under_existing_ownership_rules(self):
+        self.fast.ensure_running()
+        old = self.state()
+        old.pop("gpu_layers")
+        old.pop("offloaded_gpu_layers")
+        self.fast.config.state_file.write_text(json.dumps(old))
+        self.assertEqual(self.fast.read_pid(), old["pid"])
+        self.fast.ensure_running()
+        self.assertIn(("stop", old["scope"]), self.host.events)
+        self.assertEqual(self.state()["offloaded_gpu_layers"], 0)
+
+    def test_gpu_startup_rejects_missing_stale_and_dry_run_evidence_with_cleanup(self):
+        gpu = self.gpu_client(4)
+        gpu.config.pid_file.parent.mkdir(parents=True, exist_ok=True)
+        gpu.config.log_file.write_bytes(GPU_LOG)
+        for output in (
+            b"",
+            TENSOR_LOAD + b"load_tensors: offloaded 0/24 layers to GPU\n",
+            TENSOR_LOAD + LAYER_SUMMARY + b"load_tensors:  Vulkan_Host model buffer size =  304.25 MiB\n",
+            TENSOR_LOAD + LAYER_SUMMARY + b"load_tensors:       Vulkan0 model buffer size =    0.00 MiB\n",
+            b"print_info: no_alloc              = 1\n" + GPU_LOG,
+            GPU_LOG + TENSOR_LOAD,
+            GPU_LOG + b"x" * STARTUP_LOG_LIMIT,
+        ):
+            with self.subTest(output_size=len(output)), self.assertRaisesRegex(LlamaServerError, "positive GPU layer"):
+                self.set_startup_log(output)
+                gpu.ensure_running(startup_timeout_s=0.12)
+            self.assertFalse(gpu.config.pid_file.exists())
+            self.assertFalse(gpu.config.state_file.exists())
+            self.assertEqual(self.host.scopes, {})
+        self.set_startup_log(b"print_info: no_alloc = 0\n" + GPU_LOG)
+        gpu.ensure_running()
+        self.assertEqual(self.state()["offloaded_gpu_layers"], 4)
+
+    def test_gpu_diagnostics_keep_requested_and_verified_offload_distinct(self):
+        gpu = self.gpu_client(8)
+        self.set_startup_log(GPU_LOG)
+        gpu.ensure_running()
+        self.assertEqual(self.state()["gpu_layers"], 8)
+        with patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "4", "TENSEY_FAST_GPU_LAYERS": "16"}):
+            next_config = self.client("1.5b").config
+        output = subprocess.CompletedProcess(
+            [], 0, "Available devices:\n  Vulkan0: Intel Iris Xe Graphics (1024 MiB, 512 MiB free)\n", "",
+        )
+        with (
+            patch("tensey.cli.check_hardware", return_value=HEALTHY),
+            patch("tensey.setup.check_hardware", return_value=HEALTHY),
+            patch("tensey.setup._server_version", return_value="fixture"),
+            patch("tensey.server_runtime.subprocess.run", return_value=output) as probe,
+        ):
+            with redirect_stdout(io.StringIO()) as status:
+                self.assertEqual(cmd_status(next_config), 0)
+            with redirect_stdout(io.StringIO()) as doctor:
+                self.assertEqual(cmd_doctor(next_config), 0)
+        status_info = json.loads(status.getvalue())
+        doctor_server = json.loads(doctor.getvalue())["server"]
+        self.assertEqual(status_info["server_bin"], str(self.binary))
+        self.assertEqual(doctor_server["bin_path"], str(self.binary))
+        self.assertEqual(doctor_server["gpu"], status_info["gpu"])
+        info = status_info["gpu"]
+        self.assertEqual(
+            (info["configured_layers"], info["requested_mode"], info["active_requested_layers"], info["offloaded_layers"]),
+            (16, "gpu_offload", 8, 4),
+        )
+        self.assertEqual(info["device_availability"], "available")
+        self.assertEqual(
+            [info[key] for key in ("model", "global_layers", "model_override_layers",
+                                  "effective_layers", "configuration_source")],
+            ["fast", 4, 16, 16, "model_override"],
+        )
+        self.assertEqual(info["devices"][0]["backend"], "Vulkan")
+        self.assertEqual(info["devices"][0]["name"], "Vulkan0")
+        self.assertEqual(info["warnings"], [])
+        for call in probe.call_args_list:
+            self.assertEqual(call.args[0], [self.binary, "--list-devices"])
+            self.assertEqual(call.kwargs["timeout"], 3)
+
+    def test_gpu_diagnostics_warn_for_missing_or_unconfirmed_devices(self):
+        for output, availability in (
+            ("Available devices:\n  (none)\n", "unavailable"),
+            ("Available devices:\n  BLAS: OpenBLAS\n", "unknown"),
+            ("unexpected probe output\n", "unknown"),
+        ):
+            with self.subTest(output=output), patch("tensey.server_runtime.subprocess.run") as run:
+                run.return_value.stdout = output
+                info = gpu_diagnostics(self.binary, 4, None)
+                self.assertEqual(info["device_availability"], availability)
+                self.assertEqual(info["devices"], [])
+                self.assertIsNone(info["offloaded_layers"])
+                self.assertTrue(info["warnings"])
+        with patch("tensey.server_runtime.subprocess.run", side_effect=subprocess.TimeoutExpired([], 3)):
+            info = gpu_diagnostics(self.binary, 0, None)
+            self.assertEqual(info["requested_mode"], "cpu_only")
+            self.assertEqual(info["device_availability"], "unknown")
+            self.assertEqual(info["warnings"], [])
 
     def test_missing_invalid_or_conflicting_target_leaves_scope_active(self):
         self.fast.ensure_running()
@@ -412,6 +589,7 @@ class TestModelSwitching(unittest.TestCase):
                 patch("tensey.llm_client.urllib.request.urlopen",
                       side_effect=lambda *_args, **_kwargs: io_response(endpoint_ok)) as probe,
                 patch("tensey.cli.check_hardware", return_value=HEALTHY),
+                patch("tensey.server_runtime.subprocess.run", side_effect=OSError("fixture ELF")),
                 redirect_stdout(io.StringIO()) as out,
             ):
                 self.assertEqual(cmd_status(config), 0)

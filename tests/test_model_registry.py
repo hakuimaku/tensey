@@ -249,7 +249,7 @@ class TestModelRegistryParity(unittest.TestCase):
                     model_args += ["--reasoning", "off", "--reasoning-budget", "0"]
                 signature = {
                     "model_path": str(profile.model_path), "ctx_size": ctx, "threads": threads,
-                    "parallel": 1, "model_args": model_args,
+                    "parallel": 1, "model_args": model_args, "gpu_layers": 0,
                 }
                 self.assertEqual(profile.server_signature, signature)
                 client = LlamaServerClient(config)
@@ -258,6 +258,7 @@ class TestModelRegistryParity(unittest.TestCase):
                 for key, value in {
                     **signature, "profile": f"{model}/{level}", "memory_max_mb": budget, "reserve_mb": 3072,
                     "server_bin": str(binary), "host": "127.0.0.2", "port": 9876, "state_version": 2,
+                    "offloaded_gpu_layers": 0,
                 }.items():
                     self.assertEqual(state[key], value)
                 self.assertTrue(state["scope"].endswith(f"-{state['run_id']}.scope"))
@@ -269,7 +270,8 @@ class TestModelRegistryParity(unittest.TestCase):
                     sys.executable, "-m", "tensey.llm_supervisor", state["scope"],
                     str(config.pid_file), str(client._failure_file), state["run_id"], str(budget), "3072",
                     str(binary), "-m", str(profile.model_path), "--host", "127.0.0.2", "--port", "9876",
-                    "-t", str(threads), "-c", str(ctx), "--parallel", "1", *model_args,
+                    "-t", str(threads), "-c", str(ctx), "--parallel", "1",
+                    "--n-gpu-layers", "0", "--device", "none", *model_args,
                 ])
                 settings = StartupSettings.from_config(config)
                 for field in signature:
@@ -286,8 +288,7 @@ class TestModelRegistryParity(unittest.TestCase):
             patch("tensey.setup.LlamaServerClient") as client,
         ):
             client.return_value.health.return_value = False
-            client.return_value.read_pid.return_value = None
-            client.return_value.read_active_profile.return_value = None
+            client.return_value.read_active_state.return_value = None
             result = run_setup(config, env_file=self.env_file, model="7b", level="high",
                                event_fn=lambda event, data: events.append((event, data)))
         models_dir = self.root / "tensey" / "models"

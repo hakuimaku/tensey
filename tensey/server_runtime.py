@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import os
+import re
 import socket
 import stat
 import subprocess
@@ -24,6 +25,14 @@ STATE_VERSION = 2
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 PROC_ROOT = Path("/proc")
 Address = ipaddress.IPv4Address | ipaddress.IPv6Address
+STARTUP_LOG_LIMIT = 1024 * 1024
+_TENSOR_LOAD = re.compile(rb"(?:load_tensors|llm_load_tensors): loading model tensors")
+_OFFLOAD_SUMMARY = re.compile(rb"(?:load_tensors|llm_load_tensors): offloaded ([0-9]{1,10})/([0-9]{1,10}) layers to GPU")
+_ALLOCATION_MODE = re.compile(rb"print_info: no_alloc\s*=\s*([01])")
+_MODEL_BUFFER = re.compile(
+    rb"(?:load_tensors|llm_load_tensors):[ \t]+([A-Za-z0-9_]+)[ \t]+model buffer size[ \t]*=[ \t]*([0-9]+\.[0-9]+) MiB",
+)
+_GPU_BACKEND = re.compile(r"(Vulkan|SYCL|CUDA|ROCm|HIP|Metal|MUSA|OpenCL|Kompute|WebGPU)[0-9]*", re.IGNORECASE)
 
 
 def http_url(host: str, port: int) -> str:
@@ -31,8 +40,13 @@ def http_url(host: str, port: int) -> str:
     return f"http://{authority}:{port}"
 
 
-def profile_signature(path: Path, context: int, threads: int, slots: int, args: tuple[str, ...]) -> dict[str, object]:
-    return {"model_path": str(path), "ctx_size": context, "threads": threads, "parallel": slots, "model_args": list(args)}
+def profile_signature(
+    path: Path, context: int, threads: int, slots: int, args: tuple[str, ...], gpu_layers: int,
+) -> dict[str, object]:
+    return {
+        "model_path": str(path), "ctx_size": context, "threads": threads, "parallel": slots,
+        "model_args": list(args), "gpu_layers": gpu_layers,
+    }
 
 
 def file_identity(info: os.stat_result) -> tuple[int, ...]:
@@ -49,6 +63,7 @@ class StartupSettings:
     threads: int
     slots: int
     model_args: tuple[str, ...]
+    gpu_layers: int
     executable_identity: tuple[int, ...]
     model_identity: tuple[int, ...]
     memory_max_mb: int
@@ -89,21 +104,24 @@ class StartupSettings:
             raise ValueError(f"No TCP address for llama-server host {config.host!r}")
         return cls(
             binary, model, config.host, config.port, profile.ctx_size, profile.threads, PARALLEL_SLOTS,
-            profile.model_spec.server_args, file_identity(executable_stat), file_identity(model_stat),
+            profile.model_spec.server_args, profile.gpu_layers, file_identity(executable_stat), file_identity(model_stat),
             memory_budget_mb(profile.model, model_stat.st_size, profile.ctx_size), config.min_avail_ram_mb, addresses,
         )
 
     @property
     def argv(self) -> list[str]:
+        # b12005 emits model tensor allocation details at trace verbosity.
+        offload_args = ["--log-verbosity", "4"] if self.gpu_layers else ["--device", "none"]
         return [
             str(self.executable), "-m", str(self.model_path), "--host", self.host, "--port", str(self.port),
-            "-t", str(self.threads), "-c", str(self.context), "--parallel", str(self.slots), *self.model_args,
+            "-t", str(self.threads), "-c", str(self.context), "--parallel", str(self.slots),
+            "--n-gpu-layers", str(self.gpu_layers), *offload_args, *self.model_args,
         ]
 
     @property
     def identity(self) -> dict[str, object]:
         return {
-            **profile_signature(self.model_path, self.context, self.threads, self.slots, self.model_args),
+            **profile_signature(self.model_path, self.context, self.threads, self.slots, self.model_args, self.gpu_layers),
             "state_version": STATE_VERSION, "server_bin": str(self.executable), "host": self.host, "port": self.port,
             "executable_identity": list(self.executable_identity), "model_identity": list(self.model_identity),
             "memory_max_mb": self.memory_max_mb, "reserve_mb": self.reserve_mb,
@@ -112,6 +130,76 @@ class StartupSettings:
     def files_match(self) -> bool:
         return (file_identity(self.executable.stat()) == self.executable_identity
                 and file_identity(self.model_path.stat()) == self.model_identity)
+
+
+def observed_gpu_layers(log_fd: int, offset: int, requested: int) -> int | None:
+    # pread leaves the append offset shared with the launcher untouched.
+    log = os.pread(log_fd, STARTUP_LOG_LIMIT + 1, offset)
+    if len(log) > STARTUP_LOG_LIMIT:
+        return None
+    # llama.cpp can log a dry-run count while fitting. Require evidence from the last tensor load.
+    loads = _TENSOR_LOAD.split(log)
+    if len(loads) < 2 or not (counts := _OFFLOAD_SUMMARY.findall(loads[-1])):
+        return None
+    if _ALLOCATION_MODE.findall(loads[-2])[-1:] == [b"1"]:
+        return None
+    # Some builds log the requested layer count even when all model buffers are on the CPU.
+    if not any(
+        _GPU_BACKEND.fullmatch(name.decode("ascii").removesuffix("_Private").removesuffix("_Mapped"))
+        and float(size) > 0
+        for name, size in _MODEL_BUFFER.findall(loads[-1])
+    ):
+        return None
+    loaded, total = map(int, counts[-1])
+    return loaded if 0 < loaded <= min(total, requested) else None
+
+
+def gpu_diagnostics(
+    executable: Path, gpu_layers: int, active_state: dict[str, object] | None,
+) -> dict[str, object]:
+    availability = "unknown"
+    devices = []
+    try:
+        result = subprocess.run(
+            [executable.resolve(), "--list-devices"], capture_output=True, text=True, errors="replace",
+            timeout=3, check=True,
+        )
+    except (OSError, RuntimeError, subprocess.SubprocessError):
+        pass
+    else:
+        # llama.cpp lists non-CPU accelerators too. Only identify backends with known GPU device names.
+        _, marker, rows = result.stdout.partition("Available devices:")
+        if marker:
+            for row in rows.splitlines():
+                name, sep, description = row.strip().partition(":")
+                if sep and (backend := _GPU_BACKEND.fullmatch(name)):
+                    devices.append({"backend": backend[1], "name": name, "description": description.strip()})
+            if devices:
+                availability = "available"
+            elif not rows.strip() or rows.strip() == "(none)":
+                availability = "unavailable"
+
+    warnings = []
+    if gpu_layers and availability == "unavailable":
+        warnings.append("The selected llama-server reports no offload devices. GPU startup may fail.")
+    elif gpu_layers and availability == "unknown":
+        warnings.append("GPU device availability could not be verified for the selected llama-server.")
+
+    active = active_state or {}
+    active_layers = active.get("gpu_layers")
+    offloaded = active.get("offloaded_gpu_layers")
+    if type(active_layers) is not int or type(offloaded) is not int or not 0 <= offloaded <= active_layers:
+        offloaded = None
+    return {
+        "configured_layers": gpu_layers,
+        "requested_mode": "gpu_offload" if gpu_layers else "cpu_only",
+        "device_availability": availability,
+        "devices": devices,
+        "active_server_bin": active.get("server_bin"),
+        "active_requested_layers": active_layers,
+        "offloaded_layers": offloaded,
+        "warnings": warnings,
+    }
 
 
 def _gguf_header(header: bytes) -> bool:

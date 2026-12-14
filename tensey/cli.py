@@ -39,6 +39,7 @@ from tensey.safety import (
     build_default_registry,
     lookup_manpage,
 )
+from tensey.server_runtime import gpu_diagnostics
 from tensey.setup import run_doctor, run_setup
 
 
@@ -114,6 +115,7 @@ def _collect_man_snippet(command_str: str, max_lines: int = 35) -> str:
 def cmd_status(config: TenseyConfig) -> int:
     hw = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
     client = LlamaServerClient(config)
+    active = client.read_active_state() or {}
     info = {
         "model": config.profile.model,
         "level": config.profile.level,
@@ -125,10 +127,15 @@ def cmd_status(config: TenseyConfig) -> int:
         "max_steps": config.profile.max_steps,
         "model_path": str(config.profile.model_path),
         "model_exists": config.profile.model_path.exists(),
+        "server_bin": str(config.server_bin),
         "server_bin_exists": config.server_bin.exists(),
         "server_healthy": client.health(),
-        "server_pid": client.read_pid(),
-        "active_profile": client.read_active_profile(),
+        "server_pid": active.get("pid"),
+        "active_profile": active.get("profile"),
+        "gpu": {
+            **config.profile.gpu_configuration,
+            **gpu_diagnostics(config.server_bin, config.profile.gpu_layers, active),
+        },
         "cpu_temp_c": hw.cpu_temp_c,
         "temp_source": hw.temp_source,
         "thermal_guard_active": hw.thermal_guard_active,

@@ -77,12 +77,76 @@ Tensey verifies the tracked process, launch identity, listener ownership and cgr
 
 Copy [.env.example](.env.example) to `~/.config/tensey/.env` and edit any knob directly:
 - Paths & defaults: `TENSEY_STORAGE_DIR`, `TENSEY_LLAMA_SERVER`, `TENSEY_MODEL`, `TENSEY_LEVEL`
-- Server & guards: `TENSEY_HOST`, `TENSEY_PORT`, `TENSEY_MAX_TEMP_C`, `TENSEY_MIN_AVAIL_RAM_MB`
+- Server & guards: `TENSEY_HOST`, `TENSEY_PORT`, `TENSEY_GPU_LAYERS`, `TENSEY_MAX_TEMP_C`, `TENSEY_MIN_AVAIL_RAM_MB`
 - Optional per-knob overrides: `TENSEY_THREADS`, `TENSEY_CTX_SIZE`, `TENSEY_MAX_TOKENS`, `TENSEY_CHAT_MAX_TOKENS`, `TENSEY_MAX_STEPS`, `TENSEY_MAX_TOOL_OUTPUT_CHARS`, `TENSEY_MAX_HISTORY_CHARS`, `TENSEY_STARTUP_TIMEOUT_S`, `TENSEY_REQUEST_TIMEOUT_S`
 
 `TENSEY_MAX_TOKENS` overrides the Agent budget and also supplies the Chat budget for older configurations. A nonempty `TENSEY_CHAT_MAX_TOKENS` takes priority for Chat. For each variable, the process environment takes priority over the config file. With both overrides unset, each mode uses its own matrix value. Both budgets must be positive integers and leave at least one input token plus the one-token context reserve.
 
 The startup timeout limits how long Tensey waits for a newly launched server to become ready. The request timeout applies to socket I/O for each HTTP request. Streaming can continue past that duration while data arrives; non-streaming may time out while waiting for the full response. Total Agent time includes startup, multiple requests and retries, and tool execution.
+
+### Experimental GPU offload
+
+CPU-only is the default for Fast, Balanced and Power and works with the existing CPU build without GPU dependencies. Tensey passes `--n-gpu-layers 0 --device none` when the selected model resolves to zero layers. GPU support is experimental and opt-in.
+
+The selected model's canonical setting takes priority over `TENSEY_GPU_LAYERS`. Fast uses `TENSEY_FAST_GPU_LAYERS`, Balanced uses `TENSEY_BALANCED_GPU_LAYERS`, and Power uses `TENSEY_POWER_GPU_LAYERS`. Legacy selectors `1.5b`, `3b`, and `7b` use the same settings as their canonical models. For each variable, the process environment takes priority over the user `.env`. The resulting model override takes priority even when the global value came from the process environment.
+
+| Configuration | Settings |
+| --- | --- |
+| CPU-only default | Omit all GPU layer variables, or set `TENSEY_GPU_LAYERS=0` with no per-model overrides. |
+| Global GPU offload | Set `TENSEY_GPU_LAYERS=1` with no per-model overrides. |
+| Fast-only GPU offload | Set `TENSEY_GPU_LAYERS=0` and `TENSEY_FAST_GPU_LAYERS=1`. Leave the other overrides unset or zero. |
+| Disable offload for one model | With `TENSEY_GPU_LAYERS=1`, set that model's override to `0`, for example `TENSEY_BALANCED_GPU_LAYERS=0`. |
+| Return all models to CPU | Remove positive GPU layer settings from both the process environment and `.env`. Set the global value to zero and remove any per-model overrides or set them to zero. |
+
+Configured values must be non-negative integers. An omitted override inherits the global value. A blank or invalid global value fails configuration loading, as does a blank or invalid override when its model is selected. Zero is an explicit override.
+
+Positive values require a compatible GPU-enabled llama-server selected with `TENSEY_LLAMA_SERVER`. For Intel Iris Xe, a separate [Vulkan-enabled build](https://github.com/ggml-org/llama.cpp/blob/b12005/docs/build.md#vulkan) can be used alongside the existing CPU build.
+
+```ini
+TENSEY_LLAMA_SERVER=/absolute/path/to/build-vulkan/bin/llama-server
+TENSEY_GPU_LAYERS=0
+TENSEY_FAST_GPU_LAYERS=1
+TENSEY_BALANCED_GPU_LAYERS=0
+TENSEY_POWER_GPU_LAYERS=0
+```
+
+The Fast override applies to low, medium and high. Use the matching profile when checking the selected configuration and the loaded server.
+
+```bash
+/absolute/path/to/build-vulkan/bin/llama-server --list-devices
+tensey --model fast --level low doctor
+tensey --model fast --level low status
+```
+
+Check the device name against your physical GPU. The list can be empty or unknown if the selected executable has no usable backend, the driver or render node is unavailable, or the device probe times out. A device list describes what the selected executable can see at probe time.
+
+`status` and `doctor` report the configured executable path and canonical model, global layers, model override, effective layers, configuration source and requested mode. An absent setting appears as JSON `null`. `active_server_bin`, `active_requested_layers` and `offloaded_layers` refer to the verified tracked server, which can still be running the previous configuration. Observed offload means startup reported a positive layer count and a nonzero model buffer on a recognized GPU backend. Sustained GPU activity requires separate measurement.
+
+Changing the effective layer count or executable causes verified replacement on the next inference or `tensey server start`. To return all models to CPU, remove positive layer values from the launching environment and the user `.env`. Set the global count to zero and remove the per-model overrides or set them to zero. If you want to return to the CPU executable, restore its path in `TENSEY_LLAMA_SERVER` and clear any conflicting process environment override. Start the desired profile and check that its effective and observed layer counts are both zero. Use `tensey server stop` to shut down the managed server.
+
+| Symptom | What to check |
+| --- | --- |
+| Positive layers with a CPU build or no visible GPU | Check the selected executable, driver and render-node access with `--list-devices`. Select a compatible build, or explicitly configure zero layers. |
+| Startup lacks model-buffer evidence | Inspect `$XDG_RUNTIME_DIR/tensey/llama-server.log` (or `/tmp/tensey/llama-server.log` when `XDG_RUNTIME_DIR` is unset). Check that the build emits the tensor-load summary and GPU model-buffer allocation at trace verbosity. A layer count alone can appear even with CPU allocations. |
+| Startup times out | Inspect the native log and the status/doctor hardware fields to distinguish model loading or driver initialization from a resource rejection. |
+| RAM or thermal admission is rejected | Allow the machine to cool or free system memory, then retry. Keep the existing limits. |
+| Configuration error | Check the named global or selected model variable in the environment and `.env`. Remove blank entries or replace them with non-negative integers. |
+
+A failed GPU launch is cleaned up by the managed startup path. An explicit CPU configuration is required for CPU inference after that failure. Trace logs accumulate while the server runs and across starts. Inspect the file size and, if needed, move it aside after a verified stop. The bounded startup evidence read does not cap log growth.
+
+#### Measured qualification
+
+The tested configuration was **one Vulkan layer**, **LiquidAI LFM3-1.7B Q4_K_M**, llama.cpp **b12005** (`e0f142d5d`), and **Intel Iris Xe on Core i5-1235U**.
+
+| Fast profile | Evidence |
+| --- | --- |
+| Low | Exact EN and VI single-scan Agent tasks with LLM tool selection and deterministic synthesis. Median task latency fell **29.3%** and **30.5%**, respectively. Minimal Chat compatibility was verified. |
+| Medium | Exact EN single-scan Agent task with the same synthesis path. Median task latency fell **29.6%**. Minimal Chat compatibility was verified. |
+| High | Minimal Chat and one exact EN single-scan Agent pair established compatibility. Repeatable performance remains unverified. |
+
+The qualifying comparisons used three runs per backend and added about **653–656 MiB** of peak cgroup memory. Prefill improved, while sustained decode slowed in the resident workload. Balanced and Power, other layer counts, long context, LLM-generated final synthesis, and other hardware or backends have no performance qualification.
+
+Iris Xe shares system RAM with the desktop. Cgroup memory tracks charges to the managed scope. RSS and PSS describe process mappings, and DRM client counters describe driver-managed allocations and residency. These views can overlap, so adding their values can double-count memory. The supervisor checks system-wide `MemAvailable` against a desktop reserve, and Tensey checks CPU temperature at runtime admission points where a sensor is readable. These checks cannot establish complete GPU memory charging, sustained GPU thermal behavior or kernel reset visibility. The 10% headroom used in supervised tests was an experimental screen. [Linux cgroup memory controller](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory) · [Linux DRM memory accounting](https://docs.kernel.org/gpu/drm-usage-stats.html#memory)
 
 ### Download and setup
 

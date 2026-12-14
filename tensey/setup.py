@@ -23,6 +23,7 @@ from tensey.config import (
 from tensey.hardware import check_hardware
 from tensey.llm_client import LlamaServerClient
 from tensey.models import MODELS, ModelSpec, resolve_model_id
+from tensey.server_runtime import gpu_diagnostics
 
 
 _DOWNLOAD_CHUNK_BYTES = 1024 * 1024
@@ -94,6 +95,7 @@ def run_doctor(
 
     hw = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
     client = LlamaServerClient(config)
+    active = client.read_active_state() or {}
     server_bin_exists = config.server_bin.exists()
     any_model_installed = any(m["installed"] for m in models)
     active_model_installed = any(m["installed"] and m["active"] for m in models)
@@ -158,9 +160,13 @@ def run_doctor(
             "bin_exists": server_bin_exists,
             "version": _server_version(config.server_bin) if server_bin_exists else None,
             "healthy": client.health(),
-            "pid": client.read_pid(),
-            "active_profile": client.read_active_profile(),
+            "pid": active.get("pid"),
+            "active_profile": active.get("profile"),
             "url": config.base_url,
+            "gpu": {
+                **config.profile.gpu_configuration,
+                **gpu_diagnostics(config.server_bin, config.profile.gpu_layers, active),
+            },
         },
         "hardware": asdict(hw),
         "capabilities": {

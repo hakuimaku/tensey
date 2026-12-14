@@ -36,6 +36,90 @@ from tensey.safety import (
 
 
 class TestConfig(unittest.TestCase):
+    def test_canonical_gpu_overrides_and_environment_precedence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True):
+            path = Path(tmp) / ".env"
+            models = (("fast", "1.5b", 0), ("balanced", "3b", 4), ("power", "7b", 8))
+            for model, alias, _ in models:
+                for selector in (model, alias):
+                    self.assertEqual(load_config(selector, env_file=path).profile.gpu_configuration, {
+                        "model": model, "global_layers": None, "model_override_layers": None,
+                        "effective_layers": 0, "configuration_source": "default",
+                    })
+            path.write_text(
+                "TENSEY_GPU_LAYERS=16\nTENSEY_FAST_GPU_LAYERS=0\n"
+                "TENSEY_BALANCED_GPU_LAYERS=4\nTENSEY_POWER_GPU_LAYERS=8\n",
+            )
+            for model, alias, layers in models:
+                for selector in (model, alias):
+                    self.assertEqual(load_config(selector, env_file=path).profile.gpu_configuration, {
+                        "model": model, "global_layers": 16, "model_override_layers": layers,
+                        "effective_layers": layers, "configuration_source": "model_override",
+                    })
+            path.write_text("TENSEY_GPU_LAYERS=4\nTENSEY_FAST_GPU_LAYERS=0\n")
+            with mock.patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "8", "TENSEY_BALANCED_GPU_LAYERS": "1"}):
+                self.assertEqual(load_config("1.5b", env_file=path).profile.gpu_layers, 0)
+                self.assertEqual(load_config("3b", env_file=path).profile.gpu_layers, 1)
+                self.assertEqual(load_config("7b", env_file=path).profile.gpu_layers, 8)
+                self.assertEqual(load_config("7b", env_file=path).profile.gpu_configuration["configuration_source"], "global")
+                with mock.patch.dict(os.environ, {"TENSEY_FAST_GPU_LAYERS": "1"}):
+                    self.assertEqual(load_config("fast", env_file=path).profile.gpu_layers, 1)
+
+    def test_invalid_gpu_overrides_are_scoped_to_the_selected_model(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True):
+            path = Path(tmp) / ".env"
+            for model, alias in (("fast", "1.5b"), ("balanced", "3b"), ("power", "7b")):
+                key = f"TENSEY_{model.upper()}_GPU_LAYERS"
+                unrelated = "balanced" if model == "fast" else "fast"
+                for value in ("-1", "1.5", "auto", ""):
+                    with self.subTest(key=key, value=value):
+                        path.write_text(f"TENSEY_GPU_LAYERS=4\n{key}={value}\n")
+                        self.assertEqual(load_config(unrelated, env_file=path).profile.gpu_layers, 4)
+                        with self.assertRaisesRegex(ValueError, f"{key} must be a non-negative integer"):
+                            load_config(alias, env_file=path)
+                        with mock.patch.dict(os.environ, {key: "0"}):
+                            self.assertEqual(load_config(alias, env_file=path).profile.gpu_layers, 0)
+                path.write_text(f"TENSEY_GPU_LAYERS=4\n{key}=1\n")
+                with mock.patch.dict(os.environ, {key: ""}), self.assertRaisesRegex(ValueError, key):
+                    load_config(model, env_file=path)
+            path.write_text("TENSEY_GPU_LAYERS=\nTENSEY_FAST_GPU_LAYERS=1\n")
+            with self.assertRaisesRegex(ValueError, "TENSEY_GPU_LAYERS must be a non-negative integer"):
+                load_config("fast", env_file=path)
+
+    def test_gpu_layers_default_and_shared_configuration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True):
+            env_file = Path(tmp) / ".env"
+            self.assertEqual(load_config(env_file=env_file).profile.gpu_layers, 0)
+            for value in (0, 4, 8, 16, 99):
+                env_file.write_text(f"TENSEY_GPU_LAYERS={value}\n")
+                for model in ("fast", "1.5b", "balanced", "3b", "power", "7b"):
+                    with self.subTest(value=value, model=model):
+                        profile = load_config(model, "high", env_file=env_file).profile
+                        self.assertEqual(profile.gpu_layers, value)
+                        self.assertEqual(profile.server_signature["gpu_layers"], value)
+            with mock.patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "0"}):
+                self.assertEqual(load_config(env_file=env_file).profile.gpu_layers, 0)
+
+    def test_invalid_gpu_layers_are_configuration_errors(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {}, clear=True):
+            env_file = Path(tmp) / ".env"
+            for value in ("-1", "1.5", "auto", ""):
+                with self.subTest(value=value):
+                    env_file.write_text(f"TENSEY_GPU_LAYERS={value}\n")
+                    with self.assertRaisesRegex(ValueError, "TENSEY_GPU_LAYERS must be a non-negative integer"):
+                        load_config(env_file=env_file)
+            env_file.write_text("TENSEY_GPU_LAYERS=4\n")
+            with (
+                mock.patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "-1"}),
+                self.assertRaisesRegex(ValueError, "TENSEY_GPU_LAYERS"),
+            ):
+                load_config(env_file=env_file)
+
+    def test_invalid_gpu_layers_get_a_clear_cli_error(self) -> None:
+        with mock.patch.dict(os.environ, {"TENSEY_GPU_LAYERS": "bad"}), mock.patch("sys.stderr", new=io.StringIO()) as err:
+            self.assertEqual(main(["status"]), 1)
+        self.assertIn("TENSEY_GPU_LAYERS must be a non-negative integer", err.getvalue())
+
     def test_profiles_scale_threads_to_physical_cores(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             missing_env = Path(tmp) / "missing.env"
