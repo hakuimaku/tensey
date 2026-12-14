@@ -1,12 +1,16 @@
-"""Settings v3 client for the isolated mutation harness. No Agent tool imports it."""
+"""Strict Settings v3 transport and single-operation confirmation."""
 
 import json
+import os
 import re
 import secrets
 import selectors
+import termios
 import time
 from dataclasses import dataclass
 
+from tensey.deadline import AgentInterruption, cap_timeout
+from tensey.hakuspace_knowledge import ProviderError
 from tensey.hakuspace_settings import (
     MAX_REQUEST, PREFERENCE_SCHEMA, PROVIDER, REVISION, RUNTIME_IDS, decode_json,
     object_with, run_provider, select_controller,
@@ -17,12 +21,14 @@ VERSION = 3
 TOKEN = re.compile(r"[a-f0-9]{32}", re.ASCII)
 INSTANCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{5,63}", re.ASCII)
 PHASES = ("previewed", "authorized", "dispatching", "publishing", "terminal")
+FIXTURE_CHANNELS = ("isolated_tty", "isolated_test")
+OWNER_CHANNELS = ("qualified_tty", "qualified_native")
 OUTCOMES = ("cancelled", "rejected", "authorized_noop", "persisted_verified", "published_superseded", "publication_uncertain")
 ERRORS = ("invalid_request_fields", "invalid_authorization", "invalid_channel", "invalid_target", "unsupported_setting",
           "experiment_disabled", "experiment_unavailable", "journal_invalid", "journal_busy", "journal_capacity",
           "unknown_operation", "operation_in_progress", "approval_consumed", "confirmation_mismatch",
           "confirmation_required", "runtime_ineligible", "preferences_unavailable", "canonical_document_required",
-          "response_too_large", "unsupported_protocol", "unsupported_operation")
+          "response_too_large", "unsupported_protocol", "unsupported_operation", "qualification_disabled", "session_changed")
 OUTCOME_REASONS = {
     "cancelled": ("superseded_preview", "cancelled_by_client", "confirmation_declined"),
     "rejected": ("preview_expired", "dispatch_expired", "session_changed", "stale_revision", "runtime_ineligible",
@@ -54,7 +60,7 @@ def matches(pattern, value):
 
 
 def typed_value(setting, value):
-    return type(value) is (int if setting == RUNTIME_IDS[0] else bool)
+    return valid_integer(value, 100) if setting == RUNTIME_IDS[0] else type(value) is bool
 
 
 def valid_integer(value, limit):
@@ -71,7 +77,7 @@ def valid_operation(row, request):
         matches(TOKEN, row["operation"]) and row["operation"] == request.get("operation", row["operation"])
         and setting in RUNTIME_IDS and typed_value(setting, row["previous"]) and typed_value(setting, row["target"])
         and matches(REVISION, row["revision"]) and matches(INSTANCE, row["session"])
-        and row["channel"] in ("isolated_test", "isolated_tty") and phase in PHASES
+        and row["channel"] in (OWNER_CHANNELS if "qualification" in request else FIXTURE_CHANNELS) and phase in PHASES
         and valid_integer(row["expires_in_ms"], 30_000) and valid_integer(row["ipc_calls"], 8)
         and (row["result_revision"] is None or matches(REVISION, row["result_revision"]))
         and (phase == "terminal" and outcome in OUTCOMES and row["reason"] in OUTCOME_REASONS[outcome]
@@ -120,8 +126,7 @@ def validate_mutation_response(raw, request):
         if operation["setting"] == RUNTIME_IDS[0]:
             bounds = preview["constraints"]
             if (not object_with(bounds, "minimum maximum step") or type(bounds["minimum"]) is not int
-                    or type(bounds["maximum"]) is not int or bounds["step"] is not None
-                    or not all(bounds["minimum"] <= operation[name] <= bounds["maximum"] for name in ("target", "previous"))):
+                    or type(bounds["maximum"]) is not int or bounds != {"minimum": 0, "maximum": 100, "step": None}):
                 raise MutationProtocolError("invalid_mutation_response")
         elif preview["constraints"] != {}:
             raise MutationProtocolError("invalid_mutation_response")
@@ -152,13 +157,15 @@ class MutationPreview:
     challenge: str
     expires_in_ms: int
     ipc_calls: int
+    unrelated_draft: bool
+    deadline: float
 
 
-class FixtureMutationClient:
-    def __init__(self, fixture, *, channel, client_id=None, source_root=None, bin_dir=None):
-        if not matches(TOKEN, fixture) or channel not in ("isolated_test", "isolated_tty"):
-            raise MutationProtocolError("invalid_fixture_client")
-        self.fixture = fixture
+class MutationClient:
+    def __init__(self, credential, *, channel, client_id=None, source_root=None, bin_dir=None):
+        if not matches(TOKEN, credential) or channel not in self.channels:
+            raise MutationProtocolError("invalid_mutation_client")
+        self.credential = credential
         self.client_id = secrets.token_hex(16) if client_id is None else client_id
         if not matches(TOKEN, self.client_id):
             raise MutationProtocolError("invalid_fixture_client")
@@ -175,13 +182,15 @@ class FixtureMutationClient:
             expected |= {"challenge", "decision"}
         if fields.keys() != expected:
             raise MutationProtocolError("invalid_request_fields")
-        request = {"version": VERSION, "op": op, "request_id": secrets.token_hex(16), "fixture": self.fixture,
+        request = {"version": VERSION, "op": op, "request_id": secrets.token_hex(16), self.credential_key: self.credential,
                    "client": self.client_id, **fields}
         payload = json.dumps(request, separators=(",", ":"), allow_nan=False).encode("utf-8")
         if len(payload) > MAX_REQUEST:
             raise MutationProtocolError("request_too_large")
         code, _ = select_controller(self.source_root, self.bin_dir)
-        reply = validate_mutation_response(run_provider(code, payload, metrics), request)
+        response = (run_provider(code, payload, metrics, owner=True) if self.credential_key == "qualification"
+                    else run_provider(code, payload, metrics))
+        reply = validate_mutation_response(response, request)
         row = reply.get("operation")
         if row:
             prior = self.previews.get(row["operation"])
@@ -190,12 +199,15 @@ class FixtureMutationClient:
         return reply
 
     def preview(self, setting, target, metrics=None):
+        started = time.monotonic()
         reply = self.request("preview", metrics=metrics, setting=setting, target=target, channel=self.channel)
         if reply["status"] != "ok":
             raise MutationProtocolError(reply["status"])
         row = reply["operation"]
         fields = {key: row[key] for key in ("operation", "setting", "previous", "target", "revision", "session", "channel", "expires_in_ms", "ipc_calls")}
-        preview = MutationPreview(**fields, challenge=reply["preview"]["challenge"])
+        preview = MutationPreview(**fields, challenge=reply["preview"]["challenge"],
+                                  unrelated_draft=reply["preview"]["unrelated_draft"],
+                                  deadline=started + row["expires_in_ms"] / 1000)
         self.previews[preview.operation] = preview
         return preview
 
@@ -230,6 +242,129 @@ class FixtureMutationClient:
             if time.monotonic() >= deadline or reply["status"] not in ("ok", "journal_busy"):
                 return reply
             time.sleep(0.035)
+
+
+class FixtureMutationClient(MutationClient):
+    credential_key = "fixture"
+    channels = FIXTURE_CHANNELS
+
+
+class QualifiedMutationClient(MutationClient):
+    credential_key = "qualification"
+    channels = OWNER_CHANNELS
+
+
+def display_value(setting, value):
+    return f"{value}%" if setting == RUNTIME_IDS[0] else "On" if value else "Off"
+
+
+LABELS = dict(zip(RUNTIME_IDS, ("Hikai sound effects volume", "Hikai control sounds", "Hikai hover sounds"), strict=True))
+
+
+def public_preview(preview):
+    return {
+        "operation": preview.operation, "setting": preview.setting, "label": LABELS[preview.setting],
+        "current": preview.previous, "target": preview.target, "unit": "%" if preview.setting == RUNTIME_IDS[0] else "",
+        "dependency": "Hikai sound effects enabled and runtime ready", "eligible": True, "conflict": False,
+        "unrelated_draft": preview.unrelated_draft, "expires_in_ms": max(0, int((preview.deadline - time.monotonic()) * 1000)),
+    }
+
+
+def confirm_tty_preview(preview):
+    """Read a new, operation-specific response from the controlling terminal."""
+    fd = os.open("/dev/tty", os.O_RDWR | os.O_NOCTTY | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        evidence = public_preview(preview)
+        seconds = evidence["expires_in_ms"] / 1000
+        termios.tcflush(fd, termios.TCIFLUSH)
+        prompt = (f"{evidence['label']} ({preview.setting})\n"
+                  f"Current {display_value(preview.setting, preview.previous)} → target {display_value(preview.setting, preview.target)}\n"
+                  f"{evidence['dependency']}. Eligible, no conflict. Expires in {seconds:.1f}s.\n"
+                  f"Type apply {preview.operation} to confirm or press Enter to cancel.\n")
+        written = prompt.encode()
+        if os.write(fd, written) != len(written):
+            raise OSError("incomplete confirmation display")
+        reply = bytearray()
+        with selectors.DefaultSelector() as selector:
+            selector.register(fd, selectors.EVENT_READ)
+            while len(reply) < 128:
+                remaining = cap_timeout(preview.deadline - time.monotonic())
+                if remaining <= 0 or not selector.select(remaining):
+                    return "expired"
+                chunk = os.read(fd, 128 - len(reply))
+                if not chunk:
+                    return "decline"
+                reply.extend(chunk)
+                if b"\n" in reply:
+                    return "approve" if reply == f"apply {preview.operation}\n".encode("ascii") else "decline"
+        return "decline"
+    finally:
+        os.close(fd)
+
+
+def execute_confirmed_mutation(client, setting, target, confirm, *, metrics=None):
+    """Drive a single owner operation. Once commit is attempted, only status resolves its outcome."""
+    started = time.monotonic_ns()
+    timings = {}
+    failures = (OSError, ProviderError, MutationProtocolError, AgentInterruption, KeyboardInterrupt)
+
+    def timed(name, action, *args):
+        before = time.monotonic_ns()
+        try:
+            return action(*args)
+        finally:
+            timings[name] = round((time.monotonic_ns() - before) / 1_000_000, 3)
+
+    def result(outcome, reason, status=None):
+        return {
+            "setting": setting, "target": target, "outcome": outcome, "reason": reason,
+            "current_revision": status.get("observation", {}).get("current_revision") if status else None,
+            "timings_ms": timings, "inference_requests": 0,
+            "machine_ms": round((time.monotonic_ns() - started) / 1_000_000 - timings.get("confirmation", 0), 3),
+        }
+
+    try:
+        preview = timed("preview", client.preview, setting, target, metrics)
+    except failures as error:
+        reason = str(error) if isinstance(error, (MutationProtocolError, ProviderError)) else "provider_unavailable"
+        return result("rejected", reason)
+    try:
+        decision = timed("confirmation", confirm, preview)
+    except failures:
+        decision = "decline"
+    if decision != "approve" or time.monotonic() >= preview.deadline:
+        try:
+            timed("cancel", client.cancel, preview, metrics)
+        except failures:
+            pass
+        expired = decision == "expired" or time.monotonic() >= preview.deadline
+        return result("rejected" if expired else "cancelled", "preview_expired" if expired else "confirmation_declined")
+    try:
+        approval = timed("authorize", client.authorize, preview, True, metrics)
+    except failures:
+        return result("rejected", "authorization_unavailable")
+    approved = approval.get("operation", {})
+    if approved.get("phase") != "authorized":
+        return result(approved.get("outcome") or "rejected", approved.get("reason") or approval["status"])
+    try:
+        timed("commit_dispatch", client.commit, preview, metrics)
+    except failures:
+        pass
+    try:
+        status = timed("status", lambda: client.wait_status(preview.operation, verify_runtime=True, metrics=metrics))
+    except failures:
+        return result("unknown", "status_unavailable")
+    operation = status.get("operation", {})
+    observation = status.get("observation", {})
+    outcome = operation.get("outcome")
+    if outcome in ("persisted_verified", "authorized_noop"):
+        if observation.get("reason") == "revision_superseded" and outcome == "persisted_verified":
+            return result("published_superseded", "revision_superseded", status)
+        if outcome == "persisted_verified" and observation.get("runtime") != "verified":
+            return result("persisted_runtime_unverified", observation.get("reason") or "runtime_unavailable", status)
+    if not outcome or outcome == "publication_uncertain":
+        return result("unknown", operation.get("reason") or status["status"], status)
+    return result(outcome, operation["reason"], status)
 
 
 def confirm_fixture_preview(preview):

@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 import time
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
@@ -167,7 +167,27 @@ class TransportMetrics:
     response_bytes: int = 0
 
 
-def run_provider(code, payload, metrics=None):
+@contextmanager
+def system_python():
+    alias = Path("/usr/bin/python3")
+    executable = alias.resolve(strict=True)
+    if executable.parent != alias.parent:
+        raise ProviderError("untrusted_mutation_interpreter")
+    for path in (alias, *alias.parents):
+        info = path.lstat()
+        if info.st_uid != 0 or (not stat.S_ISLNK(info.st_mode) and info.st_mode & 0o022):
+            raise ProviderError("untrusted_mutation_interpreter")
+    fd = os.open(executable, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022 or not info.st_mode & 0o111:
+            raise ProviderError("untrusted_mutation_interpreter")
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def run_provider(code, payload, metrics=None, *, owner=False):
     """Invoke one isolated interpreter with a bounded pipe and deadline."""
     if len(payload) > MAX_REQUEST:
         raise ProviderError("request_too_large")
@@ -178,11 +198,12 @@ def run_provider(code, payload, metrics=None):
         value = os.environ.get(name)
         if value and len(value) <= 512:
             env[name] = value
-    with sealed_controller(code) as fd, subprocess.Popen(
-        [sys.executable, "-I", "-S", "-B", f"/proc/self/fd/{fd}", "settings-protocol"],
+    with (system_python() if owner else nullcontext(None)) as interpreter, sealed_controller(code) as fd, subprocess.Popen(
+        [sys.executable if interpreter is None else f"/proc/self/fd/{interpreter}",
+         "-I", "-S", "-B", f"/proc/self/fd/{fd}", "settings-protocol"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
         env=env, cwd="/",
-        pass_fds=(fd,), start_new_session=True,
+        pass_fds=(fd,) if interpreter is None else (fd, interpreter), start_new_session=True,
     ) as process, selectors.DefaultSelector() as ready:
         if metrics is not None:
             metrics.subprocesses += 1

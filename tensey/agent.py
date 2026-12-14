@@ -18,6 +18,7 @@ from tensey.config import TenseyConfig
 from tensey.context_loader import build_persona_block, persona_char_budget, resolve_persona_policy
 from tensey.deadline import ACTIVE_AGENT, AgentInterruption, Deadline, check_deadline
 from tensey.hardware import HardwareGuardError, check_hardware
+from tensey.hakuspace_intent import classify_mutation
 from tensey.hakuspace_knowledge import (
     HAKU_CONTEXT, MAX_QUERY, SCRIPT, SCRIPT_COMMAND, exact_query, knowledge_answer, knowledge_observation,
     normalized, script_query,
@@ -1219,6 +1220,10 @@ class AgentRunner:
         _, detailed_lookup = _split_man_detail(request_text)
         routed_names = route_tools(request_text, available, max_tools=2)
         settings = resolve_intent(request_text) if routed_names == ["hakuspace_settings"] else None
+        if settings is None and classify_mutation(request_text) is not None:
+            return AgentResult(prompt, phase.value, ["hakuspace_settings"], 0,
+                               "Hikai Settings mutation is read-only in this session.", [],
+                               self._build_meta(run_start, progress.timings))
         knowledge = self.registry.knowledge
         catalog_request = script_query(request_text)
         haku_query = False

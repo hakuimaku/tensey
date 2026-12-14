@@ -15,9 +15,14 @@ from tensey.agent import AgentMeta, AgentResult, AgentRunner
 from tensey.config import CONTEXT_RESERVE_TOKENS, TenseyConfig, VALID_LEVELS, load_config
 from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, persona_char_budget
 from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict, ConversationError, ConversationStore
-from tensey.deadline import AgentInterruption
+from tensey.deadline import ACTIVE_AGENT, AgentInterruption, Deadline
 from tensey.hardware import HardwareGuardError, check_hardware
+from tensey.hakuspace_intent import classify_mutation
 from tensey.hakuspace_knowledge import HakuSpaceKnowledge, SCRIPT
+from tensey.hakuspace_mutation import (
+    QualifiedMutationClient, TOKEN, confirm_tty_preview, execute_confirmed_mutation, matches,
+)
+from tensey.hakuspace_settings import TransportMetrics
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.models import MODEL_SELECTORS
 from tensey.protocol import (
@@ -607,6 +612,50 @@ def _run_chat(
     )
 
 
+_MUTATION_ANSWERS = {
+    "rejected": ("The Hikai change was rejected before publication.", "Thay đổi Hikai bị từ chối trước khi ghi."),
+    "cancelled": ("The Hikai change was cancelled before publication.", "Đã hủy thay đổi Hikai trước khi ghi."),
+    "authorized_noop": ("Hikai already had the requested value. No write was needed.", "Hikai đã có giá trị yêu cầu. Không cần ghi."),
+    "persisted_verified": ("The Hikai setting was saved and verified in the running shell.", "Đã lưu và xác minh cài đặt trong phiên Hikai."),
+    "persisted_runtime_unverified": ("The Hikai setting was saved. Its runtime state is unverified.",
+                                     "Đã lưu cài đặt Hikai. Trạng thái trong phiên đang chạy chưa được xác minh."),
+    "published_superseded": ("The Hikai change was published, then superseded by another revision.",
+                             "Cài đặt Hikai đã được ghi, sau đó có revision mới thay thế."),
+    "unknown": ("The Hikai change has an unknown outcome.", "Chưa xác định được kết quả thay đổi Hikai."),
+}
+
+
+def mutation_answer(result, vietnamese):
+    if result["reason"] in ("qualification_disabled", "trusted_confirmation_required"):
+        return ("Phiên này chỉ đọc cài đặt Hikai." if vietnamese else "Hikai Settings are read-only in this session.")
+    return _MUTATION_ANSWERS[result["outcome"]][int(vietnamese)]
+
+
+def _ask_settings_mutation(config, prompt, intent, agent_deadline):
+    started = time.monotonic()
+    authority = os.environ.get("HAKUSPACE_SETTINGS_QUALIFICATION")
+    metrics = TransportMetrics()
+    if intent.error or not matches(TOKEN, authority):
+        reason = intent.error or "trusted_confirmation_required"
+        result = {"setting": intent.setting, "target": intent.target, "outcome": "rejected",
+                  "reason": reason, "inference_requests": 0}
+    else:
+        client = QualifiedMutationClient(authority, channel="qualified_tty", source_root=config.hakuspace_source,
+                                         bin_dir=config.hakuspace_bin)
+        token = ACTIVE_AGENT.set(Deadline(agent_deadline, time.monotonic))
+        try:
+            result = execute_confirmed_mutation(client, intent.setting, intent.target, confirm_tty_preview, metrics=metrics)
+        finally:
+            ACTIVE_AGENT.reset(token)
+    result["provider_subprocesses"] = metrics.subprocesses
+    meta = AgentMeta(config.profile.model, config.profile.level, config.profile.name, 0, time.monotonic() - started, [])
+    answer = mutation_answer(result, intent.vietnamese)
+    data = AgentResult(prompt, ExecutionPhase.READ_ONLY.value, ["hakuspace_settings"], 0, answer, [], meta).to_dict()
+    data["settings_mutation"] = result
+    print(json.dumps(data, ensure_ascii=False, indent=2))
+    return 2 if result["outcome"] == "unknown" else 0
+
+
 def cmd_ask(
     config: TenseyConfig,
     prompt: str,
@@ -626,6 +675,10 @@ def cmd_ask(
     log_fn = None if (quiet or is_jsonl) else (lambda msg: print(msg, file=sys.stderr, flush=True))
     event_fn = (lambda ev, payload: emit_jsonl(ev, payload)) if is_jsonl else None
     try:
+        if not is_jsonl and not chat and conversation is None and (intent := classify_mutation(prompt)) is not None:
+            if max_steps is not None and max_steps < 1:
+                raise ValueError("max_steps must be at least 1")
+            return _ask_settings_mutation(config, prompt, intent, agent_deadline)
         store = None
         snapshot = None
         if conversation is not None and not chat:
