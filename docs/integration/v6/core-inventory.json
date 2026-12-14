@@ -1,0 +1,5768 @@
+{
+  "inventory_version": 1,
+  "purpose": "Static V6-P0 audit and structured interface index for header interface IDs. No execution capability is conveyed.",
+  "source_revision": "0cf0ddc22ffb6fcba2eb2ed2dbe158cdd5f1d55f",
+  "eligibility": "HakuSpace deployment catalog. Tracked regular .sh and .py sources in this checkout; caches, generated artifacts and docs excluded.",
+  "interface_scope": "Audited primary forms and effects. Compatibility aliases, environment overrides and platform-specific prerequisites remain governed by the cited implementation.",
+  "reference_method": "Bounded list of static basename mentions and Python imports; each is a lead, some are configuration references rather than a call. Lines refer to source_revision. No runtime caller discovery.",
+  "counts": {
+    "total": 131,
+    "by_scope": {
+      "classic": 22,
+      "facade": 24,
+      "hikai": 20,
+      "lib": 12,
+      "shared": 53
+    },
+    "by_kind": {
+      "adapter": 17,
+      "command": 34,
+      "controller": 62,
+      "library": 10,
+      "service": 8
+    },
+    "by_language": {
+      "python": 38,
+      "shell": 93
+    }
+  },
+  "scripts": [
+    {
+      "id": "appbar_ctl.sh",
+      "source": "src/core/classic/appbar_ctl.sh",
+      "deployed_as": "appbar_ctl.sh",
+      "scope": "classic",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Manages Classic AppBar visibility, process lifecycle and style reloads.",
+      "tags": [
+        "appbar",
+        "layout",
+        "classic"
+      ],
+      "interfaces": [
+        "start",
+        "stop",
+        "reload",
+        "reload-style",
+        "startup",
+        "status",
+        "toggle",
+        "set enabled/disabled"
+      ],
+      "dependencies": [
+        "appbar_layer.py",
+        "haku_state.sh",
+        "haku_backend_lib.sh",
+        "pgrep"
+      ],
+      "side_effects": "Can persist AppBar state, spawn or stop the layer and signal reload.",
+      "reference_count": 10,
+      "source_references": [
+        {
+          "path": "src/core/classic/waybar_ctl.sh",
+          "baseline_line": 78
+        },
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 86
+        },
+        {
+          "path": "src/core/shared/apply_style.sh",
+          "baseline_line": 27
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4395
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 30
+        },
+        {
+          "path": "src/core/shared/taskbar_ctl.sh",
+          "baseline_line": 14
+        },
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 30
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 23
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "appbar_layer.py",
+      "source": "src/core/classic/appbar_layer.py",
+      "deployed_as": "appbar_layer.py",
+      "scope": "classic",
+      "kind": "service",
+      "domain": "shell-chrome",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Runs the Classic left AppBar for pinned apps, window controls and workspace actions.",
+      "tags": [
+        "appbar",
+        "windows",
+        "wayland"
+      ],
+      "interfaces": [
+        "--width INT",
+        "--icon-size INT",
+        "reload/style signals"
+      ],
+      "dependencies": [
+        "GTK3",
+        "GtkLayerShell",
+        "Gio",
+        "wlr_toplevel.py",
+        "pinned_apps_ctl.py",
+        "compositor"
+      ],
+      "side_effects": "Creates a layer surface, launches apps, sends window and pin operations.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_ctl.sh",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/core/classic/waybar_ctl.sh",
+          "baseline_line": 78
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 18
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "backend_rofi.sh",
+      "source": "src/core/classic/backend_rofi.sh",
+      "deployed_as": "backend_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Shows the Classic shell-backend picker and dispatches a selected backend.",
+      "tags": [
+        "backend",
+        "classic",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive picker"
+      ],
+      "dependencies": [
+        "rofi",
+        "haku_backend.sh",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Can initiate a disruptive shell switch.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/backend_switcher.sh",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "cava_layer.py",
+      "source": "src/core/classic/cava_layer.py",
+      "deployed_as": "cava_layer.py",
+      "scope": "classic",
+      "kind": "service",
+      "domain": "audio",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Displays Cava output in a Classic GTK layer surface with terminal-rendered bars.",
+      "tags": [
+        "cava",
+        "visualizer",
+        "wayland"
+      ],
+      "interfaces": [
+        "process flags for dimensions, position and config",
+        "signal-driven theme reload"
+      ],
+      "dependencies": [
+        "GTK3",
+        "GtkLayerShell",
+        "Vte",
+        "Cava"
+      ],
+      "side_effects": "Creates a layer surface and manages visualization configuration and process output.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/cava_manager.sh",
+          "baseline_line": 24
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 16
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "classic_palette.py",
+      "source": "src/core/classic/classic_palette.py",
+      "deployed_as": "classic_palette.py",
+      "scope": "classic",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Resolves Classic color schemes and renders palette and Labwc theme assets.",
+      "tags": [
+        "palette",
+        "classic",
+        "colors"
+      ],
+      "interfaces": [
+        "list",
+        "resolve",
+        "render",
+        "render-labwc"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "scheme catalog",
+        "optional Labwc template"
+      ],
+      "side_effects": "Render subcommands write theme files and Labwc assets.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/gen_style.sh",
+          "baseline_line": 445
+        },
+        {
+          "path": "src/core/shared/theme_ctl.sh",
+          "baseline_line": 68
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "clipboard_rofi.sh",
+      "source": "src/core/classic/clipboard_rofi.sh",
+      "deployed_as": "clipboard_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "clipboard",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Shows clipboard history in Rofi and copies the selected history entry.",
+      "tags": [
+        "clipboard",
+        "history",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive picker"
+      ],
+      "dependencies": [
+        "rofi",
+        "clipboard_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "May display private clipboard entries and change the clipboard.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/clipboard_menu.sh",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "display_share_rofi.sh",
+      "source": "src/core/classic/display_share_rofi.sh",
+      "deployed_as": "display_share_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "display",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Presents available display projection modes and applies the selected mode.",
+      "tags": [
+        "projection",
+        "monitors",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive picker"
+      ],
+      "dependencies": [
+        "rofi",
+        "display_share_ctl.py",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Can reconfigure outputs and start or stop mirroring.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/display_share.sh",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "exit_rofi.sh",
+      "source": "src/core/classic/exit_rofi.sh",
+      "deployed_as": "exit_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Shows a Classic session-exit confirmation with a report of high-memory apps.",
+      "tags": [
+        "logout",
+        "processes",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive confirmation"
+      ],
+      "dependencies": [
+        "rofi",
+        "session_exit_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Confirmed choice starts cleanup and compositor exit.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/exit.sh",
+          "baseline_line": 10
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hakumenu_rofi.sh",
+      "source": "src/core/classic/hakumenu_rofi.sh",
+      "deployed_as": "hakumenu_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens HakuMenu in Rofi with General, Theme and Settings modes.",
+      "tags": [
+        "hakumenu",
+        "classic",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive Rofi multi-mode menu"
+      ],
+      "dependencies": [
+        "rofi",
+        "hm_general.sh",
+        "hm_theme.sh",
+        "hm_setting.sh"
+      ],
+      "side_effects": "Opens the menu and delegates selected actions.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/hakumenu.sh",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hm_general.sh",
+      "source": "src/core/classic/hm_general.sh",
+      "deployed_as": "hm_general.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Runs the Python adapter for HakuMenu's General mode.",
+      "tags": [
+        "hakumenu",
+        "apps",
+        "rofi"
+      ],
+      "interfaces": [
+        "forwards Rofi mode arguments"
+      ],
+      "dependencies": [
+        "Python",
+        "hm_general_rofi.py",
+        "haku_state.sh"
+      ],
+      "side_effects": "Delegates menu reads and selected item launches.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/classic/hakumenu_rofi.sh",
+          "baseline_line": 22
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hm_general_rofi.py",
+      "source": "src/core/classic/hm_general_rofi.py",
+      "deployed_as": "hm_general_rofi.py",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "launcher",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Renders shared General-menu entries as Rofi rows and launches items by ID.",
+      "tags": [
+        "hakumenu",
+        "apps",
+        "rofi"
+      ],
+      "interfaces": [
+        "Rofi script-mode protocol using ROFI_RETV and ROFI_INFO"
+      ],
+      "dependencies": [
+        "Python",
+        "general_menu_ctl.py",
+        "Rofi script protocol"
+      ],
+      "side_effects": "May launch the configured program or open a target.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/classic/hm_general.sh",
+          "baseline_line": 7
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hm_setting.sh",
+      "source": "src/core/classic/hm_setting.sh",
+      "deployed_as": "hm_setting.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "settings",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides the Classic HakuMenu Settings mode and dispatches selected settings actions.",
+      "tags": [
+        "hakumenu",
+        "classic",
+        "rofi"
+      ],
+      "interfaces": [
+        "Rofi script mode"
+      ],
+      "dependencies": [
+        "haku_theme.sh",
+        "shell_switcher.sh",
+        "xdg-open",
+        "code",
+        "GTK settings utilities",
+        "Kitty"
+      ],
+      "side_effects": "Can start editors or desktop tools, request shell changes or open a privileged disk utility.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/classic/hakumenu_rofi.sh",
+          "baseline_line": 22
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "launcher_rofi.sh",
+      "source": "src/core/classic/launcher_rofi.sh",
+      "deployed_as": "launcher_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens the Classic application or emoji launcher in Rofi.",
+      "tags": [
+        "apps",
+        "emoji",
+        "rofi"
+      ],
+      "interfaces": [
+        "drun",
+        "emoji",
+        "default drun"
+      ],
+      "dependencies": [
+        "rofi",
+        "emoji_ctl.sh for script mode"
+      ],
+      "side_effects": "Opens the picker, which can launch an app or copy emoji.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/facade/emoji_menu.sh",
+          "baseline_line": 11
+        },
+        {
+          "path": "src/core/facade/launcher.sh",
+          "baseline_line": 32
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "niri_animation_rofi.sh",
+      "source": "src/core/classic/niri_animation_rofi.sh",
+      "deployed_as": "niri_animation_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "compositor",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Shows Niri animation presets in Rofi and sends selections to the animation controller.",
+      "tags": [
+        "niri",
+        "animation",
+        "rofi"
+      ],
+      "interfaces": [
+        "menu",
+        "handler MODE OPTION"
+      ],
+      "dependencies": [
+        "rofi",
+        "niri_animation_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Can change active Niri animation presets.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/niri_animation_switcher.sh",
+          "baseline_line": 12
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "power_rofi.sh",
+      "source": "src/core/classic/power_rofi.sh",
+      "deployed_as": "power_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Shows the Classic power menu and delegates the selected system or session action.",
+      "tags": [
+        "power",
+        "session",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive",
+        "--extend",
+        "--vertical"
+      ],
+      "dependencies": [
+        "rofi",
+        "power_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Selection can suspend, reboot, power off, hibernate, lock or log out.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/shutdown.sh",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "record_rofi.sh",
+      "source": "src/core/classic/record_rofi.sh",
+      "deployed_as": "record_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "capture",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Selects a recording mode and optional microphone through Rofi.",
+      "tags": [
+        "recording",
+        "audio",
+        "rofi"
+      ],
+      "interfaces": [
+        "--target screen/portal"
+      ],
+      "dependencies": [
+        "rofi",
+        "record_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Can start recording screen and selected audio.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/record.sh",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shell_rofi.sh",
+      "source": "src/core/classic/shell_rofi.sh",
+      "deployed_as": "shell_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides the Classic login-shell picker, authorization prompts and restart choices.",
+      "tags": [
+        "login-shell",
+        "authentication",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive flow",
+        "print-only picker supported by facade"
+      ],
+      "dependencies": [
+        "rofi",
+        "shell_ctl.sh",
+        "haku_pick.sh",
+        "power_ctl.sh",
+        "session_exit_ctl.sh"
+      ],
+      "side_effects": "Can authorize a login-shell change and prompt for logout or reboot.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/shell_switcher.sh",
+          "baseline_line": 12
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shortcut_rofi.sh",
+      "source": "src/core/classic/shortcut_rofi.sh",
+      "deployed_as": "shortcut_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides Rofi flows for adding or creating desktop shortcuts.",
+      "tags": [
+        "desktop",
+        "shortcuts",
+        "rofi"
+      ],
+      "interfaces": [
+        "interactive modes and selection callbacks"
+      ],
+      "dependencies": [
+        "rofi",
+        "shortcut_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Can create executable desktop-entry files.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/gen_shortcut.sh",
+          "baseline_line": 65
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "theme_rofi.sh",
+      "source": "src/core/classic/theme_rofi.sh",
+      "deployed_as": "theme_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Shows Classic theme actions for accent, palette and typography.",
+      "tags": [
+        "theme",
+        "typography",
+        "rofi"
+      ],
+      "interfaces": [
+        "menu",
+        "interactive subpickers"
+      ],
+      "dependencies": [
+        "rofi",
+        "theme_ctl.sh",
+        "accent_color_picker.sh"
+      ],
+      "side_effects": "Selections can write theme state and reload desktop appearance.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/change_theme.sh",
+          "baseline_line": 10
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wallpaper_rofi.sh",
+      "source": "src/core/classic/wallpaper_rofi.sh",
+      "deployed_as": "wallpaper_rofi.sh",
+      "scope": "classic",
+      "kind": "adapter",
+      "domain": "wallpaper",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Selects still or video wallpapers with Rofi and dispatches explicit selections.",
+      "tags": [
+        "wallpaper",
+        "video",
+        "rofi"
+      ],
+      "interfaces": [
+        "--static",
+        "--lively",
+        "--extend",
+        "interactive/script mode"
+      ],
+      "dependencies": [
+        "rofi",
+        "wallpaper_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Can apply wallpaper, build previews and affect accent.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/wallpaper_select.sh",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "waybar_ctl.sh",
+      "source": "src/core/classic/waybar_ctl.sh",
+      "deployed_as": "waybar_ctl.sh",
+      "scope": "classic",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Manages Classic Waybar startup, visibility, reload and process lifecycle.",
+      "tags": [
+        "waybar",
+        "statusbar",
+        "classic"
+      ],
+      "interfaces": [
+        "start",
+        "stop",
+        "toggle",
+        "reload",
+        "startup",
+        "status, also -- forms"
+      ],
+      "dependencies": [
+        "Waybar",
+        "haku_backend_lib.sh",
+        "appbar_ctl.sh"
+      ],
+      "side_effects": "Can write visibility state, generate configuration and start, stop or reload Waybar.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/facade/statusbar_manager.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ThemeWaybarPage.qml",
+          "baseline_line": 37
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wlr_toplevel.py",
+      "source": "src/core/classic/wlr_toplevel.py",
+      "deployed_as": "wlr_toplevel.py",
+      "scope": "classic",
+      "kind": "library",
+      "domain": "compositor",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Implements the Wayland foreign-toplevel client used by the Classic AppBar.",
+      "tags": [
+        "wayland",
+        "windows",
+        "protocol"
+      ],
+      "interfaces": [
+        "WlrToplevelClient",
+        "CLI list (default), --activate HANDLE, --close HANDLE"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "Wayland socket",
+        "zwlr_foreign_toplevel_manager_v1"
+      ],
+      "side_effects": "Connects to compositor and can issue window requests through the client.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_layer.py",
+          "baseline_line": 38
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "backend_switcher.sh",
+      "source": "src/core/facade/backend_switcher.sh",
+      "deployed_as": "backend_switcher.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens the shell-backend menu or forwards explicit switch, status and recovery operations.",
+      "tags": [
+        "backend",
+        "shell",
+        "recovery"
+      ],
+      "interfaces": [
+        "interactive",
+        "set",
+        "--toggle",
+        "--check",
+        "--verify",
+        "--recover",
+        "--recover-if-hikai"
+      ],
+      "dependencies": [
+        "haku_backend.sh",
+        "backend_rofi.sh",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Can change shell backend and hand off services.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 70
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "change_theme.sh",
+      "source": "src/core/facade/change_theme.sh",
+      "deployed_as": "change_theme.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens the theme menu or dispatches explicit accent, font and size operations.",
+      "tags": [
+        "theme",
+        "accent",
+        "typography"
+      ],
+      "interfaces": [
+        "interactive",
+        "--accent",
+        "--font",
+        "--size",
+        "--list-fonts",
+        "--status"
+      ],
+      "dependencies": [
+        "theme_ctl.sh",
+        "theme_rofi.sh",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Mutations render and apply desktop theme changes.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 69
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4399
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "clipboard_menu.sh",
+      "source": "src/core/facade/clipboard_menu.sh",
+      "deployed_as": "clipboard_menu.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "clipboard",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens clipboard history or delegates explicit list, copy, watcher and wipe operations.",
+      "tags": [
+        "clipboard",
+        "history",
+        "picker"
+      ],
+      "interfaces": [
+        "interactive",
+        "--list",
+        "--copy",
+        "--wipe",
+        "--ensure-watchers"
+      ],
+      "dependencies": [
+        "clipboard_ctl.sh",
+        "clipboard_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can expose private history, change clipboard contents, start watchers or wipe history.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 29
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 317
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 26
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 25
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "display_share.sh",
+      "source": "src/core/facade/display_share.sh",
+      "deployed_as": "display_share.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "display",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens display projection controls or forwards explicit status, apply, rollback and mirror-stop requests.",
+      "tags": [
+        "projection",
+        "monitors",
+        "mirroring"
+      ],
+      "interfaces": [
+        "interactive",
+        "--status",
+        "--apply",
+        "--rollback",
+        "--stop-mirror"
+      ],
+      "dependencies": [
+        "display_share_ctl.py",
+        "display_share_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can change display topology or stop a mirror.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 31
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 336
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 28
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 27
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "dockbar_manager.sh",
+      "source": "src/core/facade/dockbar_manager.sh",
+      "deployed_as": "dockbar_manager.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Forwards Dockbar requests to the native Hikai Dockbar controller.",
+      "tags": [
+        "dockbar",
+        "layout",
+        "hikai"
+      ],
+      "interfaces": [
+        "forwards --status, --toggle, --enable, --disable"
+      ],
+      "dependencies": [
+        "Bash",
+        "haku_state.sh",
+        "dockbar_ctl.sh"
+      ],
+      "side_effects": "Can change persisted Dockbar request.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 78
+        },
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+          "baseline_line": 138
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "emoji_menu.sh",
+      "source": "src/core/facade/emoji_menu.sh",
+      "deployed_as": "emoji_menu.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "clipboard",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens emoji selection or forwards explicit list, history and copy requests.",
+      "tags": [
+        "emoji",
+        "clipboard",
+        "picker"
+      ],
+      "interfaces": [
+        "interactive",
+        "--list",
+        "--history",
+        "--copy"
+      ],
+      "dependencies": [
+        "emoji_ctl.sh",
+        "launcher_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can update clipboard and recent emoji history.",
+      "reference_count": 0,
+      "source_references": [],
+      "caller_status": "caller not verified beyond static implementation; dynamic and external calls may exist"
+    },
+    {
+      "id": "exit.sh",
+      "source": "src/core/facade/exit.sh",
+      "deployed_as": "exit.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens session-exit confirmation or forwards process report and immediate exit requests.",
+      "tags": [
+        "logout",
+        "cleanup",
+        "confirmation"
+      ],
+      "interfaces": [
+        "interactive",
+        "--process-report",
+        "--execute"
+      ],
+      "dependencies": [
+        "session_exit_ctl.sh",
+        "exit_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Execution can terminate apps and exit the compositor.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/core/shared/power_ctl.sh",
+          "baseline_line": 71
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 38
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 329
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 35
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 34
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "gen_shortcut.sh",
+      "source": "src/core/facade/gen_shortcut.sh",
+      "deployed_as": "gen_shortcut.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens desktop-shortcut selection or delegates explicit discovery, addition and creation.",
+      "tags": [
+        "desktop",
+        "shortcuts",
+        "entries"
+      ],
+      "interfaces": [
+        "interactive",
+        "--list",
+        "--list-json",
+        "--add",
+        "--create",
+        "compatibility arguments"
+      ],
+      "dependencies": [
+        "shortcut_ctl.sh",
+        "shortcut_rofi.sh",
+        "haku_state.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can create executable desktop-entry files.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 3203
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ShortcutPage.qml",
+          "baseline_line": 30
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/shortcut/ShortcutPickerView.qml",
+          "baseline_line": 52
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku.sh",
+      "source": "src/core/facade/haku.sh",
+      "deployed_as": "haku.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "widgets",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens or clears the Haku desktop widgets using Kitty and compositor-specific placement.",
+      "tags": [
+        "haku",
+        "desktop",
+        "widgets"
+      ],
+      "interfaces": [
+        "default open",
+        "--clear",
+        "--do-not-exit"
+      ],
+      "dependencies": [
+        "Kitty",
+        "Cava",
+        "Lavat",
+        "clock/terminal commands",
+        "compositor tools",
+        "setting.sh"
+      ],
+      "side_effects": "Starts or closes desktop widget processes and can reposition windows.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.zshrc",
+          "baseline_line": 51
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hakumenu.sh",
+      "source": "src/core/facade/hakumenu.sh",
+      "deployed_as": "hakumenu.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Routes the HakuMenu opener to Classic Rofi or native Hikai IPC.",
+      "tags": [
+        "hakumenu",
+        "apps",
+        "menu"
+      ],
+      "interfaces": [
+        "interactive open",
+        "Classic argument forwarding"
+      ],
+      "dependencies": [
+        "hakumenu_rofi.sh",
+        "haku_backend_lib.sh",
+        "Quickshell IPC"
+      ],
+      "side_effects": "Opens a launcher surface.",
+      "reference_count": 9,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_layer.py",
+          "baseline_line": 595
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 3002
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 34
+        },
+        {
+          "path": "src/home/.config/labwc/menu.xml",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 302
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 31
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 30
+        },
+        {
+          "path": "src/home/.zshrc",
+          "baseline_line": 52
+        },
+        {
+          "path": "src/home/hakucfg/config/taskbar-pin-apps",
+          "baseline_line": 18
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hm_theme.sh",
+      "source": "src/core/facade/hm_theme.sh",
+      "deployed_as": "hm_theme.sh",
+      "scope": "facade",
+      "kind": "adapter",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides the Classic HakuMenu Theme mode and dispatches selected desktop appearance actions.",
+      "tags": [
+        "hakumenu",
+        "theme",
+        "classic"
+      ],
+      "interfaces": [
+        "Rofi script mode"
+      ],
+      "dependencies": [
+        "haku_theme.sh",
+        "Rofi protocol",
+        "theme/backend/wallpaper and chrome controllers"
+      ],
+      "side_effects": "Actions can change shell backend, appearance, bar state or wallpaper.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/classic/hakumenu_rofi.sh",
+          "baseline_line": 22
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/hakumenu/ThemeList.qml",
+          "baseline_line": 204
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "launcher.sh",
+      "source": "src/core/facade/launcher.sh",
+      "deployed_as": "launcher.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens the application or emoji launcher for the active shell backend.",
+      "tags": [
+        "apps",
+        "emoji",
+        "picker"
+      ],
+      "interfaces": [
+        "drun",
+        "emoji",
+        "default drun"
+      ],
+      "dependencies": [
+        "launcher_rofi.sh",
+        "haku_backend_lib.sh",
+        "Quickshell IPC"
+      ],
+      "side_effects": "Opens a selector that may launch apps or copy emoji.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 20
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 270
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 18
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 17
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "navigation.sh",
+      "source": "src/core/facade/navigation.sh",
+      "deployed_as": "navigation.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens, closes or toggles the Hikai Navigation surface.",
+      "tags": [
+        "navigation",
+        "panel",
+        "hikai"
+      ],
+      "interfaces": [
+        "toggle",
+        "open",
+        "close"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Quickshell IPC"
+      ],
+      "side_effects": "Changes Hikai UI state. Classic returns without opening a surface.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 35
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 305
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 32
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 31
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "niri_animation_switcher.sh",
+      "source": "src/core/facade/niri_animation_switcher.sh",
+      "deployed_as": "niri_animation_switcher.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "compositor",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens animation selection or forwards explicit Niri preset queries and updates.",
+      "tags": [
+        "niri",
+        "animation",
+        "presets"
+      ],
+      "interfaces": [
+        "interactive",
+        "--list",
+        "--get",
+        "--set",
+        "Classic handler compatibility"
+      ],
+      "dependencies": [
+        "niri_animation_ctl.sh",
+        "niri_animation_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can update Niri animation configuration.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 88
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "notif.sh",
+      "source": "src/core/facade/notif.sh",
+      "deployed_as": "notif.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "notifications",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Routes notification center, do-not-disturb, clear and count actions to the active shell.",
+      "tags": [
+        "notifications",
+        "dnd",
+        "center"
+      ],
+      "interfaces": [
+        "toggle",
+        "close",
+        "dnd",
+        "clear",
+        "count"
+      ],
+      "dependencies": [
+        "SwayNC or Hikai IPC",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Can change DND or clear notifications.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 25
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 285
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 22
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "record.sh",
+      "source": "src/core/facade/record.sh",
+      "deployed_as": "record.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "capture",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens the recorder picker, controls recording and exposes status, mode and source queries.",
+      "tags": [
+        "recording",
+        "audio",
+        "portal"
+      ],
+      "interfaces": [
+        "interactive",
+        "--select",
+        "--portal",
+        "--status",
+        "--list-modes",
+        "--list-sources",
+        "--start",
+        "--stop"
+      ],
+      "dependencies": [
+        "record_ctl.sh",
+        "record_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can start or stop screen and audio capture.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 32
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 339
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 29
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 28
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/top/RecorderGroup.qml",
+          "baseline_line": 23
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "settings_manager.sh",
+      "source": "src/core/facade/settings_manager.sh",
+      "deployed_as": "settings_manager.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "settings",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens, closes or toggles the Hikai Settings surface.",
+      "tags": [
+        "settings",
+        "panel",
+        "hikai"
+      ],
+      "interfaces": [
+        "toggle",
+        "open",
+        "close"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Quickshell IPC"
+      ],
+      "side_effects": "Changes Hikai UI state. Classic has no native Settings surface.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 3236
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 24
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 282
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 22
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 21
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shell_switcher.sh",
+      "source": "src/core/facade/shell_switcher.sh",
+      "deployed_as": "shell_switcher.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Routes login-shell selection to terminal or desktop flows and forwards explicit shell operations.",
+      "tags": [
+        "login-shell",
+        "authentication",
+        "chsh"
+      ],
+      "interfaces": [
+        "--terminal",
+        "--global",
+        "--toggle",
+        "--print",
+        "--list",
+        "--current",
+        "--set",
+        "--no-exec"
+      ],
+      "dependencies": [
+        "shell_ctl.sh",
+        "shell_rofi.sh",
+        "Hikai IPC",
+        "terminal"
+      ],
+      "side_effects": "Can change login shell, enter the new shell or prompt for session restart.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/classic/hm_setting.sh",
+          "baseline_line": 30
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/config/UiCatalog.js",
+          "baseline_line": 22
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shutdown.sh",
+      "source": "src/core/facade/shutdown.sh",
+      "deployed_as": "shutdown.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens power controls or dispatches explicit system power and session actions.",
+      "tags": [
+        "power",
+        "suspend",
+        "logout"
+      ],
+      "interfaces": [
+        "interactive",
+        "--list",
+        "--suspend",
+        "--reboot",
+        "--poweroff",
+        "--hibernate",
+        "--lock",
+        "--logout"
+      ],
+      "dependencies": [
+        "power_ctl.sh",
+        "power_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can disrupt or end the system/session.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 39
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 332
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 36
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 35
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "statusbar_manager.sh",
+      "source": "src/core/facade/statusbar_manager.sh",
+      "deployed_as": "statusbar_manager.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Routes status-bar startup, toggling and layout actions to Classic or Hikai.",
+      "tags": [
+        "statusbar",
+        "waybar",
+        "layout"
+      ],
+      "interfaces": [
+        "default",
+        "--cycle",
+        "--select",
+        "--reload",
+        "--toggle"
+      ],
+      "dependencies": [
+        "waybar_ctl.sh",
+        "taskbar_ctl.sh",
+        "haku_backend_lib.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can change bar visibility, switch Hikai layout or control Waybar.",
+      "reference_count": 12,
+      "source_references": [
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4396
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 29
+        },
+        {
+          "path": "scripts/deploy_mode.sh",
+          "baseline_line": 110
+        },
+        {
+          "path": "scripts/reload.sh",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 30
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 46
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 311
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 43
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "task_manager.sh",
+      "source": "src/core/facade/task_manager.sh",
+      "deployed_as": "task_manager.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "processes",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Toggles the floating Hikai Task Manager or reports that Classic lacks it.",
+      "tags": [
+        "task-manager",
+        "panel",
+        "hikai"
+      ],
+      "interfaces": [
+        "interactive toggle"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Hikai IPC",
+        "notify-send"
+      ],
+      "side_effects": "Changes UI state or posts an informational notification.",
+      "reference_count": 0,
+      "source_references": [],
+      "caller_status": "caller not verified beyond static implementation; dynamic and external calls may exist"
+    },
+    {
+      "id": "taskbar_manager.sh",
+      "source": "src/core/facade/taskbar_manager.sh",
+      "deployed_as": "taskbar_manager.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Forwards layout, state and lifecycle requests to the Taskbar controller.",
+      "tags": [
+        "taskbar",
+        "appbar",
+        "layout"
+      ],
+      "interfaces": [
+        "--layout",
+        "--set",
+        "--startup",
+        "--reload",
+        "--toggle",
+        "--status"
+      ],
+      "dependencies": [
+        "Bash",
+        "taskbar_ctl.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Can persist Hikai layout or alter Classic AppBar visibility.",
+      "reference_count": 8,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 82
+        },
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 18
+        },
+        {
+          "path": "scripts/deploy_mode.sh",
+          "baseline_line": 110
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 47
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 308
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 44
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 43
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+          "baseline_line": 138
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wallpaper_select.sh",
+      "source": "src/core/facade/wallpaper_select.sh",
+      "deployed_as": "wallpaper_select.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "wallpaper",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens a wallpaper browser or forwards explicit discovery, apply, status and preview requests.",
+      "tags": [
+        "wallpaper",
+        "images",
+        "video"
+      ],
+      "interfaces": [
+        "default",
+        "--simple",
+        "--shell",
+        "--static",
+        "--lively",
+        "--exit",
+        "--list-static",
+        "--list-lively",
+        "--apply-static",
+        "--apply-lively",
+        "--current",
+        "--status",
+        "--ensure-thumbnails"
+      ],
+      "dependencies": [
+        "wallpaper_ctl.sh",
+        "wallpaper_rofi.sh",
+        "Hikai IPC"
+      ],
+      "side_effects": "Can change desktop background, video playback, previews and accent.",
+      "reference_count": 6,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 89
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4400
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 36
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 323
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 33
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 32
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "window_navigator.sh",
+      "source": "src/core/facade/window_navigator.sh",
+      "deployed_as": "window_navigator.sh",
+      "scope": "facade",
+      "kind": "command",
+      "domain": "compositor",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Routes window traversal and overview requests to Hikai or supported Classic compositor actions.",
+      "tags": [
+        "windows",
+        "overview",
+        "navigation"
+      ],
+      "interfaces": [
+        "next",
+        "previous",
+        "commit",
+        "cancel",
+        "overview-toggle"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Hikai IPC",
+        "Classic compositor tools"
+      ],
+      "side_effects": "Can change focused window or overview state.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 58
+        },
+        {
+          "path": "src/home/.config/hypr/config/plugin.lua",
+          "baseline_line": 65
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "dashboard_devices_ctl.py",
+      "source": "src/core/hikai/dashboard_devices_ctl.py",
+      "deployed_as": "dashboard_devices_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "audio",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Reads audio devices and streams and applies explicit default, volume, mute and routing changes.",
+      "tags": [
+        "pipewire",
+        "mixer",
+        "devices"
+      ],
+      "interfaces": [
+        "status",
+        "set-sink/source",
+        "set-sink/source-volume/mute",
+        "set-stream-volume/mute",
+        "move-stream"
+      ],
+      "dependencies": [
+        "pactl and/or wpctl",
+        "PipeWire/PulseAudio"
+      ],
+      "side_effects": "Can change device defaults, routing, volume or mute.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/DeviceHubService.qml",
+          "baseline_line": 30
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "dock_app_ctl.py",
+      "source": "src/core/hikai/dock_app_ctl.py",
+      "deployed_as": "dock_app_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "processes",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Validates selected Dock application process identities and sends termination when allowed.",
+      "tags": [
+        "dock",
+        "terminate",
+        "memory"
+      ],
+      "interfaces": [
+        "terminate WINDOW_JSON SETTINGS_JSON"
+      ],
+      "dependencies": [
+        "Linux procfs",
+        "compositor process data",
+        "RAM policy"
+      ],
+      "side_effects": "Signals application processes and returns termination results.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/DockApps.qml",
+          "baseline_line": 85
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "dock_icon_watch.py",
+      "source": "src/core/hikai/dock_icon_watch.py",
+      "deployed_as": "dock_icon_watch.py",
+      "scope": "hikai",
+      "kind": "service",
+      "domain": "shell-chrome",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Streams fresh Dock icon URLs as the GTK theme or resolved icon files change.",
+      "tags": [
+        "dock",
+        "icons",
+        "watcher"
+      ],
+      "interfaces": [
+        "line-oriented icon watch protocol over stdin/stdout"
+      ],
+      "dependencies": [
+        "GTK/Gio/GLib via PyGObject",
+        "icon themes"
+      ],
+      "side_effects": "Keeps file watches and publishes updated URLs.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/DockApps.qml",
+          "baseline_line": 54
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "dockbar_ctl.sh",
+      "source": "src/core/hikai/dockbar_ctl.sh",
+      "deployed_as": "dockbar_ctl.sh",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reads and updates the saved request for the native Hikai Dockbar.",
+      "tags": [
+        "dockbar",
+        "visibility",
+        "state"
+      ],
+      "interfaces": [
+        "--status",
+        "--toggle",
+        "--enable",
+        "--disable"
+      ],
+      "dependencies": [
+        "haku_state.sh",
+        "Hikai state files"
+      ],
+      "side_effects": "Writes the Dockbar request for native observers.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/facade/dockbar_manager.sh",
+          "baseline_line": 6
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4405
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hakucfg_editor_ctl.py",
+      "source": "src/core/hikai/hakucfg_editor_ctl.py",
+      "deployed_as": "hakucfg_editor_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "settings",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Lists, validates, backs up and edits supported UTF-8 files under hakucfg config and wm directories.",
+      "tags": [
+        "config-editor",
+        "validation",
+        "reload"
+      ],
+      "interfaces": [
+        "list",
+        "check",
+        "read ID",
+        "write ID",
+        "validate ID",
+        "save-reload ID",
+        "restore-backup ID",
+        "open-vscode ID"
+      ],
+      "dependencies": [
+        "Python",
+        "private hakucfg",
+        "validators and app/compositor reload tools",
+        "code"
+      ],
+      "side_effects": "Can write arbitrary allowed config text, reload consumers, restore backups or open an editor.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/hikai/hakuspace_info_ctl.py",
+          "baseline_line": 39
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/ConfigEditorStore.qml",
+          "baseline_line": 42
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hakuspace_info_ctl.py",
+      "source": "src/core/hikai/hakuspace_info_ctl.py",
+      "deployed_as": "hakuspace_info_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "settings",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Returns HakuSpace checkout, operating-system, session and hardware information for Settings.",
+      "tags": [
+        "about",
+        "system",
+        "repository"
+      ],
+      "interfaces": [
+        "read"
+      ],
+      "dependencies": [
+        "Git",
+        "procfs/sysfs",
+        "os-release and session environment"
+      ],
+      "side_effects": "Collects local diagnostics, including paths and environment-derived identifiers.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/InfoStore.qml",
+          "baseline_line": 20
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hikai_agent_ctl.py",
+      "source": "src/core/hikai/hikai_agent_ctl.py",
+      "deployed_as": "hikai_agent_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "agent",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Manages the isolated Tensey checkout, launcher wrapper, environment settings and Agent metrics.",
+      "tags": [
+        "tensey",
+        "model",
+        "settings"
+      ],
+      "interfaces": [
+        "read",
+        "write",
+        "clone",
+        "clone-stream",
+        "move-repo",
+        "update-repo",
+        "metrics"
+      ],
+      "dependencies": [
+        "Git",
+        "Python",
+        "Tensey registry and environment files",
+        "Linux procfs"
+      ],
+      "side_effects": "Can clone, update or relocate checkout, rewrite managed files or stream metrics.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+          "baseline_line": 206
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/AgentSettingsStore.qml",
+          "baseline_line": 105
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hikai_chrome_state_ctl.py",
+      "source": "src/core/hikai/hikai_chrome_state_ctl.py",
+      "deployed_as": "hikai_chrome_state_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Migrates legacy chrome state and coordinates Hikai layout updates across preference and state files.",
+      "tags": [
+        "layout",
+        "state",
+        "migration"
+      ],
+      "interfaces": [
+        "migrate",
+        "layout topbar/leftbar/taskbar/cycle"
+      ],
+      "dependencies": [
+        "haku_state.py",
+        "hikai_settings_ctl.py",
+        "Hikai state files"
+      ],
+      "side_effects": "Can migrate files or atomically coordinate layout publications and recovery.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/hikai/qs_supervisor.sh",
+          "baseline_line": 42
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 124
+        },
+        {
+          "path": "src/core/shared/taskbar_ctl.sh",
+          "baseline_line": 48
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hikai_memory_ctl.py",
+      "source": "src/core/hikai/hikai_memory_ctl.py",
+      "deployed_as": "hikai_memory_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "processes",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Samples Hikai process memory and records policy reservations for engine recycling.",
+      "tags": [
+        "memory",
+        "metrics",
+        "recycling"
+      ],
+      "interfaces": [
+        "sample PID",
+        "reserve PID",
+        "sampling and policy options"
+      ],
+      "dependencies": [
+        "haku_memory.py",
+        "haku_state.py",
+        "Linux procfs",
+        "runtime policy"
+      ],
+      "side_effects": "Reserve can update cooldown and rate-limit bookkeeping.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/MemoryMaintenance.qml",
+          "baseline_line": 91
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hikai_settings_ctl.py",
+      "source": "src/core/hikai/hikai_settings_ctl.py",
+      "deployed_as": "hikai_settings_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "settings",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Validates, migrates and persists native Hikai shell preferences.",
+      "tags": [
+        "preferences",
+        "shell",
+        "validation"
+      ],
+      "interfaces": [
+        "read",
+        "write",
+        "check",
+        "reset"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "shell preference file",
+        "pinned_apps_ctl.py where icon size is synced"
+      ],
+      "side_effects": "Writes shell settings, can reset defaults or update pinned-app sizing.",
+      "reference_count": 8,
+      "source_references": [
+        {
+          "path": "src/core/hikai/hikai_agent_ctl.py",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/core/hikai/hikai_chrome_state_ctl.py",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/core/hikai/hikai_wallpaper_settings_ctl.py",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/lib/haku_state_migrate.py",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 136
+        },
+        {
+          "path": "src/core/shared/general_menu_ctl.py",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/core/shared/pinned_apps_ctl.py",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+          "baseline_line": 126
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "hikai_wallpaper_settings_ctl.py",
+      "source": "src/core/hikai/hikai_wallpaper_settings_ctl.py",
+      "deployed_as": "hikai_wallpaper_settings_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "settings",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Validates and persists native wallpaper playback, proxy and browser preferences.",
+      "tags": [
+        "wallpaper",
+        "playback",
+        "preferences"
+      ],
+      "interfaces": [
+        "read",
+        "write"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "hikai_settings_ctl.py file helpers",
+        "wallpaper preference file"
+      ],
+      "side_effects": "Writes wallpaper preferences and may initialize the lock file on read.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/hikai/wallpaper_ctl.py",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/WallpaperSettingsStore.qml",
+          "baseline_line": 47
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "idle_session_watch.py",
+      "source": "src/core/hikai/idle_session_watch.py",
+      "deployed_as": "idle_session_watch.py",
+      "scope": "hikai",
+      "kind": "service",
+      "domain": "session",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Watches logind session events and delays sleep while the native lock is being secured.",
+      "tags": [
+        "idle",
+        "logind",
+        "lock"
+      ],
+      "interfaces": [
+        "session event bridge process"
+      ],
+      "dependencies": [
+        "Gio/GLib via PyGObject",
+        "logind D-Bus",
+        "Hikai native lock"
+      ],
+      "side_effects": "Acquires/releases a sleep-delay inhibitor and signals session changes.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/IdleService.qml",
+          "baseline_line": 440
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "image_edit_ctl.py",
+      "source": "src/core/hikai/image_edit_ctl.py",
+      "deployed_as": "image_edit_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "media",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Inspects source images and renders edits as separate outputs using an image-edit session payload.",
+      "tags": [
+        "image",
+        "crop",
+        "annotation"
+      ],
+      "interfaces": [
+        "inspect PATH",
+        "render PATH",
+        "--mode avatar/screenshot/file/wallpaper"
+      ],
+      "dependencies": [
+        "ImageMagick",
+        "Python",
+        "local image paths"
+      ],
+      "side_effects": "Can render files and update selected destination workflows.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/ImageEditor.qml",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "kitty_theme_ctl.py",
+      "source": "src/core/hikai/kitty_theme_ctl.py",
+      "deployed_as": "kitty_theme_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Renders and applies Hikai's Kitty light palette or restores dark-mode behavior.",
+      "tags": [
+        "kitty",
+        "palette",
+        "theme"
+      ],
+      "interfaces": [
+        "dark",
+        "light [surface] [accent]"
+      ],
+      "dependencies": [
+        "Kitty",
+        "local palette files and reload mechanisms"
+      ],
+      "side_effects": "Writes or removes managed theme files and reloads Kitty where possible.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 26
+        },
+        {
+          "path": "src/core/shared/session_start.sh",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/DesktopColorScheme.qml",
+          "baseline_line": 31
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "qs_supervisor.sh",
+      "source": "src/core/hikai/qs_supervisor.sh",
+      "deployed_as": "qs_supervisor.sh",
+      "scope": "hikai",
+      "kind": "service",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Supervises Hikai's Quickshell process and invokes recovery after repeated failures.",
+      "tags": [
+        "quickshell",
+        "supervisor",
+        "recovery"
+      ],
+      "interfaces": [
+        "session supervisor process"
+      ],
+      "dependencies": [
+        "Quickshell",
+        "flock",
+        "haku_state.sh",
+        "haku_backend.sh",
+        "wallpaper_ctl.py"
+      ],
+      "side_effects": "Starts/stops shell processes, writes runtime logs and can fall back to Classic.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 133
+        },
+        {
+          "path": "src/core/shared/session_exit_ctl.sh",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/core/shared/session_start.sh",
+          "baseline_line": 29
+        },
+        {
+          "path": "scripts/reload.sh",
+          "baseline_line": 26
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "quick_actions_ctl.py",
+      "source": "src/core/hikai/quick_actions_ctl.py",
+      "deployed_as": "quick_actions_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "session",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Reports and toggles Sidebar Quick Actions through the relevant system owners.",
+      "tags": [
+        "quick-actions",
+        "system",
+        "toggles"
+      ],
+      "interfaces": [
+        "status",
+        "toggle KEY"
+      ],
+      "dependencies": [
+        "HakuSpace controllers and system-specific dependencies by action"
+      ],
+      "side_effects": "Can change session or hardware feature state.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/settings/SessionSettingsPage.qml",
+          "baseline_line": 157
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/sidebar/SidebarControlCenter.qml",
+          "baseline_line": 244
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "sysstats_snapshot.sh",
+      "source": "src/core/hikai/sysstats_snapshot.sh",
+      "deployed_as": "sysstats_snapshot.sh",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "processes",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Prints a key-value snapshot of host hardware and resource usage for Hikai.",
+      "tags": [
+        "system",
+        "metrics",
+        "telemetry"
+      ],
+      "interfaces": [
+        "default snapshot",
+        "--extended"
+      ],
+      "dependencies": [
+        "procfs/sysfs",
+        "standard Linux tools",
+        "optional GPU tooling"
+      ],
+      "side_effects": "Reads host telemetry and prints it.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/SysStats.qml",
+          "baseline_line": 48
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "task_manager_ctl.py",
+      "source": "src/core/hikai/task_manager_ctl.py",
+      "deployed_as": "task_manager_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "processes",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Checks a process identity and sends an allowlisted signal to the selected process.",
+      "tags": [
+        "signals",
+        "task-manager",
+        "process"
+      ],
+      "interfaces": [
+        "status PID",
+        "signal PID SIGNAL",
+        "--start-time"
+      ],
+      "dependencies": [
+        "Linux procfs/process signals"
+      ],
+      "side_effects": "Signals a process after checking current identity.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/TaskManagerService.qml",
+          "baseline_line": 101
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "task_manager_monitor.py",
+      "source": "src/core/hikai/task_manager_monitor.py",
+      "deployed_as": "task_manager_monitor.py",
+      "scope": "hikai",
+      "kind": "service",
+      "domain": "processes",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Streams or snapshots Linux process and hardware telemetry for Task Manager.",
+      "tags": [
+        "telemetry",
+        "task-manager",
+        "linux"
+      ],
+      "interfaces": [
+        "--once",
+        "--stream",
+        "--interval-ms",
+        "fixture path overrides"
+      ],
+      "dependencies": [
+        "Linux procfs/sysfs",
+        "optional Nvidia tooling"
+      ],
+      "side_effects": "Reads process and hardware data and emits snapshots.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/hikai/task_manager_ctl.py",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/TaskManagerService.qml",
+          "baseline_line": 128
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wallpaper_ctl.py",
+      "source": "src/core/hikai/wallpaper_ctl.py",
+      "deployed_as": "wallpaper_ctl.py",
+      "scope": "hikai",
+      "kind": "controller",
+      "domain": "wallpaper",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Manages Hikai wallpaper discovery, native video proxies and two-phase wallpaper selection.",
+      "tags": [
+        "video",
+        "proxy",
+        "cache"
+      ],
+      "interfaces": [
+        "launch",
+        "list",
+        "inspect",
+        "current",
+        "status",
+        "source",
+        "select",
+        "commit",
+        "cancel",
+        "restore",
+        "restore-image",
+        "clear-image",
+        "runtime",
+        "handoff",
+        "remember",
+        "proxy",
+        "warm",
+        "open-cache"
+      ],
+      "dependencies": [
+        "FFmpeg/ffprobe",
+        "Hikai/Classic wallpaper helpers",
+        "awww",
+        "cache and runtime state"
+      ],
+      "side_effects": "Can generate proxies, change wallpaper, remove cache data or hand off desktop ownership.",
+      "reference_count": 6,
+      "source_references": [
+        {
+          "path": "src/core/hikai/qs_supervisor.sh",
+          "baseline_line": 47
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 127
+        },
+        {
+          "path": "src/core/shared/wallpaper_ctl.sh",
+          "baseline_line": 25
+        },
+        {
+          "path": "src/core/shared/wallpaper_resume.sh",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/core/shared/wallpaper_set.sh",
+          "baseline_line": 26
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/WallpaperService.qml",
+          "baseline_line": 81
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "accent_color.sh",
+      "source": "src/core/lib/accent_color.sh",
+      "deployed_as": "accent_color.sh",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides a shell function that normalizes valid hex accents or returns a white fallback.",
+      "tags": [
+        "accent",
+        "colors",
+        "validation"
+      ],
+      "interfaces": [
+        "sourced accent_color_or_fallback function"
+      ],
+      "dependencies": [
+        "Bash"
+      ],
+      "side_effects": "Defines a function in the caller.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/theme_ctl.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/shared/wallpaper_ctl.sh",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_appearance.sh",
+      "source": "src/core/lib/haku_appearance.sh",
+      "deployed_as": "haku_appearance.sh",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides mappings and checks for HakuSpace-managed GTK, icon and cursor variants.",
+      "tags": [
+        "gtk",
+        "icons",
+        "cursor"
+      ],
+      "interfaces": [
+        "sourced appearance lookup functions"
+      ],
+      "dependencies": [
+        "Bash and managed appearance identifiers"
+      ],
+      "side_effects": "Defines appearance helpers in the caller.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 7
+        },
+        {
+          "path": "src/core/shared/gen_style.sh",
+          "baseline_line": 4
+        },
+        {
+          "path": "scripts/setup.sh",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_backend_lib.sh",
+      "source": "src/core/lib/haku_backend_lib.sh",
+      "deployed_as": "haku_backend_lib.sh",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides shell backend detection, runtime paths and Quickshell health and IPC helpers.",
+      "tags": [
+        "backend",
+        "quickshell",
+        "ipc"
+      ],
+      "interfaces": [
+        "sourced haku_backend_get/is, haku_qs_alive, haku_qs_ipc and related functions"
+      ],
+      "dependencies": [
+        "haku_state.sh",
+        "Quickshell",
+        "timeout",
+        "proc/runtime state"
+      ],
+      "side_effects": "IPC helpers can create runtime directories and log or dispatch calls.",
+      "reference_count": 36,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_ctl.sh",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/core/classic/backend_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/classic/display_share_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/classic/shell_rofi.sh",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/core/classic/waybar_ctl.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/facade/backend_switcher.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/change_theme.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/facade/clipboard_menu.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/display_share.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/emoji_menu.sh",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_cache.py",
+      "source": "src/core/lib/haku_cache.py",
+      "deployed_as": "haku_cache.py",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "storage",
+      "language": "python",
+      "shebang": null,
+      "description": "Resolves disposable cache paths and renders the Classic wallpaper image reference.",
+      "tags": [
+        "cache",
+        "wallpaper",
+        "xdg"
+      ],
+      "interfaces": [
+        "cache_root",
+        "render_wallpaper_rasi",
+        "Python script entry"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "XDG cache",
+        "wallpaper state"
+      ],
+      "side_effects": "Script/render path can write a Rofi wallpaper reference.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/hikai/wallpaper_ctl.py",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/core/shared/gen_style.sh",
+          "baseline_line": 191
+        },
+        {
+          "path": "src/core/shared/wallpaper_set.sh",
+          "baseline_line": 92
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_cache.sh",
+      "source": "src/core/lib/haku_cache.sh",
+      "deployed_as": "haku_cache.sh",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "storage",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Defines the HakuSpace cache and binary paths for shell callers.",
+      "tags": [
+        "cache",
+        "xdg",
+        "paths"
+      ],
+      "interfaces": [
+        "sourced HAKUSPACE_CACHE_DIR and HAKU_BIN_DIR"
+      ],
+      "dependencies": [
+        "Bash and environment"
+      ],
+      "side_effects": "Sets variables in the caller.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/shared/emoji_ctl.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/shared/taskbar_geticon.sh",
+          "baseline_line": 18
+        },
+        {
+          "path": "src/core/shared/wallpaper_ctl.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/shared/wallpaper_set.sh",
+          "baseline_line": 20
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_memory.py",
+      "source": "src/core/lib/haku_memory.py",
+      "deployed_as": "haku_memory.py",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "processes",
+      "language": "python",
+      "shebang": null,
+      "description": "Provides Linux process memory and file descriptor sampling helpers.",
+      "tags": [
+        "memory",
+        "procfs",
+        "metrics"
+      ],
+      "interfaces": [
+        "sample",
+        "fd_classes"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "Linux procfs"
+      ],
+      "side_effects": "Reads process metrics and descriptor information.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/hikai/hikai_memory_ctl.py",
+          "baseline_line": 16
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_pick.sh",
+      "source": "src/core/lib/haku_pick.sh",
+      "deployed_as": "haku_pick.sh",
+      "scope": "lib",
+      "kind": "controller",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reads choices from stdin and returns the selection from Rofi or native Hikai IPC.",
+      "tags": [
+        "picker",
+        "rofi",
+        "quickshell"
+      ],
+      "interfaces": [
+        "stdin lines",
+        "--prompt",
+        "--password",
+        "--no-custom",
+        "--width",
+        "--height",
+        "--selected",
+        "--lines"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Rofi or Quickshell",
+        "jq",
+        "FIFO"
+      ],
+      "side_effects": "Opens a picker and may create temporary request and FIFO files.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/classic/shell_rofi.sh",
+          "baseline_line": 14
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_state.py",
+      "source": "src/core/lib/haku_state.py",
+      "deployed_as": "haku_state.py",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "storage",
+      "language": "python",
+      "shebang": null,
+      "description": "Resolves canonical state paths and the deployed binary directory for Python callers.",
+      "tags": [
+        "runtime-state",
+        "paths",
+        "xdg"
+      ],
+      "interfaces": [
+        "state_path",
+        "state_root",
+        "bin_dir"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "environment",
+        "state registry"
+      ],
+      "side_effects": "Computes paths without creating state files.",
+      "reference_count": 10,
+      "source_references": [
+        {
+          "path": "src/core/classic/hm_general_rofi.py",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/core/hikai/hakuspace_info_ctl.py",
+          "baseline_line": 14
+        },
+        {
+          "path": "src/core/hikai/hikai_chrome_state_ctl.py",
+          "baseline_line": 13
+        },
+        {
+          "path": "src/core/hikai/hikai_memory_ctl.py",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/core/hikai/wallpaper_ctl.py",
+          "baseline_line": 22
+        },
+        {
+          "path": "src/core/lib/haku_cache.py",
+          "baseline_line": 7
+        },
+        {
+          "path": "src/core/lib/haku_state_migrate.py",
+          "baseline_line": 14
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 22
+        },
+        {
+          "path": "src/core/shared/general_menu_ctl.py",
+          "baseline_line": 22
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_state.sh",
+      "source": "src/core/lib/haku_state.sh",
+      "deployed_as": "haku_state.sh",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "storage",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Provides canonical shell state paths and the state migration invocation.",
+      "tags": [
+        "runtime-state",
+        "paths",
+        "migration"
+      ],
+      "interfaces": [
+        "sourced names and haku_state_path/haku_state_migrate functions"
+      ],
+      "dependencies": [
+        "Bash",
+        "haku_state_migrate.py",
+        "XDG state"
+      ],
+      "side_effects": "Defines variables/functions and can invoke migration on request.",
+      "reference_count": 31,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_ctl.sh",
+          "baseline_line": 7
+        },
+        {
+          "path": "src/core/classic/clipboard_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/classic/exit_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/classic/hakumenu_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/classic/hm_general.sh",
+          "baseline_line": 6
+        },
+        {
+          "path": "src/core/classic/niri_animation_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/classic/power_rofi.sh",
+          "baseline_line": 7
+        },
+        {
+          "path": "src/core/classic/record_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/classic/shortcut_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/classic/theme_rofi.sh",
+          "baseline_line": 7
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_state_migrate.py",
+      "source": "src/core/lib/haku_state_migrate.py",
+      "deployed_as": "haku_state_migrate.py",
+      "scope": "lib",
+      "kind": "controller",
+      "domain": "storage",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Migrates or archives legacy state and cache files under canonical HakuSpace names.",
+      "tags": [
+        "state",
+        "migration",
+        "compatibility"
+      ],
+      "interfaces": [
+        "Python script entry",
+        "migrate and migrate_cached_state helpers"
+      ],
+      "dependencies": [
+        "haku_state.py",
+        "Python stdlib",
+        "legacy state and cache"
+      ],
+      "side_effects": "Moves/archives files and may create migration state.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/hikai/wallpaper_ctl.py",
+          "baseline_line": 491
+        },
+        {
+          "path": "src/core/lib/haku_state.sh",
+          "baseline_line": 45
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 23
+        },
+        {
+          "path": "scripts/state.sh",
+          "baseline_line": 46
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_theme.sh",
+      "source": "src/core/lib/haku_theme.sh",
+      "deployed_as": "haku_theme.sh",
+      "scope": "lib",
+      "kind": "library",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Loads, saves and queries canonical theme values and provides a Classic GTK override helper.",
+      "tags": [
+        "theme",
+        "state",
+        "gtk"
+      ],
+      "interfaces": [
+        "sourced theme_state functions and GTK sync helper"
+      ],
+      "dependencies": [
+        "Bash",
+        "haku_state.sh",
+        "accent_palette.py for derivation"
+      ],
+      "side_effects": "Can persist theme values and synchronize managed GTK overrides when called.",
+      "reference_count": 8,
+      "source_references": [
+        {
+          "path": "src/core/classic/hm_setting.sh",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/core/lib/haku_backend_lib.sh",
+          "baseline_line": 5
+        },
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 206
+        },
+        {
+          "path": "src/core/shared/gen_style.sh",
+          "baseline_line": 3
+        },
+        {
+          "path": "src/core/shared/niri_animation_ctl.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/shared/theme_ctl.sh",
+          "baseline_line": 7
+        },
+        {
+          "path": "scripts/deploy_mode.sh",
+          "baseline_line": 110
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "reload_config.sh",
+      "source": "src/core/lib/reload_config.sh",
+      "deployed_as": "reload_config.sh",
+      "scope": "lib",
+      "kind": "controller",
+      "domain": "compositor",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reloads the active compositor configuration and restores an interrupted night-light process when needed.",
+      "tags": [
+        "reload",
+        "compositor",
+        "night-light"
+      ],
+      "interfaces": [
+        "no-argument reload"
+      ],
+      "dependencies": [
+        "hyprctl/niri/mmsg/labwc",
+        "nightlight_toggle.sh"
+      ],
+      "side_effects": "Reloads the WM and conditionally reapplies an active night light.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 451
+        },
+        {
+          "path": "src/core/shared/apply_style.sh",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 227
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "accent_color_picker.sh",
+      "source": "src/core/shared/accent_color_picker.sh",
+      "deployed_as": "accent_color_picker.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens a color picker and forwards the chosen accent to the theme controller.",
+      "tags": [
+        "accent",
+        "picker",
+        "colors"
+      ],
+      "interfaces": [
+        "interactive picker"
+      ],
+      "dependencies": [
+        "hyprpicker",
+        "haku_state.sh",
+        "theme_ctl.sh",
+        "notify-send"
+      ],
+      "side_effects": "Can set and apply a desktop accent.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4410
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ThemeAccentPage.qml",
+          "baseline_line": 70
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "accent_palette.py",
+      "source": "src/core/shared/accent_palette.py",
+      "deployed_as": "accent_palette.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Derives dark- and light-surface accents from one seed color.",
+      "tags": [
+        "accent",
+        "contrast",
+        "colors"
+      ],
+      "interfaces": [
+        "Python derivation API and seed-to-JSON CLI"
+      ],
+      "dependencies": [
+        "Python stdlib"
+      ],
+      "side_effects": "Computes and prints derived colors.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/hikai/kitty_theme_ctl.py",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/core/lib/haku_theme.sh",
+          "baseline_line": 64
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "agenda_store_ctl.py",
+      "source": "src/core/shared/agenda_store_ctl.py",
+      "deployed_as": "agenda_store_ctl.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "storage",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Validates and persists HakuSpace dashboard agenda and to-do entries.",
+      "tags": [
+        "agenda",
+        "todos",
+        "dashboard"
+      ],
+      "interfaces": [
+        "paths",
+        "read",
+        "write"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "user data directory"
+      ],
+      "side_effects": "Can create private storage and atomically write agenda data.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/AgendaStore.qml",
+          "baseline_line": 60
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "appearance_ctl.sh",
+      "source": "src/core/shared/appearance_ctl.sh",
+      "deployed_as": "appearance_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reports and applies selected GTK, icon, cursor and accent settings for the active shell.",
+      "tags": [
+        "gtk",
+        "icons",
+        "cursor"
+      ],
+      "interfaces": [
+        "status",
+        "selection",
+        "activate",
+        "verify",
+        "apply",
+        "apply-mode",
+        "sync-accent"
+      ],
+      "dependencies": [
+        "gsettings",
+        "jq",
+        "appearance_icons.py",
+        "appearance_settings.py",
+        "theme helpers",
+        "compositor tooling"
+      ],
+      "side_effects": "Can update GTK files and desktop configuration, restyle apps and reload desktop components.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 27
+        },
+        {
+          "path": "src/core/shared/session_start.sh",
+          "baseline_line": 13
+        },
+        {
+          "path": "src/core/shared/theme_ctl.sh",
+          "baseline_line": 19
+        },
+        {
+          "path": "scripts/setup.sh",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/DesktopColorScheme.qml",
+          "baseline_line": 19
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "appearance_icons.py",
+      "source": "src/core/shared/appearance_icons.py",
+      "deployed_as": "appearance_icons.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Discovers installed managed icon variants and cleans verified legacy icon backup entries.",
+      "tags": [
+        "icons",
+        "themes",
+        "cleanup"
+      ],
+      "interfaces": [
+        "resolve via positional family/variant",
+        "cleanup"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "user and system icon roots"
+      ],
+      "side_effects": "Cleanup can remove verified legacy backup files.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 149
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "appearance_settings.py",
+      "source": "src/core/shared/appearance_settings.py",
+      "deployed_as": "appearance_settings.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Reads and applies desktop appearance settings and synchronizes managed GTK settings and CSS links.",
+      "tags": [
+        "gtk",
+        "cursor",
+        "css"
+      ],
+      "interfaces": [
+        "current [--strict]",
+        "cursor NAME SIZE",
+        "positional appearance apply"
+      ],
+      "dependencies": [
+        "gsettings",
+        "GTK config files",
+        "Python stdlib"
+      ],
+      "side_effects": "Can update GTK settings, dconf and managed CSS symlinks.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 33
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "apply_style.sh",
+      "source": "src/core/shared/apply_style.sh",
+      "deployed_as": "apply_style.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Applies generated style to the active compositor and desktop components.",
+      "tags": [
+        "theme",
+        "reload",
+        "compositor"
+      ],
+      "interfaces": [
+        "no-argument apply"
+      ],
+      "dependencies": [
+        "reload_config.sh",
+        "desktop_icons_manager.sh",
+        "appbar_ctl.sh",
+        "cava_manager.sh",
+        "gsettings"
+      ],
+      "side_effects": "Reloads compositor or widget styling and can update desktop typography settings.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/theme_ctl.sh",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "avatar_ctl.sh",
+      "source": "src/core/shared/avatar_ctl.sh",
+      "deployed_as": "avatar_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "media",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reports and replaces the HakuSpace user's normalized avatar image.",
+      "tags": [
+        "avatar",
+        "image",
+        "profile"
+      ],
+      "interfaces": [
+        "current",
+        "set IMAGE"
+      ],
+      "dependencies": [
+        "image conversion tooling",
+        "private HakuSpace user directory"
+      ],
+      "side_effects": "Creates image/manifest files, replaces current avatar and can remove previous managed image.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/Avatar.qml",
+          "baseline_line": 9
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "cava_manager.sh",
+      "source": "src/core/shared/cava_manager.sh",
+      "deployed_as": "cava_manager.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "audio",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Controls Cava Underbar lifecycle, native configuration, edge, color and layer height.",
+      "tags": [
+        "cava",
+        "underbar",
+        "visualizer"
+      ],
+      "interfaces": [
+        "start",
+        "stop",
+        "reload",
+        "toggle",
+        "--startup",
+        "--enabled",
+        "--position",
+        "--dynamic",
+        "--color-mode",
+        "--height",
+        "--run-hikai",
+        "--generate-hikai-conf",
+        "compatibility toggles"
+      ],
+      "dependencies": [
+        "Cava",
+        "cava_layer.py",
+        "state/preferences",
+        "backend helpers"
+      ],
+      "side_effects": "Can persist visualizer state, write runtime config and start or stop visualization.",
+      "reference_count": 11,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 71
+        },
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/core/shared/apply_style.sh",
+          "baseline_line": 39
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4397
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 34
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 41
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 345
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 38
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 37
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+          "baseline_line": 138
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "clean.sh",
+      "source": "src/core/shared/clean.sh",
+      "deployed_as": "clean.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "maintenance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Prompts before running the available package manager's cache or store cleanup.",
+      "tags": [
+        "packages",
+        "cleanup",
+        "disk"
+      ],
+      "interfaces": [
+        "interactive confirmation"
+      ],
+      "dependencies": [
+        "yay",
+        "dnf or nix-collect-garbage",
+        "sudo as used",
+        "notify-send"
+      ],
+      "side_effects": "Can delete package caches or collect Nix store paths and may require elevation.",
+      "reference_count": 0,
+      "source_references": [],
+      "caller_status": "caller not verified beyond static implementation; dynamic and external calls may exist"
+    },
+    {
+      "id": "clipboard_ctl.sh",
+      "source": "src/core/shared/clipboard_ctl.sh",
+      "deployed_as": "clipboard_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "clipboard",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Manages clipboard watchers and lists, previews, copies or wipes cliphist entries.",
+      "tags": [
+        "clipboard",
+        "history",
+        "wayland"
+      ],
+      "interfaces": [
+        "ensure-watchers",
+        "list",
+        "preview",
+        "copy",
+        "wipe"
+      ],
+      "dependencies": [
+        "cliphist",
+        "wl-paste",
+        "wl-copy"
+      ],
+      "side_effects": "Can start clipboard capture, expose private data or clear history.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/classic/clipboard_rofi.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/core/facade/clipboard_menu.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ClipboardPage.qml",
+          "baseline_line": 38
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/sidebar/SidebarClipboard.qml",
+          "baseline_line": 47
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "desktop_icons.py",
+      "source": "src/core/shared/desktop_icons.py",
+      "deployed_as": "desktop_icons.py",
+      "scope": "shared",
+      "kind": "service",
+      "domain": "desktop",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Renders and manages the GTK desktop icon grid and its file interactions.",
+      "tags": [
+        "icons",
+        "desktop",
+        "files"
+      ],
+      "interfaces": [
+        "desktop daemon, style reload and interactive file actions"
+      ],
+      "dependencies": [
+        "GTK3/Gio/Gdk/GtkLayerShell via PyGObject",
+        "desktop filesystem",
+        "compositor"
+      ],
+      "side_effects": "May write positions/config, launch entries, create, move, trash or permanently delete user-selected files.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/desktop_icons_manager.sh",
+          "baseline_line": 20
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 17
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "desktop_icons_manager.sh",
+      "source": "src/core/shared/desktop_icons_manager.sh",
+      "deployed_as": "desktop_icons_manager.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "desktop",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Controls desktop icon process startup, visibility and style reload.",
+      "tags": [
+        "icons",
+        "lifecycle",
+        "desktop"
+      ],
+      "interfaces": [
+        "--status",
+        "--toggle",
+        "--set",
+        "--startup",
+        "--reload",
+        "--restart",
+        "reload-style"
+      ],
+      "dependencies": [
+        "desktop_icons.py",
+        "haku_state.sh",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Can update enabled state or start, restart or signal the icon process.",
+      "reference_count": 10,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_layer.py",
+          "baseline_line": 293
+        },
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 75
+        },
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 20
+        },
+        {
+          "path": "src/core/shared/apply_style.sh",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 3179
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 33
+        },
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 31
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 18
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 24
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 24
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "display_share_ctl.py",
+      "source": "src/core/shared/display_share_ctl.py",
+      "deployed_as": "display_share_ctl.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "display",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Discovers display outputs and applies, rolls back or stops wired screen projection.",
+      "tags": [
+        "projection",
+        "outputs",
+        "mirroring"
+      ],
+      "interfaces": [
+        "status [--json] [--external OUT]",
+        "apply MODE",
+        "rollback",
+        "stop-mirror"
+      ],
+      "dependencies": [
+        "hyprctl",
+        "niri",
+        "wlr-randr and/or mmsg by compositor",
+        "wl-mirror"
+      ],
+      "side_effects": "Changes display topology and creates or stops a managed mirror process.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/classic/display_share_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/display_share.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/DisplaySharePage.qml",
+          "baseline_line": 109
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "dpms_handler.sh",
+      "source": "src/core/shared/dpms_handler.sh",
+      "deployed_as": "dpms_handler.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "display",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Turns display outputs on or off using the active supported compositor.",
+      "tags": [
+        "dpms",
+        "power",
+        "outputs"
+      ],
+      "interfaces": [
+        "on",
+        "off"
+      ],
+      "dependencies": [
+        "hyprctl",
+        "niri",
+        "mmsg or Labwc/wlr-randr by session"
+      ],
+      "side_effects": "Changes display output power.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/idle_actions.sh",
+          "baseline_line": 29
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "emoji_ctl.sh",
+      "source": "src/core/shared/emoji_ctl.sh",
+      "deployed_as": "emoji_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "clipboard",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Lists emoji data and history, updates recents and copies a selected emoji.",
+      "tags": [
+        "emoji",
+        "history",
+        "database"
+      ],
+      "interfaces": [
+        "list",
+        "history",
+        "record",
+        "copy"
+      ],
+      "dependencies": [
+        "local emoji database",
+        "haku_cache.sh",
+        "wl-copy"
+      ],
+      "side_effects": "Writes recent emoji cache and can change clipboard.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/facade/emoji_menu.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/EmojiPage.qml",
+          "baseline_line": 55
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "fix_icon_theme.sh",
+      "source": "src/core/shared/fix_icon_theme.sh",
+      "deployed_as": "fix_icon_theme.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Repairs selected MIME icon aliases and rebuilds caches in user icon themes.",
+      "tags": [
+        "icons",
+        "symlinks",
+        "cleanup"
+      ],
+      "interfaces": [
+        "no-argument repair"
+      ],
+      "dependencies": [
+        "find",
+        "ln",
+        "gtk-update-icon-cache",
+        "~/.icons"
+      ],
+      "side_effects": "Can replace icon symlinks and rebuild icon caches.",
+      "reference_count": 0,
+      "source_references": [],
+      "caller_status": "caller not verified beyond static implementation; dynamic and external calls may exist"
+    },
+    {
+      "id": "gen_style.sh",
+      "source": "src/core/shared/gen_style.sh",
+      "deployed_as": "gen_style.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Renders backend-specific HakuSpace theme files from state and templates.",
+      "tags": [
+        "theme",
+        "render",
+        "templates"
+      ],
+      "interfaces": [
+        "optional accent argument and default render"
+      ],
+      "dependencies": [
+        "haku_theme.sh",
+        "appearance helpers",
+        "classic_palette.py",
+        "jq",
+        "templates"
+      ],
+      "side_effects": "Writes generated theme/config files and can update derived theme state.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 451
+        },
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 223
+        },
+        {
+          "path": "src/core/shared/theme_ctl.sh",
+          "baseline_line": 10
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "general_menu_ctl.py",
+      "source": "src/core/shared/general_menu_ctl.py",
+      "deployed_as": "general_menu_ctl.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "launcher",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Reads, edits and runs shared HakuMenu General entries through stable IDs.",
+      "tags": [
+        "hakumenu",
+        "entries",
+        "launch"
+      ],
+      "interfaces": [
+        "list",
+        "get",
+        "run",
+        "add",
+        "update",
+        "remove",
+        "move",
+        "optional expected revision for edits"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "General menu JSON",
+        "Gio/xdg launch as applicable"
+      ],
+      "side_effects": "Can edit launch definitions or invoke a configured command/target.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/classic/hm_general_rofi.py",
+          "baseline_line": 14
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/GeneralMenuService.qml",
+          "baseline_line": 21
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "get_accent_color.py",
+      "source": "src/core/shared/get_accent_color.py",
+      "deployed_as": "get_accent_color.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "media",
+      "language": "python",
+      "shebang": null,
+      "description": "Extracts a representative color from an image according to the selected accent mode.",
+      "tags": [
+        "image",
+        "accent",
+        "palette"
+      ],
+      "interfaces": [
+        "python3 SCRIPT IMAGE [vivid/dominant/brightest/saturated]"
+      ],
+      "dependencies": [
+        "ColorThief (with Pillow)",
+        "local image file"
+      ],
+      "side_effects": "Reads an image and prints a color.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/wallpaper_ctl.sh",
+          "baseline_line": 23
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_backend.sh",
+      "source": "src/core/shared/haku_backend.sh",
+      "deployed_as": "haku_backend.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Orchestrates Classic and Hikai transitions, verifies health and recovers to Classic.",
+      "tags": [
+        "backend",
+        "handoff",
+        "recovery"
+      ],
+      "interfaces": [
+        "set",
+        "--toggle",
+        "--check",
+        "--verify",
+        "--recover",
+        "--recover-if-hikai"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "flock",
+        "Quickshell",
+        "theme/idle/wallpaper/chrome controllers"
+      ],
+      "side_effects": "Can change shell backend, stop or start desktop services and recover persistent state.",
+      "reference_count": 8,
+      "source_references": [
+        {
+          "path": "src/core/classic/backend_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/backend_switcher.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/core/hikai/qs_supervisor.sh",
+          "baseline_line": 73
+        },
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 26
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 291
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/BackendPage.qml",
+          "baseline_line": 44
+        },
+        {
+          "path": "src/home/.config/systemd/user/swaync.service.d/backend.conf",
+          "baseline_line": 3
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "haku_icon_accent.py",
+      "source": "src/core/shared/haku_icon_accent.py",
+      "deployed_as": "haku_icon_accent.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Inspects, recolors and restores supported accent-bearing icon themes.",
+      "tags": [
+        "icons",
+        "accent",
+        "backups"
+      ],
+      "interfaces": [
+        "list",
+        "inspect",
+        "status",
+        "set",
+        "apply",
+        "restore",
+        "dry-run where available"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "icon theme directories",
+        "backup/cache tooling"
+      ],
+      "side_effects": "Can rewrite SVG files, store backups and refresh caches.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/appearance_ctl.sh",
+          "baseline_line": 20
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "idle_actions.sh",
+      "source": "src/core/shared/idle_actions.sh",
+      "deployed_as": "idle_actions.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Coordinates idle dimming, restoration, output power and recovery under a runtime lock.",
+      "tags": [
+        "idle",
+        "brightness",
+        "dpms"
+      ],
+      "interfaces": [
+        "claim",
+        "dim",
+        "restore",
+        "off",
+        "on",
+        "wake",
+        "recover"
+      ],
+      "dependencies": [
+        "brightnessctl",
+        "dpms_handler.sh",
+        "haku_state.sh",
+        "flock"
+      ],
+      "side_effects": "Can change brightness and output power, and persist transient recovery state.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 241
+        },
+        {
+          "path": "src/home/.config/hypr/hypridle.conf",
+          "baseline_line": 20
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/IdleService.qml",
+          "baseline_line": 119
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "idle_backend_ctl.sh",
+      "source": "src/core/shared/idle_backend_ctl.sh",
+      "deployed_as": "idle_backend_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Starts or stops Classic hypridle ownership and reconciles it with the shell backend.",
+      "tags": [
+        "idle",
+        "hypridle",
+        "backend"
+      ],
+      "interfaces": [
+        "reconcile",
+        "start-classic",
+        "stop-classic",
+        "status"
+      ],
+      "dependencies": [
+        "hypridle",
+        "flock",
+        "haku_backend_lib.sh"
+      ],
+      "side_effects": "Can start or stop a session idle process.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 180
+        },
+        {
+          "path": "src/core/shared/session_start.sh",
+          "baseline_line": 11
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "idle_inhibit.sh",
+      "source": "src/core/shared/idle_inhibit.sh",
+      "deployed_as": "idle_inhibit.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reports or changes manual idle inhibition and can consider audio playback.",
+      "tags": [
+        "idle",
+        "inhibitors",
+        "keep-awake"
+      ],
+      "interfaces": [
+        "--check",
+        "--set on/off",
+        "--toggle",
+        "--condition",
+        "--status-json",
+        "--no-audio"
+      ],
+      "dependencies": [
+        "haku_state.sh",
+        "pactl for audio",
+        "notify-send"
+      ],
+      "side_effects": "Can create state directory and change manual inhibition, affecting idle lock/suspend policy.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 16
+        },
+        {
+          "path": "src/home/.config/hypr/hypridle.conf",
+          "baseline_line": 29
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/IdleService.qml",
+          "baseline_line": 61
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+          "baseline_line": 138
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "level_control.sh",
+      "source": "src/core/shared/level_control.sh",
+      "deployed_as": "level_control.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "audio",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Handles hardware-key volume, microphone mute and brightness actions.",
+      "tags": [
+        "volume",
+        "microphone",
+        "brightness"
+      ],
+      "interfaces": [
+        "volume-up/down/mute",
+        "mic-mute",
+        "brightness-up/down"
+      ],
+      "dependencies": [
+        "wpctl",
+        "brightnessctl",
+        "optional Quickshell IPC"
+      ],
+      "side_effects": "Changes system audio, microphone mute or display brightness.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 112
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 428
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 124
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 109
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "lock.sh",
+      "source": "src/core/shared/lock.sh",
+      "deployed_as": "lock.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Requests native Hikai lock and falls back to hyprlock if native locking is unavailable.",
+      "tags": [
+        "lock",
+        "security",
+        "hyprlock"
+      ],
+      "interfaces": [
+        "no-argument lock"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Quickshell IPC",
+        "hyprlock"
+      ],
+      "side_effects": "Locks the current session.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/power_ctl.sh",
+          "baseline_line": 64
+        },
+        {
+          "path": "src/home/.config/hypr/hypridle.conf",
+          "baseline_line": 19
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "nightlight_toggle.sh",
+      "source": "src/core/shared/nightlight_toggle.sh",
+      "deployed_as": "nightlight_toggle.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "display",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Toggles or restores night light using hyprsunset or gammastep.",
+      "tags": [
+        "night-light",
+        "temperature",
+        "gamma"
+      ],
+      "interfaces": [
+        "default toggle",
+        "--check",
+        "--on",
+        "--off",
+        "--restore",
+        "--startup"
+      ],
+      "dependencies": [
+        "hyprsunset or gammastep",
+        "haku_state.sh",
+        "setting.sh"
+      ],
+      "side_effects": "Persists enabled state and starts or stops the temperature process.",
+      "reference_count": 7,
+      "source_references": [
+        {
+          "path": "src/core/hikai/quick_actions_ctl.py",
+          "baseline_line": 17
+        },
+        {
+          "path": "src/core/lib/reload_config.sh",
+          "baseline_line": 29
+        },
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 32
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 25
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 25
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/top/SettingsGroup.qml",
+          "baseline_line": 110
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "niri_animation_ctl.sh",
+      "source": "src/core/shared/niri_animation_ctl.sh",
+      "deployed_as": "niri_animation_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "compositor",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Lists marked Niri animation presets and validates and updates the chosen preset in KDL.",
+      "tags": [
+        "niri",
+        "animation",
+        "kdl"
+      ],
+      "interfaces": [
+        "list [--json]",
+        "get MODE",
+        "set MODE OPTION"
+      ],
+      "dependencies": [
+        "Niri",
+        "KDL document",
+        "haku_theme.sh"
+      ],
+      "side_effects": "Rewrites selected animation blocks and can affect live compositor behavior.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/classic/niri_animation_rofi.sh",
+          "baseline_line": 11
+        },
+        {
+          "path": "src/core/facade/niri_animation_switcher.sh",
+          "baseline_line": 11
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/NiriAnimationOptionPage.qml",
+          "baseline_line": 60
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/NiriAnimationPage.qml",
+          "baseline_line": 49
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "open_browser.sh",
+      "source": "src/core/shared/open_browser.sh",
+      "deployed_as": "open_browser.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Launches the configured HTTPS browser desktop entry or falls back to xdg-open.",
+      "tags": [
+        "browser",
+        "https",
+        "desktop"
+      ],
+      "interfaces": [
+        "no-argument browser opener"
+      ],
+      "dependencies": [
+        "xdg-mime",
+        "gtk-launch or xdg-open"
+      ],
+      "side_effects": "Starts the configured browser.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/home/.config/labwc/menu.xml",
+          "baseline_line": 6
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 279
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 18
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "open_config.sh",
+      "source": "src/core/shared/open_config.sh",
+      "deployed_as": "open_config.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "settings",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Opens existing compositor and desktop configuration files in VS Code.",
+      "tags": [
+        "config",
+        "editor",
+        "compositor"
+      ],
+      "interfaces": [
+        "no-argument editor opener"
+      ],
+      "dependencies": [
+        "code",
+        "detected compositor and config files"
+      ],
+      "side_effects": "Opens local configuration paths in an editor.",
+      "reference_count": 0,
+      "source_references": [],
+      "caller_status": "caller not verified beyond static implementation; dynamic and external calls may exist"
+    },
+    {
+      "id": "pinned_apps_ctl.py",
+      "source": "src/core/shared/pinned_apps_ctl.py",
+      "deployed_as": "pinned_apps_ctl.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Reads and updates shared app pins and icon size while preserving comments in the pin document.",
+      "tags": [
+        "dock",
+        "pins",
+        "desktop-entries"
+      ],
+      "interfaces": [
+        "list",
+        "reload",
+        "add",
+        "remove",
+        "move",
+        "size"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "hikai_settings_ctl.py safe path helpers",
+        "pin document"
+      ],
+      "side_effects": "Updates pins or sizing and removes designated Classic artifacts when applicable.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/classic/appbar_layer.py",
+          "baseline_line": 276
+        },
+        {
+          "path": "src/core/hikai/hikai_settings_ctl.py",
+          "baseline_line": 370
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4174
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/TaskbarPins.qml",
+          "baseline_line": 31
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "polkit_start.sh",
+      "source": "src/core/shared/polkit_start.sh",
+      "deployed_as": "polkit_start.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Starts the installed MATE Polkit authentication agent from the supported distro path.",
+      "tags": [
+        "polkit",
+        "authentication",
+        "startup"
+      ],
+      "interfaces": [
+        "no-argument startup"
+      ],
+      "dependencies": [
+        "MATE Polkit authentication agent",
+        "distro-specific filesystem layout"
+      ],
+      "side_effects": "Starts a graphical authentication agent.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 19
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 12
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "power_ctl.sh",
+      "source": "src/core/shared/power_ctl.sh",
+      "deployed_as": "power_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Dispatches explicit system power and session actions used by shell frontends.",
+      "tags": [
+        "power",
+        "suspend",
+        "logout"
+      ],
+      "interfaces": [
+        "list",
+        "suspend",
+        "reboot",
+        "poweroff",
+        "hibernate",
+        "lock",
+        "logout"
+      ],
+      "dependencies": [
+        "systemctl",
+        "lock.sh",
+        "exit.sh",
+        "haku_state.sh"
+      ],
+      "side_effects": "Can suspend, reboot, power off, hibernate, lock or exit the session.",
+      "reference_count": 7,
+      "source_references": [
+        {
+          "path": "src/core/classic/power_rofi.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/core/classic/shell_rofi.sh",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/core/facade/shutdown.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/NavigationPanel.qml",
+          "baseline_line": 473
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/PowerPage.qml",
+          "baseline_line": 41
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/lock/LockSurface.qml",
+          "baseline_line": 75
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/IdleService.qml",
+          "baseline_line": 367
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "random_wallpaper.sh",
+      "source": "src/core/shared/random_wallpaper.sh",
+      "deployed_as": "random_wallpaper.sh",
+      "scope": "shared",
+      "kind": "service",
+      "domain": "wallpaper",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Controls random image or video wallpaper rotation and applies each selection.",
+      "tags": [
+        "wallpaper",
+        "rotation",
+        "timer"
+      ],
+      "interfaces": [
+        "no-argument toggle",
+        "rotation chooses still/video using current wallpaper state"
+      ],
+      "dependencies": [
+        "wallpaper_ctl.sh",
+        "haku_state.sh",
+        "setting.sh",
+        "wallpaper backend processes"
+      ],
+      "side_effects": "Updates /tmp/random_wallpaper_status, posts a notification and runs a loop that applies random wallpapers.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/facade/hm_theme.sh",
+          "baseline_line": 91
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4401
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "record_ctl.sh",
+      "source": "src/core/shared/record_ctl.sh",
+      "deployed_as": "record_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "capture",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reports recorder state and starts or stops explicit screen and audio capture modes.",
+      "tags": [
+        "recording",
+        "audio",
+        "portal"
+      ],
+      "interfaces": [
+        "status",
+        "list-modes",
+        "list-sources",
+        "start MODE [--source ID] [--target screen/portal]",
+        "stop"
+      ],
+      "dependencies": [
+        "gpu-screen-recorder or REC_COMMAND",
+        "pactl",
+        "runtime state",
+        "setting.sh"
+      ],
+      "side_effects": "Can record screen/audio, create output files and signal recorder processes.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/classic/record_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/record.sh",
+          "baseline_line": 10
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/RecordPage.qml",
+          "baseline_line": 33
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/RecordSourcePage.qml",
+          "baseline_line": 52
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "screenshot.sh",
+      "source": "src/core/shared/screenshot.sh",
+      "deployed_as": "screenshot.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "capture",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Captures a region or full screen, saves it and copies the result to the clipboard.",
+      "tags": [
+        "screenshot",
+        "clipboard",
+        "wayland"
+      ],
+      "interfaces": [
+        "default region",
+        "--fullscreen"
+      ],
+      "dependencies": [
+        "grim",
+        "slurp",
+        "wl-copy",
+        "notify-send",
+        "setting.sh"
+      ],
+      "side_effects": "Creates screenshot files and updates clipboard; data can be sensitive.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 43
+        },
+        {
+          "path": "src/home/.config/labwc/rc.xml",
+          "baseline_line": 351
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 40
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 39
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "session_exit_ctl.sh",
+      "source": "src/core/shared/session_exit_ctl.sh",
+      "deployed_as": "session_exit_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reports selected process usage and orchestrates cleanup and desktop session exit.",
+      "tags": [
+        "logout",
+        "cleanup",
+        "processes"
+      ],
+      "interfaces": [
+        "process-report",
+        "prepare-hikai",
+        "execute"
+      ],
+      "dependencies": [
+        "compositor tools",
+        "process utilities",
+        "setting.sh",
+        "backend services"
+      ],
+      "side_effects": "Can send signals, stop services and terminate the current session.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/core/classic/exit_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/classic/shell_rofi.sh",
+          "baseline_line": 16
+        },
+        {
+          "path": "src/core/facade/exit.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ExitPage.qml",
+          "baseline_line": 27
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ShellPage.qml",
+          "baseline_line": 163
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "session_start.sh",
+      "source": "src/core/shared/session_start.sh",
+      "deployed_as": "session_start.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Migrates state and starts or restores the selected desktop backend and its startup services.",
+      "tags": [
+        "startup",
+        "backend",
+        "migration"
+      ],
+      "interfaces": [
+        "--early",
+        "default startup"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "state migration",
+        "theme/idle controllers",
+        "Quickshell"
+      ],
+      "side_effects": "Can migrate state and launch services or apply appearance.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 20
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 4
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 13
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 13
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "setting_ctl.py",
+      "source": "src/core/shared/setting_ctl.py",
+      "deployed_as": "setting_ctl.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "settings",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Reads and atomically updates supported literal assignments in the user settings file.",
+      "tags": [
+        "settings",
+        "bash",
+        "validation"
+      ],
+      "interfaces": [
+        "read",
+        "check",
+        "write with HAKUSPACE_SETTINGS_JSON"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "bash -n",
+        "~/hakucfg/setting.sh"
+      ],
+      "side_effects": "Writes validated patches and preserves unrelated lines. Runtime consumers may source the file.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/hikai/dock_app_ctl.py",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/SettingsStore.qml",
+          "baseline_line": 58
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shell_ctl.sh",
+      "source": "src/core/shared/shell_ctl.sh",
+      "deployed_as": "shell_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "session",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Lists supported login shells and performs approved login-shell changes.",
+      "tags": [
+        "login-shell",
+        "authentication",
+        "accounts"
+      ],
+      "interfaces": [
+        "list [--json]",
+        "current",
+        "set fish/zsh or resolved shell path, with auth mode"
+      ],
+      "dependencies": [
+        "chsh",
+        "getent",
+        "sudo/pkexec as applicable",
+        "/etc/shells"
+      ],
+      "side_effects": "Can change login shell or register it system-wide.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/classic/shell_rofi.sh",
+          "baseline_line": 13
+        },
+        {
+          "path": "src/core/facade/shell_switcher.sh",
+          "baseline_line": 11
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ShellPage.qml",
+          "baseline_line": 40
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shortcut_ctl.sh",
+      "source": "src/core/shared/shortcut_ctl.sh",
+      "deployed_as": "shortcut_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "launcher",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Finds desktop entries and adds or creates shortcuts in the desktop directory.",
+      "tags": [
+        "desktop",
+        "shortcuts",
+        "entries"
+      ],
+      "interfaces": [
+        "list",
+        "list-json",
+        "add",
+        "create"
+      ],
+      "dependencies": [
+        "desktop-entry directories",
+        "shortcut_metadata.py",
+        "gio"
+      ],
+      "side_effects": "Writes executable desktop entries and attempts to establish desktop trust.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/classic/shortcut_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/gen_shortcut.sh",
+          "baseline_line": 10
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "shortcut_metadata.py",
+      "source": "src/core/shared/shortcut_metadata.py",
+      "deployed_as": "shortcut_metadata.py",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "launcher",
+      "language": "python",
+      "shebang": "#!/usr/bin/env python3",
+      "description": "Converts discovered desktop entries into JSON metadata for the shortcut picker.",
+      "tags": [
+        "desktop-entries",
+        "metadata",
+        "picker"
+      ],
+      "interfaces": [
+        "stdin desktop entry paths to JSON rows"
+      ],
+      "dependencies": [
+        "Python stdlib",
+        "readable desktop entry files"
+      ],
+      "side_effects": "Reads entry files and emits metadata.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/core/shared/shortcut_ctl.sh",
+          "baseline_line": 144
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "taskbar_ctl.sh",
+      "source": "src/core/shared/taskbar_ctl.sh",
+      "deployed_as": "taskbar_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Coordinates Hikai Taskbar layouts and delegates Classic AppBar-compatible operations.",
+      "tags": [
+        "layout",
+        "taskbar",
+        "appbar"
+      ],
+      "interfaces": [
+        "--startup",
+        "--reload",
+        "--layout",
+        "--set",
+        "--toggle",
+        "--status"
+      ],
+      "dependencies": [
+        "haku_state.sh",
+        "haku_backend_lib.sh",
+        "hikai_chrome_state_ctl.py",
+        "appbar_ctl.sh"
+      ],
+      "side_effects": "Can persist layout state or change Classic AppBar state.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/core/facade/statusbar_manager.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/taskbar_manager.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/shared/desktop_icons.py",
+          "baseline_line": 4404
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "taskbar_geticon.sh",
+      "source": "src/core/shared/taskbar_geticon.sh",
+      "deployed_as": "taskbar_geticon.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "shell-chrome",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Resolves and caches a GTK theme icon path for a specified application.",
+      "tags": [
+        "icons",
+        "desktop-entries",
+        "lookup"
+      ],
+      "interfaces": [
+        "APPLICATION argument"
+      ],
+      "dependencies": [
+        "haku_cache.sh",
+        "GTK3 via PyGObject",
+        "GTK settings"
+      ],
+      "side_effects": "Creates and can invalidate disposable lookup and symbolic-icon caches.",
+      "reference_count": 2,
+      "source_references": [
+        {
+          "path": "src/core/shared/pinned_apps_ctl.py",
+          "baseline_line": 136
+        },
+        {
+          "path": "src/home/hakucfg/config/taskbar-pin-apps",
+          "baseline_line": 15
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "temp_note.sh",
+      "source": "src/core/shared/temp_note.sh",
+      "deployed_as": "temp_note.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "storage",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Toggles the floating Hikai Temp Note or reports that Classic lacks it.",
+      "tags": [
+        "notes",
+        "panel",
+        "hikai"
+      ],
+      "interfaces": [
+        "interactive toggle"
+      ],
+      "dependencies": [
+        "haku_backend_lib.sh",
+        "Quickshell IPC or notify-send"
+      ],
+      "side_effects": "Changes UI state or posts an informational notification.",
+      "reference_count": 3,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/keybinding.lua",
+          "baseline_line": 23
+        },
+        {
+          "path": "src/home/.config/mango/bind.conf",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/home/.config/niri/keybinds.kdl",
+          "baseline_line": 20
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "text_store_ctl.sh",
+      "source": "src/core/shared/text_store_ctl.sh",
+      "deployed_as": "text_store_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "storage",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Manages private Bio and Quick Note paths, reads and atomic text writes.",
+      "tags": [
+        "notes",
+        "bio",
+        "persistence"
+      ],
+      "interfaces": [
+        "paths",
+        "prepare",
+        "read-bio",
+        "read-scratch",
+        "save-bio",
+        "save-scratch"
+      ],
+      "dependencies": [
+        "user data and scratch directories",
+        "Bash/coreutils"
+      ],
+      "side_effects": "Can initialize private files and replace saved text.",
+      "reference_count": 1,
+      "source_references": [
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/TextStore.qml",
+          "baseline_line": 44
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "theme_ctl.sh",
+      "source": "src/core/shared/theme_ctl.sh",
+      "deployed_as": "theme_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "appearance",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Reads and applies canonical font, accent and Classic palette settings.",
+      "tags": [
+        "font",
+        "accent",
+        "palette"
+      ],
+      "interfaces": [
+        "status",
+        "get",
+        "palette",
+        "list-fonts",
+        "set-accent",
+        "set-palette",
+        "set-font",
+        "set-size",
+        "apply"
+      ],
+      "dependencies": [
+        "haku_theme.sh",
+        "fontconfig",
+        "gen_style.sh",
+        "apply_style.sh",
+        "classic_palette.py"
+      ],
+      "side_effects": "Writes theme state and propagates changes to desktop components.",
+      "reference_count": 12,
+      "source_references": [
+        {
+          "path": "src/core/classic/theme_rofi.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/facade/change_theme.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/shared/accent_color_picker.sh",
+          "baseline_line": 7
+        },
+        {
+          "path": "src/core/shared/gen_style.sh",
+          "baseline_line": 11
+        },
+        {
+          "path": "src/core/shared/session_start.sh",
+          "baseline_line": 16
+        },
+        {
+          "path": "src/core/shared/wallpaper_ctl.sh",
+          "baseline_line": 24
+        },
+        {
+          "path": "scripts/setup.sh",
+          "baseline_line": 21
+        },
+        {
+          "path": "scripts/state.sh",
+          "baseline_line": 60
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ThemeAccentPage.qml",
+          "baseline_line": 82
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/components/actionmenu/pages/ThemeFontPage.qml",
+          "baseline_line": 36
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wallpaper_ctl.sh",
+      "source": "src/core/shared/wallpaper_ctl.sh",
+      "deployed_as": "wallpaper_ctl.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "wallpaper",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Discovers and applies image or video wallpapers, manages previews and synchronizes accent.",
+      "tags": [
+        "wallpaper",
+        "selection",
+        "thumbnails"
+      ],
+      "interfaces": [
+        "list-static",
+        "list-lively",
+        "apply-static",
+        "apply-lively",
+        "stop-lively",
+        "current",
+        "status",
+        "sync-accent",
+        "ensure-thumbnails"
+      ],
+      "dependencies": [
+        "haku_cache.sh",
+        "wallpaper_set.sh",
+        "wallpaper_ctl.py",
+        "awww/mpvpaper",
+        "image tooling"
+      ],
+      "side_effects": "Can change wallpaper and accent, stop video wallpaper or generate previews.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/classic/wallpaper_rofi.sh",
+          "baseline_line": 9
+        },
+        {
+          "path": "src/core/facade/wallpaper_select.sh",
+          "baseline_line": 8
+        },
+        {
+          "path": "src/core/shared/random_wallpaper.sh",
+          "baseline_line": 12
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/WallpaperService.qml",
+          "baseline_line": 379
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wallpaper_resume.sh",
+      "source": "src/core/shared/wallpaper_resume.sh",
+      "deployed_as": "wallpaper_resume.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "wallpaper",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Restores the saved Classic wallpaper at startup or after Hikai hands off ownership.",
+      "tags": [
+        "wallpaper",
+        "startup",
+        "classic"
+      ],
+      "interfaces": [
+        "no-argument restore"
+      ],
+      "dependencies": [
+        "haku_state.sh",
+        "awww",
+        "mpvpaper",
+        "compositor/session state"
+      ],
+      "side_effects": "Can restore a saved image or start video wallpaper playback.",
+      "reference_count": 5,
+      "source_references": [
+        {
+          "path": "src/core/shared/haku_backend.sh",
+          "baseline_line": 28
+        },
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 28
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 15
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 21
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "wallpaper_set.sh",
+      "source": "src/core/shared/wallpaper_set.sh",
+      "deployed_as": "wallpaper_set.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "wallpaper",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Applies a selected local wallpaper through the active backend and updates wallpaper cache/state.",
+      "tags": [
+        "wallpaper",
+        "image",
+        "video"
+      ],
+      "interfaces": [
+        "WALLPAPER path and internal native-commit handoff"
+      ],
+      "dependencies": [
+        "haku_cache.sh",
+        "haku_cache.py",
+        "wallpaper_ctl.py",
+        "awww/mpvpaper",
+        "image tooling"
+      ],
+      "side_effects": "Changes background and may update thumbnails or wallpaper process state.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/core/hikai/wallpaper_ctl.py",
+          "baseline_line": 416
+        },
+        {
+          "path": "src/core/shared/wallpaper_ctl.sh",
+          "baseline_line": 22
+        },
+        {
+          "path": "src/core/shared/wallpaper_resume.sh",
+          "baseline_line": 53
+        },
+        {
+          "path": "src/home/.config/quickshell/hakuspace/services/WallpaperService.qml",
+          "baseline_line": 208
+        }
+      ],
+      "caller_status": "static references found"
+    },
+    {
+      "id": "warp_toggle.sh",
+      "source": "src/core/shared/warp_toggle.sh",
+      "deployed_as": "warp_toggle.sh",
+      "scope": "shared",
+      "kind": "command",
+      "domain": "network",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Toggles the Cloudflare WARP connection according to its current CLI status.",
+      "tags": [
+        "warp",
+        "vpn",
+        "connection"
+      ],
+      "interfaces": [
+        "no-argument toggle"
+      ],
+      "dependencies": [
+        "warp-cli",
+        "notify-send"
+      ],
+      "side_effects": "Changes network tunnel state.",
+      "reference_count": 0,
+      "source_references": [],
+      "caller_status": "caller not verified beyond static implementation; dynamic and external calls may exist"
+    },
+    {
+      "id": "welcome.sh",
+      "source": "src/core/shared/welcome.sh",
+      "deployed_as": "welcome.sh",
+      "scope": "shared",
+      "kind": "controller",
+      "domain": "notifications",
+      "language": "shell",
+      "shebang": "#!/usr/bin/env bash",
+      "description": "Posts the configured startup greeting after the session notification service is available.",
+      "tags": [
+        "welcome",
+        "startup",
+        "notification"
+      ],
+      "interfaces": [
+        "no-argument startup notification"
+      ],
+      "dependencies": [
+        "setting.sh",
+        "gdbus",
+        "notify-send"
+      ],
+      "side_effects": "Posts a notification after a bounded service wait if enabled.",
+      "reference_count": 4,
+      "source_references": [
+        {
+          "path": "src/home/.config/hypr/config/autostart.lua",
+          "baseline_line": 34
+        },
+        {
+          "path": "src/home/.config/labwc/autostart",
+          "baseline_line": 21
+        },
+        {
+          "path": "src/home/.config/mango/autostart.conf",
+          "baseline_line": 27
+        },
+        {
+          "path": "src/home/.config/niri/autostart.kdl",
+          "baseline_line": 27
+        }
+      ],
+      "caller_status": "static references found"
+    }
+  ]
+}
