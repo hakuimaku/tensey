@@ -33,6 +33,14 @@
 
 S2.2 implements the owner guard, authorization path and revision-bound transaction inside the fixture. It preserves the production read policy and leaves rollback disabled. See the [mutation contract](s2.2-mutation-contract.md) and [S2.2 qualification](s2.2-qualification-matrix.md).
 
-## V6-S2.3 gated scope
+## V6-S2.3 isolated qualification
 
-S2.3 requires a trusted CLI and Hikai UI confirmation path bound to the exact owner-issued preview, qualified production worker deployment, and explicit authorization to evaluate exposure. Start with the existing three-field allowlist, keep ambiguous outcomes on the read-only status path and qualify local trust, concurrency, session lifecycle and unsupported compositors before enabling writes. This assignment stops at S2.2. Overall V6 remains NO-GO due to the pre-existing Leftbar failures in the [baseline](baseline-results.md).
+1. S2.3a qualifies role-specific worker attestation and fixed sealed execution in source, copy and symlink modes. Qualification has a private session activation record and a separate journal. The installed shell defaults to disabled.
+2. S2.3b recognizes explicit English and Vietnamese assignments for the three original fields. The CLI requires an exact owner-issued confirmation on the controlling TTY. Deterministic requests use zero inference.
+3. S2.3c presents the same owner preview using native Apply and Cancel actions. A private child process carries confirmation and status, keeping the general JSONL v1 transport read-only.
+
+See the [S2.3 report](s2.3-report.md), [qualification matrix](s2.3-qualification-matrix.md), [worker trust policy](s2.3-worker-trust.md) and [confirmation contract](s2.3-confirmation-contract.md).
+
+## Recommended S3 scope
+
+Begin with a separately authorized release and trust review for the same three operations. Qualify the decision to enable a particular local installation, disabling and revocation behavior, updater or restart interleavings, and the current local same-UID policy. Keep broader settings, new compositors, rollback and model-proposed actions outside this initial release review. Broader LLM-assisted evaluation belongs to the separately planned A1/P1 work.
