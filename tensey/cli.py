@@ -17,6 +17,7 @@ from tensey.context_loader import CHAT_PERSONA_FILE, build_persona_block, person
 from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict, ConversationError, ConversationStore
 from tensey.deadline import AgentInterruption
 from tensey.hardware import HardwareGuardError, check_hardware
+from tensey.hakuspace_knowledge import HakuSpaceKnowledge, SCRIPT
 from tensey.llm_client import LlamaServerClient, LlamaServerError
 from tensey.models import MODEL_SELECTORS
 from tensey.protocol import (
@@ -107,9 +108,9 @@ SCAN_SUMMARY_SCHEMA = {
 }
 
 
-def _collect_man_snippet(command_str: str, max_lines: int = 35) -> str:
+def _collect_man_snippet(command_str: str, max_lines: int = 35, *, knowledge=None) -> str:
     """Best-effort deterministic lookup of the primary unwrapped command's manpage."""
-    return str(lookup_manpage(command_str, max_lines=max_lines).get("excerpt", ""))
+    return str(lookup_manpage(command_str, max_lines=max_lines, knowledge=knowledge).get("excerpt", ""))
 
 
 def cmd_status(config: TenseyConfig) -> int:
@@ -169,13 +170,24 @@ def cmd_server(config: TenseyConfig, action: str) -> int:
 
 
 def cmd_explain(config: TenseyConfig, command_str: str) -> int:
+    knowledge = HakuSpaceKnowledge(config.hakuspace_source, config.hakuspace_bin)
+    basename = command_str.strip()
+    if SCRIPT.fullmatch(basename):
+        index = knowledge.index
+        if basename in index.records or basename in index.unavailable:
+            risk = evaluate_command_risk(command_str)
+            record = index.records.get(basename)
+            summary = record.description if record is not None else "HakuSpace script metadata is unavailable."
+            print(json.dumps({"summary": summary, "risk_level": risk.risk_level,
+                              "safer_alternative": risk.safer_alternative}, indent=2, ensure_ascii=False))
+            return 0
     hw = check_hardware(config.max_temp_c, config.min_avail_ram_mb)
     if not hw.can_run_local:
         print(f"Blocked by hardware guard: {hw.reason}", file=sys.stderr)
         return 2
 
     risk = evaluate_command_risk(command_str)
-    man_snippet = _collect_man_snippet(command_str)
+    man_snippet = _collect_man_snippet(command_str, knowledge=knowledge)
     cwd = os.getcwd()
     user_prompt = f"CWD: {cwd}\nCommand: {command_str}\n"
     if (risk.locked or risk.min_risk_level) and risk.reason:

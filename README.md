@@ -222,6 +222,17 @@ If two requests race for the same revision, the first commit wins. The other ret
 
 ### Optional HakuSpace integration
 
+Agent mode can describe verified HakuSpace scripts without starting a model. Tensey uses the deployment manifest in `HAKU_BIN_DIR` (default `~/.local/bin`). Set `TENSEY_HAKUSPACE_SOURCE` to a checkout root or `TENSEY_HAKUSPACE_BIN` to select a different deployed directory. Each explicit selection overrides the default. A source and a deployment selected together produce an ambiguity error. Older installations without a manifest can use Tensey's packaged HakuSpace topics.
+
+```bash
+tensey ask 'What is the role of wallpaper_set.sh?'
+tensey ask 'domain:wallpaper'
+tensey ask 'tag:projection'
+tensey ask 'interface:record_ctl.sh'
+```
+
+Lookup results describe the catalog and report their provenance. Refer to HakuSpace for supported invocation details. See the [K2 report](docs/integration/v6/report.md) for measured coverage and the deployment contract.
+
 Tensey runs standalone. The P3.1a HakuSpace candidate was validated in isolation for partial-result status, terminal error audit, canonical and legacy model settings, checkpoint discovery, and an offscreen render of the affected Agent UI. The tested combination was Quickshell 0.3.2 built with Qt 6.12.0 and run with Qt 6.12.1. Whole-desktop behavior, deployment and later UI changes are outside that verification.
 
 ## V5 release validation scope

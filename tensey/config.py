@@ -153,6 +153,8 @@ class TenseyConfig:
     startup_timeout_s: float = 30.0
     persona_mode: str = "auto"
     open_tools: bool = False
+    hakuspace_source: str | None = None
+    hakuspace_bin: str | None = None
 
     @property
     def base_url(self) -> str:
@@ -288,4 +290,6 @@ def load_config(
         persona_mode=persona_mode,
         open_tools=(_env_get("TENSEY_OPEN_TOOLS", "off", file_env) or "off").strip().lower()
         in ("1", "true", "on", "yes"),
+        hakuspace_source=_env_get("TENSEY_HAKUSPACE_SOURCE", None, file_env) or None,
+        hakuspace_bin=_env_get("TENSEY_HAKUSPACE_BIN", None, file_env) or None,
     )
