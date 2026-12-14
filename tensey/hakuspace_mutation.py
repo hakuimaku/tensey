@@ -5,6 +5,8 @@ import os
 import re
 import secrets
 import selectors
+import stat
+import sys
 import termios
 import time
 from dataclasses import dataclass
@@ -193,6 +195,8 @@ class MutationClient:
         reply = validate_mutation_response(response, request)
         row = reply.get("operation")
         if row:
+            if metrics is not None and self.credential_key == "qualification":
+                metrics.ipc_subprocesses += row["ipc_calls"]
             prior = self.previews.get(row["operation"])
             if prior and any(row[key] != getattr(prior, key) for key in ("setting", "previous", "target", "revision", "session", "channel")):
                 raise MutationProtocolError("mutated_preview")
@@ -230,10 +234,12 @@ class MutationClient:
     def status(self, operation, metrics=None):
         return self.request("status", metrics=metrics, operation=operation)
 
-    def wait_status(self, operation, *, timeout=3.0, verify_runtime=False, metrics=None):
+    def wait_status(self, operation, *, timeout=3.0, verify_runtime=False, metrics=None, on_sample=None):
         deadline = time.monotonic() + timeout
         while True:
             reply = self.status(operation, metrics)
+            if on_sample is not None:
+                on_sample(reply)
             row = reply.get("operation", {})
             if row.get("phase") == "terminal":
                 if (not verify_runtime or row["outcome"] not in ("persisted_verified", "authorized_noop")
@@ -302,6 +308,20 @@ def confirm_tty_preview(preview):
         os.close(fd)
 
 
+def terminal_outcome(status):
+    operation = status.get("operation", {})
+    observation = status.get("observation", {})
+    outcome = operation.get("outcome")
+    if outcome == "persisted_verified":
+        if observation.get("reason") == "revision_superseded":
+            return "published_superseded", "revision_superseded"
+        if observation.get("runtime") != "verified":
+            return "persisted_runtime_unverified", observation.get("reason") or "runtime_unavailable"
+    if not outcome or outcome == "publication_uncertain":
+        return "unknown", operation.get("reason") or status["status"]
+    return outcome, operation["reason"]
+
+
 def execute_confirmed_mutation(client, setting, target, confirm, *, metrics=None):
     """Drive a single owner operation. Once commit is attempted, only status resolves its outcome."""
     started = time.monotonic_ns()
@@ -339,6 +359,15 @@ def execute_confirmed_mutation(client, setting, target, confirm, *, metrics=None
             pass
         expired = decision == "expired" or time.monotonic() >= preview.deadline
         return result("rejected" if expired else "cancelled", "preview_expired" if expired else "confirmation_declined")
+    confirmed_at = time.monotonic_ns()
+
+    def observation(reply):
+        elapsed = round((time.monotonic_ns() - confirmed_at) / 1_000_000, 3)
+        if reply.get("operation", {}).get("outcome") == "persisted_verified":
+            timings.setdefault("confirmation_to_persistence", elapsed)
+        if reply.get("observation", {}).get("runtime") == "verified":
+            timings.setdefault("confirmation_to_runtime", elapsed)
+
     try:
         approval = timed("authorize", client.authorize, preview, True, metrics)
     except failures:
@@ -351,20 +380,58 @@ def execute_confirmed_mutation(client, setting, target, confirm, *, metrics=None
     except failures:
         pass
     try:
-        status = timed("status", lambda: client.wait_status(preview.operation, verify_runtime=True, metrics=metrics))
+        status = timed("status", lambda: client.wait_status(preview.operation, verify_runtime=True,
+                                                           metrics=metrics, on_sample=observation))
     except failures:
         return result("unknown", "status_unavailable")
-    operation = status.get("operation", {})
-    observation = status.get("observation", {})
-    outcome = operation.get("outcome")
-    if outcome in ("persisted_verified", "authorized_noop"):
-        if observation.get("reason") == "revision_superseded" and outcome == "persisted_verified":
-            return result("published_superseded", "revision_superseded", status)
-        if outcome == "persisted_verified" and observation.get("runtime") != "verified":
-            return result("persisted_runtime_unverified", observation.get("reason") or "runtime_unavailable", status)
-    if not outcome or outcome == "publication_uncertain":
-        return result("unknown", operation.get("reason") or status["status"], status)
-    return result(outcome, operation["reason"], status)
+    return result(*terminal_outcome(status), status)
+
+
+def native_parent():
+    parent = f"/proc/{os.getppid()}"
+    try:
+        expected = os.stat("/usr/bin/quickshell", follow_symlinks=False)
+        return (stat.S_ISREG(expected.st_mode) and expected.st_uid == 0 and not expected.st_mode & 0o022
+                and os.stat(parent).st_uid == os.getuid() and os.path.samestat(expected, os.stat(f"{parent}/exe"))
+                and stat.S_ISFIFO(os.fstat(0).st_mode) and stat.S_ISFIFO(os.fstat(1).st_mode))
+    except OSError:
+        return False
+
+
+def native_frame(event, **fields):
+    print(json.dumps({"confirmation_version": 1, "event": event, **fields},
+                     separators=(",", ":"), ensure_ascii=True), flush=True)
+
+
+def read_native_frame(deadline):
+    fd = sys.stdin.fileno()
+    data = bytearray()
+    with selectors.DefaultSelector() as selector:
+        selector.register(fd, selectors.EVENT_READ)
+        while len(data) < 256:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                return None
+            chunk = os.read(fd, 256 - len(data))
+            if not chunk:
+                return None
+            data.extend(chunk)
+            if b"\n" in data:
+                try:
+                    return decode_json(data)
+                except (ValueError, RecursionError):
+                    return None
+    return None
+
+
+def confirm_native_preview(client, preview):
+    native_frame("preview", **public_preview(preview), client=client.client_id)
+    reply = read_native_frame(preview.deadline)
+    if time.monotonic() >= preview.deadline or reply == {"operation": preview.operation, "decision": "expire"}:
+        return "expired"
+    if reply == {"operation": preview.operation, "decision": "approve"}:
+        return "approve"
+    return "decline"
 
 
 def confirm_fixture_preview(preview):

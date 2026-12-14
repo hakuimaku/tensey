@@ -165,6 +165,7 @@ class TransportMetrics:
     subprocesses: int = 0
     request_bytes: int = 0
     response_bytes: int = 0
+    ipc_subprocesses: int = 0
 
 
 @contextmanager

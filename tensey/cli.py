@@ -18,9 +18,10 @@ from tensey.conversations import CURRENT, MAX_TITLE_LENGTH, ConversationConflict
 from tensey.deadline import ACTIVE_AGENT, AgentInterruption, Deadline
 from tensey.hardware import HardwareGuardError, check_hardware
 from tensey.hakuspace_intent import classify_mutation
-from tensey.hakuspace_knowledge import HakuSpaceKnowledge, SCRIPT
+from tensey.hakuspace_knowledge import HakuSpaceKnowledge, ProviderError, SCRIPT
 from tensey.hakuspace_mutation import (
-    QualifiedMutationClient, TOKEN, confirm_tty_preview, execute_confirmed_mutation, matches,
+    MutationProtocolError, QualifiedMutationClient, TOKEN, confirm_native_preview, confirm_tty_preview,
+    execute_confirmed_mutation, matches, native_frame, native_parent, read_native_frame, terminal_outcome,
 )
 from tensey.hakuspace_settings import TransportMetrics
 from tensey.llm_client import LlamaServerClient, LlamaServerError
@@ -648,12 +649,49 @@ def _ask_settings_mutation(config, prompt, intent, agent_deadline):
         finally:
             ACTIVE_AGENT.reset(token)
     result["provider_subprocesses"] = metrics.subprocesses
+    result["ipc_subprocesses"] = metrics.ipc_subprocesses
     meta = AgentMeta(config.profile.model, config.profile.level, config.profile.name, 0, time.monotonic() - started, [])
     answer = mutation_answer(result, intent.vietnamese)
     data = AgentResult(prompt, ExecutionPhase.READ_ONLY.value, ["hakuspace_settings"], 0, answer, [], meta).to_dict()
     data["settings_mutation"] = result
     print(json.dumps(data, ensure_ascii=False, indent=2))
     return 2 if result["outcome"] == "unknown" else 0
+
+
+def _native_settings(config, prompt, recover):
+    authority = os.environ.get("HAKUSPACE_SETTINGS_QUALIFICATION")
+    if not native_parent() or not matches(TOKEN, authority):
+        return 2
+    options = {"channel": "qualified_native", "source_root": config.hakuspace_source, "bin_dir": config.hakuspace_bin}
+    metrics = TransportMetrics()
+    if recover:
+        request = read_native_frame(time.monotonic() + 1)
+        if (type(request) is not dict or request.keys() != {"operation", "client"}
+                or any(not matches(TOKEN, value) for value in request.values())):
+            return 2
+        client = QualifiedMutationClient(authority, client_id=request["client"], **options)
+        try:
+            status = client.wait_status(request["operation"], verify_runtime=True, metrics=metrics)
+            outcome, reason = terminal_outcome(status)
+        except (OSError, ProviderError, MutationProtocolError):
+            outcome, reason = "unknown", "status_unavailable"
+        result = {"outcome": outcome, "reason": reason}
+        vietnamese = False
+    else:
+        intent = classify_mutation(prompt)
+        if intent is None:
+            native_frame("not_applicable")
+            return 0
+        vietnamese = intent.vietnamese
+        if intent.error:
+            result = {"outcome": "rejected", "reason": intent.error, "inference_requests": 0}
+        else:
+            client = QualifiedMutationClient(authority, **options)
+            result = execute_confirmed_mutation(client, intent.setting, intent.target,
+                                                lambda preview: confirm_native_preview(client, preview), metrics=metrics)
+    result.update(provider_subprocesses=metrics.subprocesses, ipc_subprocesses=metrics.ipc_subprocesses)
+    native_frame("result", result=result, answer=mutation_answer(result, vietnamese))
+    return 0
 
 
 def cmd_ask(
@@ -880,6 +918,10 @@ def build_parser() -> argparse.ArgumentParser:
     ask.add_argument("--agent-deadline", type=float, metavar="SECONDS",
                      help="Optional positive finite wall-clock budget for Agent mode")
 
+    native = sub.add_parser("settings-confirmation", help="Internal Hikai confirmation transport")
+    native.add_argument("--recover", action="store_true")
+    native.add_argument("prompt", nargs="?", default="")
+
     conversation = sub.add_parser("conversation", help="Manage local chat history")
     actions = conversation.add_subparsers(dest="action", required=True)
     actions.add_parser("new", help="Create and select a new conversation")
@@ -906,6 +948,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return cmd_conversation(args.action, getattr(args, "selector", CURRENT), getattr(args, "limit", None),
                                     getattr(args, "title", None))
         config = load_config(model=args.model, level=args.level)
+        if args.subcommand == "settings-confirmation":
+            return _native_settings(config, args.prompt, args.recover)
         if args.subcommand == "status":
             return cmd_status(config)
         if args.subcommand == "doctor":
