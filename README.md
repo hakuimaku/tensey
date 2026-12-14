@@ -233,6 +233,16 @@ tensey ask 'interface:record_ctl.sh'
 
 Lookup results describe the catalog and report their provenance. Refer to HakuSpace for supported invocation details. See the [K2 report](docs/integration/v6/report.md) for measured coverage and the deployment contract.
 
+An attested HakuSpace provider additionally exposes ten read-only Hikai settings through Agent mode. The selection uses the same source and bin directories as script knowledge. Persisted, default-derived and migrated values are labeled in the response. Effective runtime values remain unverified.
+
+```bash
+tensey ask 'List supported Hikai settings'
+tensey ask 'What is the current value of shell.sound.volume?'
+tensey ask 'What values are allowed for Hikai status bar visibility?'
+```
+
+See the [S1 report](docs/integration/v6/s1-report.md) for scope and benchmark results.
+
 Tensey runs standalone. The P3.1a HakuSpace candidate was validated in isolation for partial-result status, terminal error audit, canonical and legacy model settings, checkpoint discovery, and an offscreen render of the affected Agent UI. The tested combination was Quickshell 0.3.2 built with Qt 6.12.0 and run with Qt 6.12.1. Whole-desktop behavior, deployment and later UI changes are outside that verification.
 
 ## V5 release validation scope

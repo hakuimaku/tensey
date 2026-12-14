@@ -66,6 +66,7 @@ class TestBuiltInRegistryTools(unittest.TestCase):
                 "system_hardware",
                 "system_software",
                 "hakuspace_info",
+                "hakuspace_settings",
                 "process_top",
                 "service_status",
             },

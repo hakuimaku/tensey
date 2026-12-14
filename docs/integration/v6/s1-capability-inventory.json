@@ -1,0 +1,1437 @@
+{
+  "provider": "hakuspace.hikai.shell",
+  "protocol_version": 1,
+  "preference_schema": 16,
+  "p0_catalog_source": "settings-inventory.json",
+  "counts": {
+    "audited": 102,
+    "qualified_reads": 10,
+    "outside_pilot": 92,
+    "writes": 0,
+    "verified_effective": 0
+  },
+  "settings": [
+    {
+      "id": "colorMode",
+      "label": "Theme Mode",
+      "catalog_provider": "shell",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "ACCENT_COLOR_BASED_ON_WALLPAPER",
+      "label": "Accent from wallpaper",
+      "catalog_provider": "general",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "ACCENT_COLOR_MODE",
+      "label": "Wallpaper accent color",
+      "catalog_provider": "general",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "surface",
+      "label": "Surface tone",
+      "catalog_provider": "shell",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "radius",
+      "label": "Shell radius",
+      "catalog_provider": "shell",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.roundedScreen.radius",
+      "label": "Screen corner radius",
+      "catalog_provider": "shell",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.roundedScreen.borderThickness",
+      "label": "Screen border",
+      "catalog_provider": "shell",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "font-family",
+      "label": "Font family",
+      "catalog_provider": "theme",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "font-size",
+      "label": "Font size",
+      "catalog_provider": "theme",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "HAKU_CLOCK_FONT_SIZE",
+      "label": "Widget clock size",
+      "catalog_provider": "general",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "HAKU_GENERAL_FONT_SIZE",
+      "label": "Widget text size",
+      "catalog_provider": "general",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "HAKU_TERMINAL_FONT_SIZE",
+      "label": "Widget terminal size",
+      "catalog_provider": "general",
+      "page": "Look",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "layout",
+      "label": "Shell layout",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "dockbar",
+      "label": "Enable Dockbar",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "cava",
+      "label": "Cava Underbar",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "cava-color",
+      "label": "Color mode",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "cava-dynamic",
+      "label": "Dynamic position",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "cava-position",
+      "label": "Fixed position",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "cava-height",
+      "label": "Layer height",
+      "catalog_provider": "runtime-state",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.barVisibilityMode",
+      "label": "Shell visibility",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.chrome.barVisibilityMode",
+        "storage_key": "chrome.barVisibilityMode",
+        "label": "Shell bar visibility",
+        "description": "Keep the active shell bar visible or reveal it at the screen edge.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "enum",
+        "default": "always",
+        "default_source": "schema_16",
+        "constraints": {
+          "values": [
+            "always",
+            "autohide"
+          ]
+        },
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": []
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.topbar.workspaces",
+      "label": "Workspaces",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.windowTitle",
+      "label": "Window title",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.center",
+      "label": "Center module",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.centerPromptEnabled",
+      "label": "Center periodic messages",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.centerPromptList",
+      "label": "Periodic message list",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.cava",
+      "label": "Cava",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.cavaStyle",
+      "label": "Cava style",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.tray",
+      "label": "System tray",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.quickControls",
+      "label": "Quick controls",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.drawerOptions",
+      "label": "Drawer options",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.clock",
+      "label": "Clock",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.topbar.notifications",
+      "label": "Notifications",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.notificationPopupPosition",
+      "label": "Popup position",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.navigationOpenTrigger",
+      "label": "Logo trigger",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.chrome.navigationOpenTrigger",
+        "storage_key": "chrome.navigationOpenTrigger",
+        "label": "Navigation logo trigger",
+        "description": "Choose whether hovering or clicking the logo opens Navigation.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "enum",
+        "default": "hover",
+        "default_source": "schema_16",
+        "constraints": {
+          "values": [
+            "hover",
+            "click"
+          ]
+        },
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "navigation_logo_present"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.chrome.hakuMenuOpenTrigger",
+      "label": "Top edge trigger",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.hakuMenuHoverScale",
+      "label": "Hover scale",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.hakuMenuTabStyle",
+      "label": "Tab style",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.hakuMenuAnimation",
+      "label": "Open and close animation",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.actionLayerAnimation",
+      "label": "Open and close animation",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.dock.iconSize",
+      "label": "Icon size",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.dock.hoverLift",
+      "label": "Hover lift",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.dock.hoverScale",
+      "label": "Hover scale",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.dock.showTrash",
+      "label": "Show Trash",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.dock.showTrash",
+        "storage_key": "dock.showTrash",
+        "label": "Show Trash",
+        "description": "Show the Trash shortcut beside app icons when Taskbar or Dockbar app content is active.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "taskbar_or_dockbar_app_content_active"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.dock.showDevices",
+      "label": "Show mounted devices",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.dock.showDevices",
+        "storage_key": "dock.showDevices",
+        "label": "Show mounted devices",
+        "description": "Show eligible mounted devices when Taskbar or Dockbar app content is active.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "taskbar_or_dockbar_app_content_active"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.dock.visibilityMode",
+      "label": "Dockbar visibility",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.dock.exclusiveSpace",
+      "label": "Reserve screen space",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.sound.enabled",
+      "label": "Sound effects",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.sound.enabled",
+        "storage_key": "sound.enabled",
+        "label": "Sound effects",
+        "description": "Enable audio feedback for Hikai interactions and system events.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "sound_effects_backend_ready"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.sound.volume",
+      "label": "Volume",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.sound.volume",
+        "storage_key": "sound.volume",
+        "label": "Sound effects volume",
+        "description": "Adjust Hikai sound-effects gain in percent.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "integer",
+        "default": 70,
+        "default_source": "schema_16",
+        "constraints": {
+          "minimum": 0,
+          "maximum": 100,
+          "step": null
+        },
+        "unit": "%",
+        "ui_step": 5,
+        "effect": "live_binding",
+        "dependencies": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "ui": "collapse"
+          }
+        ],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "sound_effects_backend_ready"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.sound.system",
+      "label": "System & alerts",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.sound.system",
+        "storage_key": "sound.system",
+        "label": "System and alert sounds",
+        "description": "Play Hikai cues for alerts and system events.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "ui": "collapse"
+          }
+        ],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "sound_effects_backend_ready"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.sound.panels",
+      "label": "Drawers & navigation",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.sound.panels",
+        "storage_key": "sound.panels",
+        "label": "Drawer and navigation sounds",
+        "description": "Play Hikai cues for drawers, panels and tab changes.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "ui": "collapse"
+          }
+        ],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "sound_effects_backend_ready"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.sound.controls",
+      "label": "Buttons & controls",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.sound.controls",
+        "storage_key": "sound.controls",
+        "label": "Button and control sounds",
+        "description": "Play Hikai cues for buttons, switches and sliders.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "ui": "collapse"
+          }
+        ],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "sound_effects_backend_ready"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "shell.sound.hover",
+      "label": "Hover feedback",
+      "catalog_provider": "shell",
+      "page": "Shell",
+      "s1_read": true,
+      "s1_write": false,
+      "qualification": "qualified_read",
+      "definition": {
+        "id": "shell.sound.hover",
+        "storage_key": "sound.hover",
+        "label": "Hover feedback",
+        "description": "Play Hikai cues when hovering over supported controls.",
+        "provider": "hakuspace.hikai.shell",
+        "type": "boolean",
+        "default": true,
+        "default_source": "schema_16",
+        "constraints": {},
+        "unit": null,
+        "ui_step": null,
+        "effect": "live_binding",
+        "dependencies": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "ui": "collapse"
+          }
+        ],
+        "conditions": {
+          "shells": [
+            "hikai"
+          ],
+          "compositors": [
+            "hyprland",
+            "niri",
+            "mango"
+          ],
+          "runtime_requirements": [
+            "sound_effects_backend_ready"
+          ]
+        },
+        "availability": {
+          "status": "supported",
+          "reason": "qualified_pilot_read"
+        },
+        "access": {
+          "read": true,
+          "write": false,
+          "verify_runtime": false
+        }
+      }
+    },
+    {
+      "id": "WELCOME_MSG",
+      "label": "Welcome message",
+      "catalog_provider": "general",
+      "page": "Shell",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "shell.chrome.agentOpenTrigger",
+      "label": "Bottom edge trigger",
+      "catalog_provider": "shell",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.repo.repoPath",
+      "label": "Tensey repository path",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "dedicated-operation-exclude-from-settings-mutation"
+    },
+    {
+      "id": "agent.env.storageDir",
+      "label": "LLM storage path",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.llamaServer",
+      "label": "llama-server binary path",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.model",
+      "label": "Default model",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.level",
+      "label": "Default reasoning level",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.port",
+      "label": "Server port",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.maxTempC",
+      "label": "Max CPU temperature",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.minAvailRamMb",
+      "label": "Minimum available RAM",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.threads",
+      "label": "CPU threads",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.gpuLayers",
+      "label": "Default GPU layers",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.fastGpuLayers",
+      "label": "Fast GPU layers",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.balancedGpuLayers",
+      "label": "Balanced GPU layers",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "agent.env.powerGpuLayers",
+      "label": "Power GPU layers",
+      "catalog_provider": "agent",
+      "page": "Agent",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.playback.profile",
+      "label": "Video quality",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.playback.hardwareDecode",
+      "label": "Video decoder",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.playback.pauseWhenFullscreen",
+      "label": "Pause over fullscreen windows",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.playback.unloadWhenHidden",
+      "label": "Free memory when hidden",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.playback.unloadDelaySec",
+      "label": "Free hidden video after",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.playback.loop",
+      "label": "Loop video",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.proxy.buildPolicy",
+      "label": "Prepare videos",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.proxy.maxCacheMiB",
+      "label": "Cache limit",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.browser.filter",
+      "label": "Default filter",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.browser.sort",
+      "label": "Sort order",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "wallpaper.browser.showMetadata",
+      "label": "Show source metadata",
+      "catalog_provider": "wallpaper",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "persisted-effect-unverified"
+    },
+    {
+      "id": "WALL_DIR",
+      "label": "Image wallpaper folder",
+      "catalog_provider": "general",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "WALL_MPV_DIR",
+      "label": "Video wallpaper folder",
+      "catalog_provider": "general",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "WALL_INTERVAL",
+      "label": "Change wallpaper every",
+      "catalog_provider": "general",
+      "page": "Wallpaper",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-keep-awake",
+      "label": "Keep Awake",
+      "catalog_provider": "runtime-state",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-enabled",
+      "label": "Idle management",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-dimEnabled",
+      "label": "Screen dim",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-dimTimeout",
+      "label": "Dim after",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-dimPercent",
+      "label": "Dim brightness",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-lockEnabled",
+      "label": "Lock session",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-lockTimeout",
+      "label": "Lock after dim",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-displayOffEnabled",
+      "label": "Turn displays off",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-displayOffTimeout",
+      "label": "Screen off after lock",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-suspendEnabled",
+      "label": "Suspend",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-suspendTimeout",
+      "label": "Suspend after screen off",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-respectAppInhibitors",
+      "label": "Respect application inhibitors",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "idle-inhibitOnAudio",
+      "label": "Keep awake while audio is playing",
+      "catalog_provider": "shell",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "NIGHT_LIGHT_TEMPERATURE",
+      "label": "Night light warmth",
+      "catalog_provider": "general",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "RAM_THRESHOLD_MB",
+      "label": "RAM warning threshold",
+      "catalog_provider": "general",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "EXIT_APP_LIST_USER",
+      "label": "Apps to close on exit",
+      "catalog_provider": "general",
+      "page": "Power & Session",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "SCREENSHOT_DIR",
+      "label": "Screenshot folder",
+      "catalog_provider": "general",
+      "page": "Capture",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "SCREENREC_SAVE_DIR",
+      "label": "Recording folder",
+      "catalog_provider": "general",
+      "page": "Capture",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "available-when-provider-ready"
+    },
+    {
+      "id": "REC_COMMAND",
+      "label": "Recorder command",
+      "catalog_provider": "general",
+      "page": "Capture",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "supported-in-current-ui-exclude-from-settings-mutation"
+    },
+    {
+      "id": "AWWW_OPTS",
+      "label": "Wallpaper transition options",
+      "catalog_provider": "general",
+      "page": "Advanced",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "supported-in-current-ui-exclude-from-settings-mutation"
+    },
+    {
+      "id": "REC_OPTS",
+      "label": "Recording options",
+      "catalog_provider": "general",
+      "page": "Advanced",
+      "s1_read": false,
+      "s1_write": false,
+      "qualification": "outside_qualified_pilot",
+      "p0_status": "supported-in-current-ui-exclude-from-settings-mutation"
+    }
+  ]
+}
