@@ -1,0 +1,43 @@
+{
+  "benchmark": "V6-S2.1",
+  "version": 1,
+  "created_utc": "2026-12-14T11:44:05.734551+00:00",
+  "python": "3.14.10",
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "repeats": 5,
+  "runtime": "actual Quickshell and Hikai sound worker on isolated nested Niri under headless Labwc",
+  "fixtures": {
+    "actual_runtime": 34,
+    "mocked": 4
+  },
+  "provider_modes": [
+    "source",
+    "copy",
+    "symlink"
+  ],
+  "pilot_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "raw_records": 38,
+  "live_inference": false,
+  "audio_output_tested": false,
+  "s1_agent_median_ms": 33.67,
+  "hakuspace_source_sha256": {
+    "src/core/hikai/hikai_settings_ctl.py": "6116d66146db3d29a66e9c2c3ce3c8a4c2eac9aa5dabd56ebae2e308468f6dc3",
+    "src/core/.hakuspace-settings.json": "7ba8e0af0c8e1b994ca70de6db2c66fece6afd5f0fcf55cba6b350f6010086d0",
+    "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": "57aaa767f038ad530ce2953ff927beff4de64a97889fab92462b963aa57849d8",
+    "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": "7a7e3439c5aed21dccce6f9db3ad140f7e6b64f4e2b2bed839da49acde3a8065",
+    "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml": "c29a957f7af42ec1b304ba39c537b2e7b88046d1d1795d44401a76c132a08fd1",
+    "src/home/.config/quickshell/hakuspace/services/sound/hikai_sound_daemon.py": "6ec677fdb893d4df3cb3375e08ba8228d11b59832a30f9afd3c51eead7251e72",
+    "tests/test_settings_runtime.py": "2dca95d5b1bf7d3e2f11401a3fa562884fa96172dfd61bb7309d307e52deb5fc",
+    "tests/settings_runtime_fixture.qml": "2c4113706448b231c7b42f55748e8df73f1320f11125ed6e65a25dd993fef977"
+  },
+  "tensey_source_sha256": {
+    "tensey/hakuspace_settings.py": "a2c027c5d5e99bffdce2580f4d92ded89ae97777e4c99021cd726d69fc7cc315",
+    "tensey/agent.py": "3bf0df1418019bb0f27550bfe0a461b0d5b919174f9e78ea492596e8b20b16ae",
+    "tensey/safety.py": "84ad2dd54f0d609f08f27d3d6f7168346282e9538097dd0d74dbcf39e443b8a8",
+    "evals/benchmark/hakuspace_s21.py": "6aee4f6736d22fb03cc6e1d548bcddc618c2d388a4cb9b81207a9ffae16a3433"
+  }
+}

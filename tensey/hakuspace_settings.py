@@ -28,6 +28,9 @@ from tensey.hakuspace_knowledge import (
 
 PROVIDER = "hakuspace.hikai.shell"
 PROTOCOL = 1
+RUNTIME_PROTOCOL = 2
+RUNTIME_IDS = ("shell.sound.volume", "shell.sound.controls", "shell.sound.hover")
+RUNTIME_PROVIDER = "hakuspace.hikai.sound"
 PREFERENCE_SCHEMA = 16
 CONTROLLER = "hikai_settings_ctl.py"
 CONTROLLER_PATH = "hikai/" + CONTROLLER
@@ -169,10 +172,16 @@ def run_provider(code, payload, metrics=None):
     if len(payload) > MAX_REQUEST:
         raise ProviderError("request_too_large")
     deadline = time.monotonic() + cap_timeout(TIMEOUT)
+    env = {"HOME": str(Path.home()), "LANG": "C.UTF-8"}
+    # Only the desktop session's fixed discovery inputs cross the provider boundary.
+    for name in ("XDG_RUNTIME_DIR", "XDG_CONFIG_HOME", "WAYLAND_DISPLAY"):
+        value = os.environ.get(name)
+        if value and len(value) <= 512:
+            env[name] = value
     with sealed_controller(code) as fd, subprocess.Popen(
         [sys.executable, "-I", "-S", "-B", f"/proc/self/fd/{fd}", "settings-protocol"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-        env={"HOME": str(Path.home()), "LANG": "C.UTF-8"}, cwd="/",
+        env=env, cwd="/",
         pass_fds=(fd,), start_new_session=True,
     ) as process, selectors.DefaultSelector() as ready:
         if metrics is not None:
@@ -229,7 +238,7 @@ def valid_scalar(value, kind):
     return type(value) is VALUE_TYPES[kind] and (kind != "enum" or valid_text(value, 96))
 
 
-def valid_definition(row):
+def valid_definition(row, runtime_capable=False):
     if not object_with(row, "id storage_key provider label description type default default_source constraints "
                             "unit ui_step effect dependencies conditions availability access"):
         return False
@@ -260,7 +269,8 @@ def valid_definition(row):
         and (row["ui_step"] is None or (kind == "integer" and type(row["ui_step"]) is int and row["ui_step"] > 0))
         and row["availability"] == {"status": "supported", "reason": "qualified_pilot_read"}
         and object_with(row["access"], "read write verify_runtime")
-        and row["access"]["read"] is True and row["access"]["write"] is False and row["access"]["verify_runtime"] is False
+        and row["access"]["read"] is True and row["access"]["write"] is False
+        and row["access"]["verify_runtime"] is runtime_capable
         and object_with(conditions, "shells compositors runtime_requirements")
         and all(valid_strings(value) for value in conditions.values())
         and isinstance(dependencies, list) and len(dependencies) <= 4
@@ -269,8 +279,8 @@ def valid_definition(row):
     )
 
 
-def valid_value(row, document_source):
-    if not object_with(row, "id type unit preference dependency effective"):
+def valid_value(row, document_source, has_runtime=False):
+    if not object_with(row, "id type unit preference dependency effective" + (" observed" if has_runtime else "")):
         return False
     kind = row["type"]
     state = row["preference"]
@@ -287,12 +297,84 @@ def valid_value(row, document_source):
         return False
     dependency = row["dependency"]
     return (
-        row["effective"] == {"status": "unverified", "reason": "no_authoritative_runtime_observation"}
+        (has_runtime or row["effective"] == {"status": "unverified", "reason": "no_authoritative_runtime_observation"})
         and (dependency == {"status": "none"} or (
             object_with(dependency, "status id evidence") and dependency["status"] in ("satisfied", "inactive")
             and valid_id(dependency["id"]) and dependency["evidence"] == "preference_snapshot"
         ))
     )
+
+
+RUNTIME_ERRORS = (
+    "runtime_directory_unavailable", "runtime_configuration_unavailable", "runtime_display_unavailable",
+    "untrusted_runtime_client", "untrusted_runtime_instance", "runtime_timeout", "runtime_output_too_large",
+    "runtime_ipc_unavailable", "invalid_runtime_response", "ambiguous_runtime", "runtime_absent",
+    "runtime_session_changed", "stale_runtime_sample", "preference_override", "runtime_unavailable",
+)
+RUNTIME_FLAGS = "wayland compositor_ready ready loading saving pending dirty conflicted invalid"
+CORRELATIONS = ("matched", "preference_changed", "revision_unavailable", "revision_mismatch")
+EFFECTIVE_REASONS = {
+    "inactive": ("classic_shell", "sound_disabled"),
+    "unavailable": ("unsupported_compositor", "compositor_unconfirmed", "sound_backend_unavailable"),
+    "conflict": ("target_conflict", "store_conflict"),
+    "unverified": ("store_unavailable", "store_busy", "draft_active", "consumer_mismatch", *CORRELATIONS[1:]),
+}
+
+
+def valid_runtime(runtime, revision, source):
+    if type(runtime) is not dict or type(runtime.get("ipc_calls")) is not int or not 0 <= runtime["ipc_calls"] <= 3:
+        return False
+    if runtime.get("status") == "unavailable":
+        return object_with(runtime, "status reason ipc_calls") and runtime["reason"] in RUNTIME_ERRORS
+    if not object_with(runtime, "status provider version instance shell compositor revision source sound correlation age_ms ipc_calls "
+                                + RUNTIME_FLAGS):
+        return False
+    observed_revision, observed_source = runtime["revision"], runtime["source"]
+    sound = runtime["sound"]
+    return (
+        runtime["status"] == "observed" and runtime["ipc_calls"] == 3 and runtime["provider"] == RUNTIME_PROVIDER
+        and type(runtime["version"]) is int and runtime["version"] == 1
+        and isinstance(runtime["instance"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{5,63}", runtime["instance"], re.ASCII) is not None
+        and runtime["shell"] in ("hikai", "classic") and runtime["compositor"] in ("hyprland", "niri", "mango", "none", "ext")
+        and type(runtime["age_ms"]) is int and 0 <= runtime["age_ms"] <= 1000
+        and all(type(runtime[key]) is bool for key in RUNTIME_FLAGS.split())
+        and observed_source in (None, *SOURCES)
+        and (observed_revision is None if observed_source in (None, "default_derived")
+             else isinstance(observed_revision, str) and REVISION.fullmatch(observed_revision) is not None)
+        and runtime["correlation"] in CORRELATIONS
+        and (runtime["correlation"] != "matched" or (revision is not None and (observed_revision, observed_source) == (revision, source)))
+        and object_with(sound, "master enabled available master_draft daemon mute")
+        and all(type(sound[key]) is bool for key in ("master", "enabled", "available", "master_draft"))
+        and sound["daemon"] in ("ready", "starting", "stopped", "failed")
+        and sound["mute"] in ("unknown", "reported_muted", "reported_unmuted")
+    )
+
+
+def valid_observed_value(row, runtime):
+    observed, effective = row["observed"], row["effective"]
+    expected_kind = "integer" if row["id"] == RUNTIME_IDS[0] else "boolean"
+    if row["type"] != expected_kind or row["dependency"].get("id") != "shell.sound.enabled":
+        return False
+    if runtime["status"] == "unavailable":
+        return observed is None and effective == {"status": "unverified", "reason": runtime["reason"]}
+    if (not object_with(observed, "value draft conflict")
+            or not valid_scalar(observed["value"], expected_kind) or type(observed["draft"]) is not bool
+            or type(observed["conflict"]) is not bool or type(effective) is not dict):
+        return False
+    if effective.get("status") == "verified":
+        sound = runtime["sound"]
+        return (object_with(effective, "status reason value") and effective["reason"] == "configured_consumer"
+                and valid_scalar(effective["value"], expected_kind)
+                and effective["value"] == observed["value"] == row["preference"]["value"]
+                and not observed["draft"] and not observed["conflict"] and not sound["master_draft"]
+                and runtime["shell"] == "hikai" and runtime["compositor"] in ("hyprland", "niri", "mango")
+                and runtime["wayland"] and runtime["compositor_ready"] and runtime["ready"] and runtime["correlation"] == "matched"
+                and not any(runtime[key] for key in ("loading", "saving", "pending", "conflicted", "invalid"))
+                and row["dependency"]["status"] == "satisfied"
+                and sound["master"] and sound["enabled"] and sound["available"] and sound["daemon"] == "ready")
+    status = effective.get("status")
+    return (object_with(effective, "status reason") and isinstance(status, str) and status in EFFECTIVE_REASONS
+            and effective["reason"] in EFFECTIVE_REASONS[status])
 
 
 def validate_response(raw, request):
@@ -303,7 +385,9 @@ def validate_response(raw, request):
     base = "version preference_schema provider request_id op status"
     if type(response) is not dict or response.get("provider") != PROVIDER:
         raise ProviderError("invalid_provider_response")
-    if type(response.get("version")) is not int or response["version"] != PROTOCOL:
+    fallback = (request["version"] == RUNTIME_PROTOCOL and response.get("version") == PROTOCOL
+                and response.get("status") == "unsupported_protocol")
+    if type(response.get("version")) is not int or (response["version"] != request["version"] and not fallback):
         raise ProviderError("incompatible_protocol")
     if type(response.get("preference_schema")) is not int or response["preference_schema"] != PREFERENCE_SCHEMA:
         raise ProviderError("incompatible_preference_schema")
@@ -315,13 +399,19 @@ def validate_response(raw, request):
             raise ProviderError("invalid_provider_response")
         return response
     op = request["op"]
+    v2 = response["version"] == RUNTIME_PROTOCOL
     if op == "capabilities":
         ids = response.get("ids")
-        if (not object_with(response, base + " ids write") or not isinstance(ids, list) or not 1 <= len(ids) <= MAX_IDS
+        if (not object_with(response, base + " ids write" + (" runtime_ids" if v2 else ""))
+                or not isinstance(ids, list) or not 1 <= len(ids) <= MAX_IDS
                 or not all(valid_id(i) for i in ids) or len(set(ids)) != len(ids) or response["write"] is not False):
+            raise ProviderError("invalid_provider_response")
+        if v2 and (response["runtime_ids"] != list(RUNTIME_IDS) or not set(RUNTIME_IDS).issubset(ids)):
             raise ProviderError("invalid_provider_response")
         return response
     expected = base + (" settings" if op == "describe" else " settings document_source revision")
+    if v2 and op == "get":
+        expected += " runtime"
     if (not object_with(response, expected) or not isinstance(response["settings"], list)
             or len(response["settings"]) != len(request["ids"])):
         raise ProviderError("invalid_provider_response")
@@ -330,15 +420,22 @@ def validate_response(raw, request):
         if (source not in SOURCES or (revision is not None if source == "default_derived"
                                      else not isinstance(revision, str) or not REVISION.fullmatch(revision))):
             raise ProviderError("invalid_provider_response")
+        runtime = response.get("runtime")
+        if v2 and (not valid_runtime(runtime, revision, source) if any(i in RUNTIME_IDS for i in request["ids"])
+                   else runtime is not None):
+            raise ProviderError("invalid_provider_response")
     for setting_id, row in zip(request["ids"], response["settings"]):
         if type(row) is not dict or row.get("id") != setting_id:
             raise ProviderError("invalid_provider_response")
-        if not (valid_definition(row) if op == "describe" else valid_value(row, source)):
+        runtime_capable = v2 and setting_id in RUNTIME_IDS
+        valid = (valid_definition(row, runtime_capable) if op == "describe" else
+                 valid_value(row, source, runtime_capable) and (not runtime_capable or valid_observed_value(row, runtime)))
+        if not valid:
             raise ProviderError("invalid_provider_response")
     return response
 
 
-def query_settings(op, ids=None, *, source_root=None, bin_dir=None, metrics=None):
+def query_settings(op, ids=None, *, source_root=None, bin_dir=None, metrics=None, protocol=RUNTIME_PROTOCOL):
     """Only accept the fixed three read operations and bounded stable IDs."""
     if op not in OPERATIONS:
         return {"status": "read_only", "op": None}
@@ -348,15 +445,19 @@ def query_settings(op, ids=None, *, source_root=None, bin_dir=None, metrics=None
     elif (not isinstance(ids, (tuple, list)) or not 1 <= len(ids) <= MAX_IDS
           or not all(valid_id(i) for i in ids) or len(set(ids)) != len(ids)):
         return {"status": "invalid_setting_ids", "op": op}
-    request = {"version": PROTOCOL, "request_id": uuid4().hex, "op": op}
+    request = {"version": protocol, "request_id": uuid4().hex, "op": op}
     if ids is not None:
         request["ids"] = list(ids)
     try:
         check_deadline()
         controller, mode = select_controller(source_root, bin_dir)
         payload = json.dumps(request, separators=(",", ":")).encode("ascii")
-        raw = run_provider(controller, payload, metrics)
-        return {**validate_response(raw, request), "mode": mode}
+        response = validate_response(run_provider(controller, payload, metrics), request)
+        if protocol == RUNTIME_PROTOCOL and response["version"] == PROTOCOL and response["status"] == "unsupported_protocol":
+            request["version"] = PROTOCOL
+            payload = json.dumps(request, separators=(",", ":")).encode("ascii")
+            response = validate_response(run_provider(controller, payload, metrics), request)
+        return {**response, "mode": mode}
     except ProviderError as error:
         return {"status": str(error), "op": op}
     except FileNotFoundError:
@@ -498,6 +599,43 @@ SOURCE_LABELS = {
 }
 
 
+RUNTIME_LABELS = {
+    "configured_consumer": ("verified configured consumer state", "đã xác minh cấu hình đang dùng"),
+    "classic_shell": ("inactive in Classic", "không hoạt động trong Classic"),
+    "sound_disabled": ("sound effects disabled", "hiệu ứng âm thanh đang tắt"),
+    "sound_backend_unavailable": ("sound backend unavailable", "backend âm thanh chưa sẵn sàng"),
+    "unsupported_compositor": ("compositor unqualified", "compositor chưa được xác minh"),
+    "compositor_unconfirmed": ("no compositor state observed", "chưa quan sát được trạng thái compositor"),
+    "target_conflict": ("target draft conflicts with disk", "bản nháp của mục này xung đột với tệp"),
+    "store_conflict": ("Settings draft conflict", "bản nháp Cài đặt có xung đột"),
+    "store_busy": ("Settings reload or save pending", "Cài đặt đang chờ đọc lại hoặc lưu"),
+    "draft_active": ("unsaved draft active", "đang dùng bản nháp chưa lưu"),
+    "revision_mismatch": ("runtime has accepted a different revision", "runtime đã đọc revision khác"),
+    "preference_changed": ("preferences changed during the read", "tệp tùy chọn thay đổi trong lúc đọc"),
+    "revision_unavailable": ("no comparable revision", "thiếu revision để đối chiếu"),
+    "preference_override": ("runtime uses a preference override", "runtime dùng tệp tùy chọn thay thế"),
+    "ambiguous_runtime": ("multiple Hikai sessions", "có nhiều phiên Hikai"),
+}
+
+
+def render_value(row, lang):
+    state = row["preference"]
+    unit = row["unit"] or ""
+    line = json.dumps(state["value"]) + unit + f" ({SOURCE_LABELS[state['source']][lang]})"
+    if row["dependency"]["status"] == "inactive":
+        line += ", điều kiện hiệu ứng âm thanh không thỏa" if lang else ", sound-effects dependency inactive"
+    observed = row.get("observed")
+    if observed is not None:
+        line += (" · runtime quan sát được " if lang else " · observed runtime ") + json.dumps(observed["value"]) + unit
+    effective = row["effective"]
+    reason = RUNTIME_LABELS.get(effective["reason"])
+    if reason is not None:
+        if effective["status"] == "unverified":
+            line += " · runtime chưa xác minh" if lang else " · effective runtime unverified"
+        return line + " · " + reason[lang]
+    return line + (" · runtime chưa xác minh" if lang else " · effective runtime unverified")
+
+
 def render_settings(output, intent):
     status = output["status"]
     lang = intent.vietnamese
@@ -531,14 +669,7 @@ def render_settings(output, intent):
             else:
                 line = row["description"]
         else:
-            if intent.view == "effective":
-                line = "Giá trị runtime chưa xác minh" if lang else "Effective runtime value unverified"
-            else:
-                value = row["preference"]
-                line = json.dumps(value["value"]) + (row["unit"] or "") + f" ({SOURCE_LABELS[value['source']][lang]})"
-                if row["dependency"]["status"] == "inactive":
-                    line += ", điều kiện hiệu ứng âm thanh không thỏa" if lang else ", sound-effects dependency inactive"
-                line += ", runtime chưa xác minh" if lang else ", effective runtime unverified"
+            line = render_value(row, lang)
         lines.append(prefix + line)
     return "\n".join(lines)
 
@@ -551,8 +682,8 @@ def compact_settings(output, max_chars):
 
     for row in output.get("settings", []):
         relevant = ("id", "type", "description", "default", "constraints", "unit", "ui_step", "dependencies"
-                    ) if output.get("op") == "describe" else ("id", "type", "unit", "preference", "dependency", "effective")
-        evidence["settings"].append({name: row[name] for name in relevant if name in row})
+                    ) if output.get("op") == "describe" else ("id", "type", "unit", "preference", "dependency", "effective", "observed")
+        evidence["settings"].append({name: row[name] for name in relevant if name in row and row[name] is not None})
         if len(serialize()) > max_chars:
             evidence["settings"].pop()
             evidence["truncated"] = True

@@ -130,7 +130,7 @@ def benchmark(source, destination, repeats):
         def probe(provider, op, requested=None, **fields):
             metrics = TransportMetrics()
             started = time.perf_counter_ns()
-            result = query_settings(op, requested, metrics=metrics, **provider)
+            result = query_settings(op, requested, metrics=metrics, protocol=1, **provider)
             data = {"kind": "provider", "op": op, "latency_ns": time.perf_counter_ns() - started,
                     "status": result["status"], "inference_requests": 0, **asdict(metrics), **fields}
             if result.get("settings"):
