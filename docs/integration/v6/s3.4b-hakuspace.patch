@@ -23,7 +23,7 @@ index 0dab6d93..c9e94a53 100644
      "shared/wallpaper_resume.sh",
      "shared/wallpaper_set.sh",
 diff --git a/src/core/.hakuspace-settings-providers.json b/src/core/.hakuspace-settings-providers.json
-index 4b3e6b68..45026d32 100644
+index 4b3e6b68..b1be5a80 100644
 --- a/src/core/.hakuspace-settings-providers.json
 +++ b/src/core/.hakuspace-settings-providers.json
 @@ -4,6 +4,10 @@
@@ -33,16 +33,16 @@ index 4b3e6b68..45026d32 100644
 +    },
 +    "hakuspace.theme.settings": {
 +      "controller": "shared/theme_settings_ctl.py",
-+      "sha256": "dd8a8ad163930cb13d942b4181d1429bef4dfad96f6e31fe95e10967a5176cce"
++      "sha256": "ecf0c1f4eddabf888cd27b4c2dbe0ba295b730a5e95091236c97945fc72186ca"
      }
    },
    "version": 1
 diff --git a/src/core/shared/theme_settings_ctl.py b/src/core/shared/theme_settings_ctl.py
 new file mode 100755
-index 00000000..46f4d883
+index 00000000..b1e8b474
 --- /dev/null
 +++ b/src/core/shared/theme_settings_ctl.py
-@@ -0,0 +1,460 @@
+@@ -0,0 +1,462 @@
 +#!/usr/bin/env python3
 +# HAKU-DESC: Reads canonical theme font preferences safely from [theme].appearance.env without shell execution.
 +# HAKU-META: {"v":1,"scope":"shared","kind":"controller","domain":"appearance","interface":"theme_settings_ctl.py"}
@@ -337,7 +337,9 @@ index 00000000..46f4d883
 +        present.add("FONT_SIZE")
 +    else:
 +        values["FONT_SIZE"] = defaults["FONT_SIZE"]
-+    source = "persisted" if len(present) == len(THEME_FIELDS) else "migrated_in_memory"
++    version = parsed.get("THEME_STATE_VERSION")
++    is_v2 = version is not None and version[1] == "2"
++    source = "persisted" if is_v2 and len(present) == len(THEME_FIELDS) else "migrated_in_memory"
 +    return values, source, document_revision(raw), present
 +
 +
@@ -536,10 +538,10 @@ index 76b34a3d..9029ace6 100644
                      target = bin_dir / CONTROLLER.name
 diff --git a/tests/test_settings_theme.py b/tests/test_settings_theme.py
 new file mode 100644
-index 00000000..0ddb67a4
+index 00000000..9dce9a43
 --- /dev/null
 +++ b/tests/test_settings_theme.py
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,215 @@
 +"""Fixture checks for the read-only Theme Settings v4 endpoint and Bash %q parser."""
 +
 +import hashlib
@@ -656,6 +658,19 @@ index 00000000..0ddb67a4
 +        self.assertEqual(migrated["settings"][0]["preference"], {"source": "persisted", "value": "Fira Code", "persisted": "Fira Code"})
 +        self.assertEqual(migrated["settings"][1]["preference"], {"source": "migrated_in_memory", "value": 14})
 +        self.assertEqual(self.state_file.read_text(encoding="utf-8"), legacy_v1)
++
++        for legacy_both in (
++            "THEME_STATE_VERSION=1\nACCENT_COLOR=\\#ffffff\nFONT_FAMILY='Fira Code'\nFONT_SIZE=16\n",
++            "ACCENT_COLOR=\\#ffffff\nFONT_FAMILY='Fira Code'\nFONT_SIZE=16\n",
++        ):
++            with self.subTest(legacy_both=legacy_both):
++                self.state_file.write_text(legacy_both, encoding="utf-8")
++                migrated_both = self.request("get", list(THEME_IDS), catalog_revision=rev)
++                self.assertEqual(migrated_both["status"], "ok")
++                self.assertEqual(migrated_both["document_source"], "migrated_in_memory")
++                self.assertEqual(migrated_both["settings"][0]["preference"], {"source": "persisted", "value": "Fira Code", "persisted": "Fira Code"})
++                self.assertEqual(migrated_both["settings"][1]["preference"], {"source": "persisted", "value": 16, "persisted": 16})
++                self.assertEqual(self.state_file.read_text(encoding="utf-8"), legacy_both)
 +
 +    def test_rejects_unsafe_syntax_invalid_values_symlinks_and_override(self):
 +        rev = self.request("capabilities")["catalog_revision"]

@@ -196,6 +196,15 @@ class PairedThemeProviderTests(unittest.TestCase):
                     expected_rev,
                 )
 
+                legacy_v1_both = "THEME_STATE_VERSION=1\nACCENT_COLOR=\\#ffffff\nFONT_FAMILY='Fira Code'\nFONT_SIZE=16\n"
+                state_file.write_text(legacy_v1_both, encoding="utf-8")
+                migrated = query_agent_settings("get", THEME_IDS, source_root=self.source)
+                self.assertEqual(migrated["status"], "ok")
+                self.assertEqual(migrated["document_source"], "migrated_in_memory")
+                self.assertEqual(migrated["settings"][0]["preference"], {"source": "persisted", "value": "Fira Code", "persisted": "Fira Code"})
+                self.assertEqual(migrated["settings"][1]["preference"], {"source": "persisted", "value": 16, "persisted": 16})
+                self.assertEqual(state_file.read_text(encoding="utf-8"), legacy_v1_both)
+
                 marker = home / "pwned"
                 state_file.write_text(f"FONT_FAMILY=$(touch {marker})\nFONT_SIZE=14\n", encoding="utf-8")
                 bad = query_agent_settings("get", THEME_IDS, source_root=self.source)
