@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from tensey.deadline import AgentInterruption, cap_timeout
 from tensey.hakuspace_chrome import CHROME_IDS, CLOCK, DEVICES, TITLE, TRASH
 from tensey.hakuspace_geometry import BASE_RADIUS, GEOMETRY_BOUNDS, GEOMETRY_IDS, SCREEN_RADIUS
+from tensey.hakuspace_visual import (HOVER_LIFT, HOVER_SCALE, TAB_STYLE, UNITS, VISUAL_IDS,
+                                    accepted_visual, visual_constraints)
 from tensey.hakuspace_knowledge import ProviderError
 from tensey.hakuspace_settings import (
     MAX_REQUEST, PREFERENCE_SCHEMA, PROVIDER, REVISION, SOUND_VOLUME_ID, decode_json,
@@ -66,6 +68,8 @@ def matches(pattern, value):
 
 
 def typed_value(setting, value):
+    if setting in VISUAL_IDS:
+        return accepted_visual(setting, value)
     if setting in GEOMETRY_IDS:
         return valid_integer(value, GEOMETRY_BOUNDS)
     return valid_integer(value, 100) if setting == SOUND_VOLUME_ID else type(value) is bool
@@ -81,7 +85,7 @@ def valid_operation(row, request):
     setting = row["setting"]
     phase, outcome = row["phase"], row["outcome"]
     timings = row["timings_us"]
-    allowed = (*OWNER_MUTATION_IDS, *GEOMETRY_IDS, *CHROME_IDS) if "qualification" in request else FIXTURE_MUTATION_IDS
+    allowed = (*OWNER_MUTATION_IDS, *GEOMETRY_IDS, *CHROME_IDS, *VISUAL_IDS) if "qualification" in request else FIXTURE_MUTATION_IDS
     return (
         matches(TOKEN, row["operation"]) and row["operation"] == request.get("operation", row["operation"])
         and setting in allowed and typed_value(setting, row["previous"]) and typed_value(setting, row["target"])
@@ -124,8 +128,14 @@ def validate_mutation_response(raw, request):
         preview = response["preview"]
         setting = operation["setting"]
         geometry = setting in GEOMETRY_IDS
-        dependency = "settled_chrome_host" if setting in CHROME_IDS else "settled_geometry" if geometry else "sound_enabled"
-        effect = "configured_chrome_visibility" if setting in CHROME_IDS else "configured_geometry_consumer" if geometry else "configured_sound_consumer"
+        if setting in VISUAL_IDS:
+            dependency, effect = "idle_visual_consumer", "configured_visual_effect"
+        elif geometry:
+            dependency, effect = "settled_geometry", "configured_geometry_consumer"
+        elif setting in CHROME_IDS:
+            dependency, effect = "settled_chrome_host", "configured_chrome_visibility"
+        else:
+            dependency, effect = "sound_enabled", "configured_sound_consumer"
         if (operation["phase"] != "previewed" or operation["setting"] != request["setting"]
                 or operation["target"] != request["target"] or type(operation["target"]) is not type(request["target"])
                 or operation["channel"] != request["channel"]
@@ -149,6 +159,12 @@ def validate_mutation_response(raw, request):
                     or any(not bounds["minimum"] <= value <= bounds["maximum"] or value % bounds["quantum"]
                            for value in (operation["previous"], operation["target"]))):
                 raise MutationProtocolError("invalid_mutation_response")
+        elif setting in VISUAL_IDS:
+            bounds = preview["constraints"]
+            expected = visual_constraints(setting)
+            if (bounds != expected or type(bounds) is not dict
+                    or any(type(bounds[key]) is not type(value) for key, value in expected.items())):
+                raise MutationProtocolError("invalid_mutation_response")
         elif preview["constraints"] != {}:
             raise MutationProtocolError("invalid_mutation_response")
     if op == "status":
@@ -170,8 +186,8 @@ def validate_mutation_response(raw, request):
 class MutationPreview:
     operation: str
     setting: str
-    previous: int | bool
-    target: int | bool
+    previous: int | bool | str
+    target: int | bool | str
     revision: str
     session: str
     channel: str
@@ -280,10 +296,14 @@ class QualifiedMutationClient(MutationClient):
 
 
 def display_value(setting, value):
+    if setting in VISUAL_IDS:
+        return f"{value}{UNITS[setting]}"
     return f"{value} px" if setting in GEOMETRY_IDS else f"{value}%" if setting == SOUND_VOLUME_ID else "On" if value else "Off"
 
 
 LABELS = {
+    HOVER_LIFT: "Hikai Dock hover lift", HOVER_SCALE: "Hikai Dock hover scale",
+    TAB_STYLE: "HakuMenu tab style",
     CLOCK: "Hikai bar clock", TITLE: "Hikai window title module",
     TRASH: "Hikai Dock Trash icon", DEVICES: "Hikai Dock device icons",
     SOUND_VOLUME_ID: "Hikai sound effects volume",
@@ -296,14 +316,27 @@ LABELS = {
 }
 
 
+VISUAL_CONFIRMATION = {
+    HOVER_LIFT: "Idle Niri Dock. Updates the configured lift from 0 to 48 px at full hover",
+    HOVER_SCALE: "Idle Niri Dock. Updates configured growth from 0 to 100% at full hover",
+    TAB_STYLE: "Idle HakuMenu. Updates the tab indicator style to underline or pill",
+}
+
+
 def public_preview(preview):
     geometry = preview.setting in GEOMETRY_IDS
     dependency = ("Settled Niri layout. Updates interface or screen corner geometry" if geometry else
                   "Settled Niri bar host. Updates configured visibility" if preview.setting in CHROME_IDS else
                   "Hikai sound effects enabled and runtime ready")
+    fields = {}
+    if preview.setting in VISUAL_IDS:
+        dependency = VISUAL_CONFIRMATION[preview.setting]
+        fields["constraints"] = visual_constraints(preview.setting)
     return {
         "operation": preview.operation, "setting": preview.setting, "label": LABELS[preview.setting],
-        "current": preview.previous, "target": preview.target, "unit": " px" if geometry else "%" if preview.setting == SOUND_VOLUME_ID else "",
+        "current": preview.previous, "target": preview.target,
+        "unit": UNITS.get(preview.setting, " px" if geometry else "%" if preview.setting == SOUND_VOLUME_ID else ""),
+        **fields,
         "dependency": dependency, "eligible": True, "conflict": False,
         "unrelated_draft": preview.unrelated_draft, "expires_in_ms": max(0, int((preview.deadline - time.monotonic()) * 1000)),
     }
@@ -317,10 +350,12 @@ def confirm_tty_preview(preview):
         seconds = evidence["expires_in_ms"] / 1000
         termios.tcflush(fd, termios.TCIFLUSH)
         draft_warning = "Other Settings drafts will be kept.\n" if evidence["unrelated_draft"] else ""
+        choices = evidence.get("constraints", {}).get("values")
+        value_choices = "Allowed values: " + ", ".join(choices) + ".\n" if choices else ""
         prompt = (f"{evidence['label']} ({preview.setting})\n"
                   f"Current {display_value(preview.setting, preview.previous)} → target {display_value(preview.setting, preview.target)}\n"
                   f"{evidence['dependency']}. Eligible, no conflict. Expires in {seconds:.1f}s.\n"
-                  f"{draft_warning}"
+                  f"{value_choices}{draft_warning}"
                   f"Type apply {preview.operation} to confirm or press Enter to cancel.\n")
         written = prompt.encode()
         if os.write(fd, written) != len(written):
