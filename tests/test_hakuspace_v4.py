@@ -325,7 +325,7 @@ class SchemaTests(unittest.TestCase):
             with patch.dict(os.environ, {"HOME": str(home), "XDG_CONFIG_HOME": str(home)}):
                 for mode, flags in providers.items():
                     with self.subTest(mode=mode):
-                        discovery = query_agent_settings("capabilities", complete=True, **flags)
+                        discovery = query_agent_settings("capabilities", prefix="shell", complete=True, **flags)
                         self.assertEqual((discovery["pages"], discovery["ids"]), (3, sorted(EXPECTED)))
                         prefix = query_agent_settings("capabilities", prefix="shell.sound", **flags)
                         self.assertEqual(len(prefix["ids"]), 6)

@@ -10,6 +10,10 @@ from tensey.hakuspace_visual import (HOVER_LIFT, HOVER_SCALE, VISUAL_DOMAIN, VIS
                                     visual_constraints, visual_consumer, visual_matches)
 from tensey.hakuspace_geometry import BASE_RADIUS, DOMAIN_PROTOCOL, GEOMETRY_IDS, GEOMETRY_PROVIDER, frame_matches, valid_frame
 from tensey.hakuspace_knowledge import ProviderError, normalized
+from tensey.hakuspace_providers import (
+    GENERAL_PROVIDER, PROVIDERS_BY_NAMESPACE, SHELL_PROVIDER, provider_for_id, provider_for_prefix,
+    select_provider_controller,
+)
 from tensey.hakuspace_settings import (
     EFFECTIVE_REASONS, ERRORS, EXTENDED_RUNTIME_IDS, EXTENDED_RUNTIME_PROTOCOL, MAX_IDS, MAX_RENDER_ROWS, MAX_REQUEST, MAX_RESPONSE,
     PREFERENCE_SCHEMA, PROVIDER, REVISION, RUNTIME_IDS, SOURCES,
@@ -30,7 +34,7 @@ ERRORS_V4 = ERRORS | {"stale_catalog", "invalid_page_limit", "invalid_prefix", "
                       "invalid_cursor", "preference_override"}
 UNVERIFIED = {"status": "unverified", "reason": "no_authoritative_runtime_observation"}
 AVAILABILITY = {"status": "supported", "shells": ["hikai"], "compositors": ["hyprland", "niri", "mango"]}
-CATALOG_ID = re.compile(r"[A-Za-z][A-Za-z0-9.-]{0,95}", re.ASCII)
+CATALOG_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]{0,95}", re.ASCII)
 
 
 def require(ok):
@@ -55,20 +59,24 @@ def tokens(value, count, size):
             and len(value) == len(set(value)))
 
 
-def shell_id(value):
-    return valid_id(value) and value.startswith("shell.")
+def provider_id(value, provider=SHELL_PROVIDER):
+    return valid_id(value) and value.startswith(provider.namespace + ".")
 
 
-def qualified_prefix(value):
-    return value is None or value == "shell" or shell_id(value)
+def qualified_prefix(value, provider=None):
+    if value is None:
+        return True
+    if provider is not None:
+        return value == provider.namespace or provider_id(value, provider)
+    return any(value == spec.namespace or provider_id(value, spec) for spec in PROVIDERS_BY_NAMESPACE.values())
 
 
-def validate_summary(row):
-    require(shell_id(row["id"]) and bounded_text(row["label"], 120)
-            and row["type"] in TYPES and row["availability"] == AVAILABILITY)
+def validate_summary(row, provider=SHELL_PROVIDER):
+    require(provider_id(row["id"], provider) and bounded_text(row["label"], 120)
+            and row["type"] in TYPES and row["availability"] == provider.availability)
 
 
-def validate_domain(kind, rules):
+def validate_domain(kind, rules, provider=SHELL_PROVIDER):
     if kind == "boolean":
         require(rules == {})
     elif kind == "enum":
@@ -76,25 +84,30 @@ def validate_domain(kind, rules):
     else:
         require(object_with(rules, "minimum maximum quantum"))
         low, high, quantum = rules["minimum"], rules["maximum"], rules["quantum"]
-        require(integer(low) and integer(high) and low <= high and integer(quantum, 1)
-                and low % quantum == 0 and high % quantum == 0)
+        if high is None:
+            require(provider.allow_unbounded_max and integer(low) and integer(quantum, 1) and low % quantum == 0)
+        else:
+            require(integer(low) and integer(high) and low <= high and integer(quantum, 1)
+                    and low % quantum == 0 and high % quantum == 0)
 
 
-def fits(value, kind, rules):
+def fits(value, kind, rules, provider=SHELL_PROVIDER):
     if kind == "boolean":
         return type(value) is bool
     if kind == "enum":
         return type(value) is str and value in rules["values"]
-    return integer(value, rules["minimum"], rules["maximum"]) and value % rules["quantum"] == 0
+    high = (2**53 - 1) if (rules["maximum"] is None and provider.allow_unbounded_max) else rules["maximum"]
+    return integer(value, rules["minimum"], high) and value % rules["quantum"] == 0
 
 
-def validate_dependencies(deps, setting):
+def validate_dependencies(deps, setting, provider=SHELL_PROVIDER):
     require(type(deps) is list and len(deps) <= 8)
     seen = set()
     for row in deps:
         require(object_with(row, "id behavior equals") or object_with(row, "id behavior one_of"))
         name = row["id"]
-        require(valid_id(name) and name.startswith(("shell.", "runtime.")) and name not in seen and name != setting)
+        require(valid_id(name) and name.startswith((provider.namespace + ".", "runtime."))
+                and name not in seen and name != setting)
         require(row["behavior"] in ("disable", "collapse", "hide"))
         if "equals" in row:
             require(type(row["equals"]) is bool or integer(row["equals"]) or bounded_text(row["equals"], 64))
@@ -103,11 +116,12 @@ def validate_dependencies(deps, setting):
         seen.add(name)
 
 
-def validate_scalar(row, setting, source):
+def validate_scalar(row, setting, source, provider=SHELL_PROVIDER):
     fields = "id label type availability catalog_id storage_key default description aliases constraints unit ui_step dependencies access"
     require(object_with(row, fields + (" preference dependency_status effective" if source else "")))
-    validate_summary(row)
-    require(row["id"] == setting and row["storage_key"] == setting.partition(".")[2]
+    validate_summary(row, provider)
+    expected_storage = row["catalog_id"] if provider.storage_key_mode == "catalog_id" else setting.partition(".")[2]
+    require(row["id"] == setting and row["storage_key"] == expected_storage
             and type(row["catalog_id"]) is str and CATALOG_ID.fullmatch(row["catalog_id"])
             and bounded_text(row["description"], 240) and tokens(row["aliases"], 8, 64)
             and (row["unit"] is None or bounded_text(row["unit"], 32))
@@ -115,16 +129,16 @@ def validate_scalar(row, setting, source):
             and object_with(row["access"], "read write verify_runtime") and row["access"]["read"] is True
             and row["access"]["write"] is False and row["access"]["verify_runtime"] is False)
     kind, rules = row["type"], row["constraints"]
-    validate_domain(kind, rules)
-    require(fits(row["default"], kind, rules))
-    validate_dependencies(row["dependencies"], setting)
+    validate_domain(kind, rules, provider)
+    require(fits(row["default"], kind, rules, provider))
+    validate_dependencies(row["dependencies"], setting, provider)
     if source is None:
         return
     preference = row["preference"]
     require(type(preference) is dict and preference.get("source") in SOURCES)
     persisted = preference["source"] == "persisted"
     require(object_with(preference, "source value persisted" if persisted else "source value"))
-    require(fits(preference["value"], kind, rules))
+    require(fits(preference["value"], kind, rules, provider))
     require(preference["source"] == source or (source == "migrated_in_memory" and persisted))
     if persisted:
         require(type(preference["persisted"]) is type(preference["value"]) and preference["persisted"] == preference["value"])
@@ -135,23 +149,24 @@ def validate_scalar(row, setting, source):
     require(type(states) is list and len(states) == len(row["dependencies"]))
     for state, declared in zip(states, row["dependencies"], strict=True):
         require(object_with(state, "id status evidence") and state["id"] == declared["id"])
-        expected = ("satisfied", "inactive") if shell_id(state["id"]) else ("unverified",)
-        evidence = "preference_snapshot" if shell_id(state["id"]) else "runtime_not_observed"
+        in_namespace = state["id"].startswith(provider.namespace + ".")
+        expected = ("satisfied", "inactive") if in_namespace else ("unverified",)
+        evidence = "preference_snapshot" if in_namespace else "runtime_not_observed"
         require(state["status"] in expected and state["evidence"] == evidence)
 
 
-def validate_page(reply, request, catalog_size):
+def validate_page(reply, request, catalog_size, provider=SHELL_PROVIDER):
     require(object_with(reply, BASE + " catalog_revision prefix after_id limit total count truncated next_after_id settings"))
     prefix, after, limit = (request.get("prefix"), request.get("after_id"), request.get("limit", LIMITS["page_rows"]))
     total, count, rows = reply["total"], reply["count"], reply["settings"]
     require(reply["prefix"] == prefix and reply["after_id"] == after and type(reply["limit"]) is int and reply["limit"] == limit
-            and integer(total, 1, catalog_size) and (prefix not in (None, "shell") or total == catalog_size)
+            and integer(total, 1, catalog_size) and (prefix not in (None, provider.namespace) or total == catalog_size)
             and integer(count, 1, min(total, limit)) and type(rows) is list and len(rows) == count
             and type(reply["truncated"]) is bool)
     last = after
     for row in rows:
         require(object_with(row, "id label type availability"))
-        validate_summary(row)
+        validate_summary(row, provider)
         name = row["id"]
         require((prefix is None or name.startswith(prefix + ".")) and (last is None or name > last))
         last = name
@@ -164,15 +179,15 @@ def validate_page(reply, request, catalog_size):
         require(count < total)
 
 
-def validate_response(raw, request, catalog_size=None):
+def validate_response(raw, request, catalog_size=None, provider=SHELL_PROVIDER):
     require(type(raw) is bytes and len(raw) <= MAX_RESPONSE)
     reply = decode_json(raw)
     op = request["op"]
-    require(type(reply) is dict and reply.get("provider") == PROVIDER and reply.get("request_id") == request["request_id"]
+    require(type(reply) is dict and reply.get("provider") == provider.name and reply.get("request_id") == request["request_id"]
             and reply.get("op") == op and type(reply.get("preference_schema")) is int
-            and reply["preference_schema"] == PREFERENCE_SCHEMA and type(reply.get("version")) is int)
-    if (op == "capabilities" and reply["version"] == 1 and reply.get("status") == "unsupported_protocol"
-            and object_with(reply, BASE)):
+            and reply["preference_schema"] == provider.preference_schema and type(reply.get("version")) is int)
+    if (provider.legacy_fallback and op == "capabilities" and reply["version"] == 1
+            and reply.get("status") == "unsupported_protocol" and object_with(reply, BASE)):
         return reply
     require(reply["version"] == VERSION and type(reply.get("status")) is str)
     if reply["status"] != "ok":
@@ -187,7 +202,7 @@ def validate_response(raw, request, catalog_size=None):
         return reply
     require(reply["catalog_revision"] == request["catalog_revision"])
     if op == "list":
-        validate_page(reply, request, catalog_size)
+        validate_page(reply, request, catalog_size, provider)
         return reply
     fields = BASE + " catalog_revision settings"
     require(object_with(reply, fields + (" document_source revision" if op == "get" else "")))
@@ -197,7 +212,7 @@ def validate_response(raw, request, catalog_size=None):
         require(source in SOURCES and (reply["revision"] is None if source == "default_derived" else digest(reply["revision"])))
     require(type(reply["settings"]) is list and len(reply["settings"]) == len(request["ids"]))
     for row, setting in zip(reply["settings"], request["ids"], strict=True):
-        validate_scalar(row, setting, source)
+        validate_scalar(row, setting, source, provider)
     if source is not None:
         values = {row["id"]: row["preference"]["value"] for row in reply["settings"]}
         for row in reply["settings"]:
@@ -213,9 +228,10 @@ def validate_response(raw, request, catalog_size=None):
 class ScalarReader:
     """Keep one attested executable snapshot across negotiation and pagination."""
 
-    def __init__(self, controller, metrics=None):
+    def __init__(self, controller, metrics=None, provider=SHELL_PROVIDER):
         self.controller = controller
         self.metrics = metrics
+        self.provider = provider
         self.received = 0
         self.capability = self.request("capabilities")
 
@@ -230,12 +246,12 @@ class ScalarReader:
         raw = run_provider(self.controller, payload, self.metrics)
         self.received += len(raw)
         try:
-            return validate_response(raw, request, size)
+            return validate_response(raw, request, size, self.provider)
         except (UnicodeError, TypeError, KeyError, ValueError, RecursionError) as error:
             raise ProviderError("invalid_v4_response") from error
 
     def pages(self, prefix=None, *, complete=True):
-        if not qualified_prefix(prefix):
+        if not qualified_prefix(prefix, self.provider):
             return {"status": "invalid_prefix", "op": "list"}
         rows = []
         initial = self.received
@@ -455,6 +471,30 @@ def scalar_read(reader, op, ids, *, runtime=False):
     return result
 
 
+def _probe_general_reader(source_root, bin_dir, metrics):
+    """Return an attested General ScalarReader, or None if pre-S3.4a checkout lacks the receipt."""
+    try:
+        controller, mode = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
+    except ProviderError as error:
+        if str(error) == "provider_unattested":
+            return None, None
+        raise
+    return ScalarReader(controller, metrics, provider=GENERAL_PROVIDER), mode
+
+
+def _merge_capabilities(shell_result, general_result):
+    merged_settings = sorted([*shell_result["settings"], *general_result["settings"]], key=lambda row: row["id"])
+    return {
+        **shell_result,
+        "settings": merged_settings,
+        "ids": [row["id"] for row in merged_settings],
+        "total": shell_result["total"] + general_result["total"],
+        "count": len(merged_settings),
+        "truncated": bool(shell_result.get("truncated") or general_result.get("truncated")),
+        "providers": [SHELL_PROVIDER.name, GENERAL_PROVIDER.name],
+    }
+
+
 def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None, complete=False,
                          source_root=None, bin_dir=None, metrics=None):
     """Use v4 for preferences and explicit runtime reads for qualified domains."""
@@ -469,10 +509,49 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
         return {"status": "invalid_prefix", "op": op}
     try:
         check_deadline()
+        if ids is not None:
+            providers = [provider_for_id(name) for name in ids]
+            if any(spec is None for spec in providers):
+                return {"status": "unsupported_setting", "op": op}
+            if all(spec is GENERAL_PROVIDER for spec in providers):
+                controller, mode = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
+                reader = ScalarReader(controller, metrics, provider=GENERAL_PROVIDER)
+                if reader.capability["status"] != "ok":
+                    return {**reader.capability, "mode": mode}
+                return {**reader.request(op, ids=list(ids)), "mode": mode}
+            if any(spec is GENERAL_PROVIDER for spec in providers):
+                shell_ctl, mode = select_controller(source_root, bin_dir)
+                shell_reader = ScalarReader(shell_ctl, metrics, provider=SHELL_PROVIDER)
+                if shell_reader.capability["version"] == 1:
+                    return {"status": "unsupported_setting", "op": op, "mode": mode}
+                if shell_reader.capability["status"] != "ok":
+                    return {**shell_reader.capability, "mode": mode}
+                general_ctl, _ = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
+                general_reader = ScalarReader(general_ctl, metrics, provider=GENERAL_PROVIDER)
+                if general_reader.capability["status"] != "ok":
+                    return {**general_reader.capability, "mode": mode}
+                shell_ids = [name for name, spec in zip(ids, providers, strict=True) if spec is SHELL_PROVIDER]
+                general_ids = [name for name, spec in zip(ids, providers, strict=True) if spec is GENERAL_PROVIDER]
+                shell_res = scalar_read(shell_reader, op, shell_ids, runtime=runtime)
+                if shell_res["status"] != "ok":
+                    return {**shell_res, "mode": mode}
+                general_res = general_reader.request(op, ids=general_ids)
+                if general_res["status"] != "ok":
+                    return {**general_res, "mode": mode}
+                by_id = {row["id"]: row for row in (*shell_res["settings"], *general_res["settings"])}
+                return {**shell_res, "settings": [by_id[name] for name in ids], "mode": mode}
+
+        if prefix is not None and provider_for_prefix(prefix) is GENERAL_PROVIDER:
+            controller, mode = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
+            reader = ScalarReader(controller, metrics, provider=GENERAL_PROVIDER)
+            if reader.capability["status"] != "ok":
+                return {**reader.capability, "mode": mode}
+            return {**reader.pages(prefix, complete=complete), "op": op, "mode": mode}
+
         controller, mode = select_controller(source_root, bin_dir)
         if runtime and op == "get" and ids and all(name in EXTENDED_RUNTIME_IDS for name in ids):
             return {**runtime_read(controller, ids, metrics), "mode": mode}
-        reader = ScalarReader(controller, metrics)
+        reader = ScalarReader(controller, metrics, provider=SHELL_PROVIDER)
         cap = reader.capability
         if cap["version"] == 1:
             if alias is not None or prefix is not None:
@@ -481,12 +560,38 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
         if cap["status"] != "ok":
             return {**cap, "mode": mode}
         if op == "capabilities":
-            return {**reader.pages(prefix, complete=complete), "op": op, "mode": mode}
+            shell_pages = reader.pages(prefix, complete=complete)
+            if shell_pages["status"] != "ok" or prefix is not None:
+                return {**shell_pages, "op": op, "mode": mode}
+            general_reader, _ = _probe_general_reader(source_root, bin_dir, metrics)
+            if general_reader is None:
+                return {**shell_pages, "op": op, "mode": mode}
+            if general_reader.capability["status"] != "ok":
+                return {**general_reader.capability, "op": op, "mode": mode}
+            general_pages = general_reader.pages(None, complete=complete)
+            if general_pages["status"] != "ok":
+                return {**general_pages, "op": op, "mode": mode}
+            return {**_merge_capabilities(shell_pages, general_pages), "op": op, "mode": mode}
         if alias is not None:
-            match = reader.resolve_alias(alias)
-            if match["status"] != "ok":
-                return {**match, "op": op}
-            ids = match["ids"]
+            shell_match = reader.resolve_alias(alias)
+            if shell_match["status"] not in ("ok", "unsupported_setting", "ambiguous_setting"):
+                return {**shell_match, "op": op, "mode": mode}
+            candidates = list(shell_match.get("ids") or shell_match.get("candidates") or [])
+            general_reader, _ = _probe_general_reader(source_root, bin_dir, metrics)
+            if general_reader is not None:
+                if general_reader.capability["status"] != "ok":
+                    return {**general_reader.capability, "op": op, "mode": mode}
+                general_match = general_reader.resolve_alias(alias)
+                if general_match["status"] not in ("ok", "unsupported_setting", "ambiguous_setting"):
+                    return {**general_match, "op": op, "mode": mode}
+                candidates.extend(general_match.get("ids") or general_match.get("candidates") or [])
+            if len(candidates) != 1:
+                status = "ambiguous_setting" if candidates else "unsupported_setting"
+                return {"status": status, "candidates": candidates[:MAX_RENDER_ROWS], "op": op, "mode": mode}
+            target_id = candidates[0]
+            if provider_for_id(target_id) is GENERAL_PROVIDER:
+                return {**general_reader.request(op, ids=[target_id]), "mode": mode}
+            ids = [target_id]
         result = scalar_read(reader, op, ids, runtime=runtime)
         return {**result, "mode": mode}
     except ProviderError as error:

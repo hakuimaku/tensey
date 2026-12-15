@@ -89,8 +89,8 @@ def read_attestation(directory, metrics, revision=None):
     return digest
 
 
-def read_controller(directory):
-    fd = os.open(CONTROLLER, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=directory)
+def read_controller(directory, filename=CONTROLLER):
+    fd = os.open(filename, os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=directory)
     try:
         before = os.fstat(fd)
         if (not stat.S_ISREG(before.st_mode) or before.st_uid not in (0, os.getuid())
@@ -99,7 +99,7 @@ def read_controller(directory):
             raise ProviderError("untrusted_controller")
         with open(f"/proc/self/fd/{fd}", "rb", buffering=0) as stream:
             data = stream.read(MAX_CONTROLLER + 1)
-        current = os.stat(CONTROLLER, dir_fd=directory, follow_symlinks=False)
+        current = os.stat(filename, dir_fd=directory, follow_symlinks=False)
         if len(data) != before.st_size or file_identity(before) != file_identity(current):
             raise ProviderError("controller_changed")
         return data
@@ -747,7 +747,10 @@ def render_settings(output, intent, max_chars=MAX_OBSERVATION_BYTES):
             elif intent.view == "constraints":
                 rules = row["constraints"]
                 if row["type"] == "integer":
-                    line = f"{rules['minimum']}–{rules['maximum']}{display_unit(row['unit'] or '')}"
+                    if rules["maximum"] is None:
+                        line = f"≥{rules['minimum']}{display_unit(row['unit'] or '')}"
+                    else:
+                        line = f"{rules['minimum']}–{rules['maximum']}{display_unit(row['unit'] or '')}"
                     if row["ui_step"] is not None:
                         line += (f", bước UI {row['ui_step']}" if lang else f", UI step {row['ui_step']}")
                     quantum = rules.get("quantum", rules.get("step"))
