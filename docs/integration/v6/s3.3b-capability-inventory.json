@@ -1,0 +1,34 @@
+{
+  "checkpoint": "V6-S3.3b",
+  "canonical_publication": "BLOCKED",
+  "canonical_hakuspace": "df81df69a97e774f7c9aa915c0c5398ffa07bc4c",
+  "schema_version": 16,
+  "core_metadata_entries": 131,
+  "classified_settings": 102,
+  "scalar_preference_reads": 50,
+  "scalar_catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+  "runtime_v2": ["shell.sound.volume", "shell.sound.controls", "shell.sound.hover"],
+  "runtime_v5": ["shell.sound.volume", "shell.sound.controls", "shell.sound.hover", "shell.sound.system", "shell.sound.panels"],
+  "runtime_v6": {
+    "sound": ["shell.sound.volume", "shell.sound.controls", "shell.sound.hover", "shell.sound.system", "shell.sound.panels"],
+    "geometry": ["shell.appearance.baseRadius", "shell.roundedScreen.radius"]
+  },
+  "mutation_v3_legacy_fixture": ["shell.sound.volume", "shell.sound.controls", "shell.sound.hover"],
+  "mutation_v3_isolated_owner": {
+    "sound": ["shell.sound.volume", "shell.sound.controls", "shell.sound.hover", "shell.sound.system", "shell.sound.panels"],
+    "geometry": [
+      {"id": "shell.appearance.baseRadius", "section": "appearance", "key": "baseRadius", "type": "integer", "minimum": 0, "maximum": 24, "quantum": 1},
+      {"id": "shell.roundedScreen.radius", "section": "roundedScreen", "key": "radius", "type": "integer", "minimum": 0, "maximum": 24, "quantum": 1}
+    ],
+    "channels": ["qualified_tty", "qualified_native"],
+    "geometry_opt_in_required": true
+  },
+  "production_agent_mutation": [],
+  "rollback": false,
+  "deferred_to_later_qualification": [
+    {"id": "shell.roundedScreen.borderThickness", "reason": "Multi-output Niri compositor work-area evidence is missing"},
+    {"id": "shell.appearance.colorMode", "reason": "External appearance synchronization requires separate qualification"},
+    {"id": "shell.appearance.surfaceTone", "reason": "Kitty palette synchronization requires separate qualification"},
+    {"id": "shell.sound.enabled", "reason": "Master Sound remains read-only"}
+  ]
+}
