@@ -11,8 +11,8 @@ from tensey.hakuspace_visual import (HOVER_LIFT, HOVER_SCALE, VISUAL_DOMAIN, VIS
 from tensey.hakuspace_geometry import BASE_RADIUS, DOMAIN_PROTOCOL, GEOMETRY_IDS, GEOMETRY_PROVIDER, frame_matches, valid_frame
 from tensey.hakuspace_knowledge import ProviderError, normalized
 from tensey.hakuspace_providers import (
-    GENERAL_PROVIDER, PROVIDERS_BY_NAMESPACE, SHELL_PROVIDER, provider_for_id, provider_for_prefix,
-    select_provider_controller,
+    GENERAL_PROVIDER, NON_SHELL_PROVIDERS, PROVIDERS_BY_NAMESPACE, SHELL_PROVIDER, provider_for_id,
+    provider_for_prefix, select_provider_controller,
 )
 from tensey.hakuspace_settings import (
     EFFECTIVE_REASONS, ERRORS, EXTENDED_RUNTIME_IDS, EXTENDED_RUNTIME_PROTOCOL, MAX_IDS, MAX_RENDER_ROWS, MAX_REQUEST, MAX_RESPONSE,
@@ -35,6 +35,7 @@ ERRORS_V4 = ERRORS | {"stale_catalog", "invalid_page_limit", "invalid_prefix", "
 UNVERIFIED = {"status": "unverified", "reason": "no_authoritative_runtime_observation"}
 AVAILABILITY = {"status": "supported", "shells": ["hikai"], "compositors": ["hyprland", "niri", "mango"]}
 CATALOG_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]{0,95}", re.ASCII)
+UPPER_ENV = re.compile(r"[A-Z][A-Z0-9_]{0,63}", re.ASCII)
 
 
 def require(ok):
@@ -72,8 +73,9 @@ def qualified_prefix(value, provider=None):
 
 
 def validate_summary(row, provider=SHELL_PROVIDER):
+    allowed_types = (*TYPES, "string") if provider.allow_bounded_string else TYPES
     require(provider_id(row["id"], provider) and bounded_text(row["label"], 120)
-            and row["type"] in TYPES and row["availability"] == provider.availability)
+            and row["type"] in allowed_types and row["availability"] == provider.availability)
 
 
 def validate_domain(kind, rules, provider=SHELL_PROVIDER):
@@ -81,6 +83,9 @@ def validate_domain(kind, rules, provider=SHELL_PROVIDER):
         require(rules == {})
     elif kind == "enum":
         require(object_with(rules, "values") and tokens(rules["values"], 16, 64) and bool(rules["values"]))
+    elif kind == "string":
+        require(provider.allow_bounded_string and object_with(rules, "min_length max_bytes")
+                and integer(rules["min_length"], 1, 64) and integer(rules["max_bytes"], rules["min_length"], 128))
     else:
         require(object_with(rules, "minimum maximum quantum"))
         low, high, quantum = rules["minimum"], rules["maximum"], rules["quantum"]
@@ -96,6 +101,9 @@ def fits(value, kind, rules, provider=SHELL_PROVIDER):
         return type(value) is bool
     if kind == "enum":
         return type(value) is str and value in rules["values"]
+    if kind == "string":
+        return (provider.allow_bounded_string and type(value) is str and len(value) >= rules["min_length"]
+                and len(value.encode("utf-8")) <= rules["max_bytes"] and value.isprintable() and value.strip() != "")
     high = (2**53 - 1) if (rules["maximum"] is None and provider.allow_unbounded_max) else rules["maximum"]
     return integer(value, rules["minimum"], high) and value % rules["quantum"] == 0
 
@@ -120,8 +128,13 @@ def validate_scalar(row, setting, source, provider=SHELL_PROVIDER):
     fields = "id label type availability catalog_id storage_key default description aliases constraints unit ui_step dependencies access"
     require(object_with(row, fields + (" preference dependency_status effective" if source else "")))
     validate_summary(row, provider)
-    expected_storage = row["catalog_id"] if provider.storage_key_mode == "catalog_id" else setting.partition(".")[2]
-    require(row["id"] == setting and row["storage_key"] == expected_storage
+    if provider.storage_key_mode == "catalog_id":
+        valid_storage = row["storage_key"] == row["catalog_id"]
+    elif provider.storage_key_mode == "upper_env":
+        valid_storage = type(row["storage_key"]) is str and UPPER_ENV.fullmatch(row["storage_key"]) is not None
+    else:
+        valid_storage = row["storage_key"] == setting.partition(".")[2]
+    require(row["id"] == setting and valid_storage
             and type(row["catalog_id"]) is str and CATALOG_ID.fullmatch(row["catalog_id"])
             and bounded_text(row["description"], 240) and tokens(row["aliases"], 8, 64)
             and (row["unit"] is None or bounded_text(row["unit"], 32))
@@ -471,27 +484,34 @@ def scalar_read(reader, op, ids, *, runtime=False):
     return result
 
 
-def _probe_general_reader(source_root, bin_dir, metrics):
-    """Return an attested General ScalarReader, or None if pre-S3.4a checkout lacks the receipt."""
+def _probe_provider(spec, source_root, bin_dir, metrics):
+    """Return an attested non-Shell ScalarReader, or None when that provider is unattested."""
     try:
-        controller, mode = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
+        controller, mode = select_provider_controller(spec, source_root, bin_dir)
     except ProviderError as error:
         if str(error) == "provider_unattested":
             return None, None
         raise
-    return ScalarReader(controller, metrics, provider=GENERAL_PROVIDER), mode
+    return ScalarReader(controller, metrics, provider=spec), mode
 
 
-def _merge_capabilities(shell_result, general_result):
-    merged_settings = sorted([*shell_result["settings"], *general_result["settings"]], key=lambda row: row["id"])
+def _merge_capabilities(base_result, extra_results, provider_names):
+    all_settings = list(base_result["settings"])
+    total = base_result["total"]
+    truncated = bool(base_result.get("truncated"))
+    for extra in extra_results:
+        all_settings.extend(extra["settings"])
+        total += extra["total"]
+        truncated = truncated or bool(extra.get("truncated"))
+    merged_settings = sorted(all_settings, key=lambda row: row["id"])
     return {
-        **shell_result,
+        **base_result,
         "settings": merged_settings,
         "ids": [row["id"] for row in merged_settings],
-        "total": shell_result["total"] + general_result["total"],
+        "total": total,
         "count": len(merged_settings),
-        "truncated": bool(shell_result.get("truncated") or general_result.get("truncated")),
-        "providers": [SHELL_PROVIDER.name, GENERAL_PROVIDER.name],
+        "truncated": truncated,
+        "providers": provider_names,
     }
 
 
@@ -513,37 +533,54 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
             providers = [provider_for_id(name) for name in ids]
             if any(spec is None for spec in providers):
                 return {"status": "unsupported_setting", "op": op}
-            if all(spec is GENERAL_PROVIDER for spec in providers):
-                controller, mode = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
-                reader = ScalarReader(controller, metrics, provider=GENERAL_PROVIDER)
+            unique_specs = list({spec.name: spec for spec in providers}.values())
+            if len(unique_specs) == 1 and unique_specs[0] is not SHELL_PROVIDER:
+                spec = unique_specs[0]
+                controller, mode = select_provider_controller(spec, source_root, bin_dir)
+                reader = ScalarReader(controller, metrics, provider=spec)
                 if reader.capability["status"] != "ok":
                     return {**reader.capability, "mode": mode}
                 return {**reader.request(op, ids=list(ids)), "mode": mode}
-            if any(spec is GENERAL_PROVIDER for spec in providers):
-                shell_ctl, mode = select_controller(source_root, bin_dir)
-                shell_reader = ScalarReader(shell_ctl, metrics, provider=SHELL_PROVIDER)
-                if shell_reader.capability["version"] == 1:
-                    return {"status": "unsupported_setting", "op": op, "mode": mode}
-                if shell_reader.capability["status"] != "ok":
-                    return {**shell_reader.capability, "mode": mode}
-                general_ctl, _ = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
-                general_reader = ScalarReader(general_ctl, metrics, provider=GENERAL_PROVIDER)
-                if general_reader.capability["status"] != "ok":
-                    return {**general_reader.capability, "mode": mode}
-                shell_ids = [name for name, spec in zip(ids, providers, strict=True) if spec is SHELL_PROVIDER]
-                general_ids = [name for name, spec in zip(ids, providers, strict=True) if spec is GENERAL_PROVIDER]
-                shell_res = scalar_read(shell_reader, op, shell_ids, runtime=runtime)
-                if shell_res["status"] != "ok":
-                    return {**shell_res, "mode": mode}
-                general_res = general_reader.request(op, ids=general_ids)
-                if general_res["status"] != "ok":
-                    return {**general_res, "mode": mode}
-                by_id = {row["id"]: row for row in (*shell_res["settings"], *general_res["settings"])}
-                return {**shell_res, "settings": [by_id[name] for name in ids], "mode": mode}
+            if any(spec is not SHELL_PROVIDER for spec in unique_specs):
+                base_res = None
+                mode = None
+                results_by_id = {}
+                if SHELL_PROVIDER in unique_specs:
+                    shell_ctl, mode = select_controller(source_root, bin_dir)
+                    shell_reader = ScalarReader(shell_ctl, metrics, provider=SHELL_PROVIDER)
+                    if shell_reader.capability["version"] == 1:
+                        return {"status": "unsupported_setting", "op": op, "mode": mode}
+                    if shell_reader.capability["status"] != "ok":
+                        return {**shell_reader.capability, "mode": mode}
+                    shell_ids = [name for name, spec in zip(ids, providers, strict=True) if spec is SHELL_PROVIDER]
+                    base_res = scalar_read(shell_reader, op, shell_ids, runtime=runtime)
+                    if base_res["status"] != "ok":
+                        return {**base_res, "mode": mode}
+                    for row in base_res["settings"]:
+                        results_by_id[row["id"]] = row
+                for spec in unique_specs:
+                    if spec is SHELL_PROVIDER:
+                        continue
+                    ctl, spec_mode = select_provider_controller(spec, source_root, bin_dir)
+                    if mode is None:
+                        mode = spec_mode
+                    spec_reader = ScalarReader(ctl, metrics, provider=spec)
+                    if spec_reader.capability["status"] != "ok":
+                        return {**spec_reader.capability, "mode": mode}
+                    spec_ids = [name for name, p in zip(ids, providers, strict=True) if p is spec]
+                    spec_res = spec_reader.request(op, ids=spec_ids)
+                    if spec_res["status"] != "ok":
+                        return {**spec_res, "mode": mode}
+                    if base_res is None:
+                        base_res = spec_res
+                    for row in spec_res["settings"]:
+                        results_by_id[row["id"]] = row
+                return {**base_res, "settings": [results_by_id[name] for name in ids], "mode": mode}
 
-        if prefix is not None and provider_for_prefix(prefix) is GENERAL_PROVIDER:
-            controller, mode = select_provider_controller(GENERAL_PROVIDER, source_root, bin_dir)
-            reader = ScalarReader(controller, metrics, provider=GENERAL_PROVIDER)
+        prefix_spec = provider_for_prefix(prefix)
+        if prefix_spec is not None and prefix_spec is not SHELL_PROVIDER:
+            controller, mode = select_provider_controller(prefix_spec, source_root, bin_dir)
+            reader = ScalarReader(controller, metrics, provider=prefix_spec)
             if reader.capability["status"] != "ok":
                 return {**reader.capability, "mode": mode}
             return {**reader.pages(prefix, complete=complete), "op": op, "mode": mode}
@@ -563,34 +600,46 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
             shell_pages = reader.pages(prefix, complete=complete)
             if shell_pages["status"] != "ok" or prefix is not None:
                 return {**shell_pages, "op": op, "mode": mode}
-            general_reader, _ = _probe_general_reader(source_root, bin_dir, metrics)
-            if general_reader is None:
+            extra_results = []
+            provider_names = [SHELL_PROVIDER.name]
+            for spec in NON_SHELL_PROVIDERS:
+                extra_reader, _ = _probe_provider(spec, source_root, bin_dir, metrics)
+                if extra_reader is None:
+                    continue
+                if extra_reader.capability["status"] != "ok":
+                    return {**extra_reader.capability, "op": op, "mode": mode}
+                extra_pages = extra_reader.pages(None, complete=complete)
+                if extra_pages["status"] != "ok":
+                    return {**extra_pages, "op": op, "mode": mode}
+                extra_results.append(extra_pages)
+                provider_names.append(spec.name)
+            if not extra_results:
                 return {**shell_pages, "op": op, "mode": mode}
-            if general_reader.capability["status"] != "ok":
-                return {**general_reader.capability, "op": op, "mode": mode}
-            general_pages = general_reader.pages(None, complete=complete)
-            if general_pages["status"] != "ok":
-                return {**general_pages, "op": op, "mode": mode}
-            return {**_merge_capabilities(shell_pages, general_pages), "op": op, "mode": mode}
+            return {**_merge_capabilities(shell_pages, extra_results, provider_names), "op": op, "mode": mode}
         if alias is not None:
             shell_match = reader.resolve_alias(alias)
             if shell_match["status"] not in ("ok", "unsupported_setting", "ambiguous_setting"):
                 return {**shell_match, "op": op, "mode": mode}
             candidates = list(shell_match.get("ids") or shell_match.get("candidates") or [])
-            general_reader, _ = _probe_general_reader(source_root, bin_dir, metrics)
-            if general_reader is not None:
-                if general_reader.capability["status"] != "ok":
-                    return {**general_reader.capability, "op": op, "mode": mode}
-                general_match = general_reader.resolve_alias(alias)
-                if general_match["status"] not in ("ok", "unsupported_setting", "ambiguous_setting"):
-                    return {**general_match, "op": op, "mode": mode}
-                candidates.extend(general_match.get("ids") or general_match.get("candidates") or [])
+            extra_readers = {}
+            for spec in NON_SHELL_PROVIDERS:
+                extra_reader, _ = _probe_provider(spec, source_root, bin_dir, metrics)
+                if extra_reader is None:
+                    continue
+                if extra_reader.capability["status"] != "ok":
+                    return {**extra_reader.capability, "op": op, "mode": mode}
+                extra_match = extra_reader.resolve_alias(alias)
+                if extra_match["status"] not in ("ok", "unsupported_setting", "ambiguous_setting"):
+                    return {**extra_match, "op": op, "mode": mode}
+                candidates.extend(extra_match.get("ids") or extra_match.get("candidates") or [])
+                extra_readers[spec.name] = extra_reader
             if len(candidates) != 1:
                 status = "ambiguous_setting" if candidates else "unsupported_setting"
                 return {"status": status, "candidates": candidates[:MAX_RENDER_ROWS], "op": op, "mode": mode}
             target_id = candidates[0]
-            if provider_for_id(target_id) is GENERAL_PROVIDER:
-                return {**general_reader.request(op, ids=[target_id]), "mode": mode}
+            target_spec = provider_for_id(target_id)
+            if target_spec is not SHELL_PROVIDER:
+                return {**extra_readers[target_spec.name].request(op, ids=[target_id]), "mode": mode}
             ids = [target_id]
         result = scalar_read(reader, op, ids, runtime=runtime)
         return {**result, "mode": mode}

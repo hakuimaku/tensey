@@ -760,6 +760,9 @@ def render_settings(output, intent, max_chars=MAX_OBSERVATION_BYTES):
                         line += f", bội số của {quantum}" if lang else f", multiples of {quantum}"
                 elif row["type"] == "enum":
                     line = ", ".join(rules["values"])
+                elif row["type"] == "string":
+                    line = (f"chuỗi không rỗng (tối đa {rules['max_bytes']} byte)" if lang
+                            else f"nonempty string (up to {rules['max_bytes']} bytes)")
                 else:
                     line = "true hoặc false" if lang else "true or false"
             else:

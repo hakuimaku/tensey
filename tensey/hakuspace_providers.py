@@ -6,7 +6,7 @@ import hashlib
 import io
 import os
 from contextlib import ExitStack
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from tensey.hakuspace_knowledge import (
@@ -22,6 +22,8 @@ from tensey.hakuspace_settings import (
 PROVIDERS_ATTESTATION = ".hakuspace-settings-providers.json"
 GENERAL_PROVIDER_NAME = "hakuspace.general.settings"
 GENERAL_CONTROLLER_PATH = "shared/setting_ctl.py"
+THEME_PROVIDER_NAME = "hakuspace.theme.settings"
+THEME_CONTROLLER_PATH = "shared/theme_settings_ctl.py"
 
 
 @dataclass(frozen=True)
@@ -30,12 +32,13 @@ class ProviderSpec:
     namespace: str
     controller_path: str
     preference_schema: int
-    availability: dict
+    availability: dict = field(hash=False)
     attestation: str
     bundled_attestation: bool
     storage_key_mode: str
     allow_unbounded_max: bool
     legacy_fallback: bool
+    allow_bounded_string: bool = False
 
 
 SHELL_PROVIDER = ProviderSpec(
@@ -64,9 +67,25 @@ GENERAL_PROVIDER = ProviderSpec(
     legacy_fallback=False,
 )
 
+THEME_PROVIDER = ProviderSpec(
+    name=THEME_PROVIDER_NAME,
+    namespace="theme",
+    controller_path=THEME_CONTROLLER_PATH,
+    preference_schema=1,
+    availability={"status": "supported", "shells": ["hikai", "classic"], "compositors": ["hyprland", "niri", "mango"]},
+    attestation=PROVIDERS_ATTESTATION,
+    bundled_attestation=True,
+    storage_key_mode="upper_env",
+    allow_unbounded_max=True,
+    legacy_fallback=False,
+    allow_bounded_string=True,
+)
+
+NON_SHELL_PROVIDERS = (GENERAL_PROVIDER, THEME_PROVIDER)
 PROVIDERS_BY_NAMESPACE = {
     SHELL_PROVIDER.namespace: SHELL_PROVIDER,
     GENERAL_PROVIDER.namespace: GENERAL_PROVIDER,
+    THEME_PROVIDER.namespace: THEME_PROVIDER,
 }
 
 
@@ -107,8 +126,10 @@ def read_provider_attestation(directory, spec, metrics, revision=None):
                 or (revision is not None and document.get("revision") != revision)):
             raise ProviderError("invalid_attestation")
         providers = document.get("providers")
-        if type(providers) is not dict or spec.name not in providers:
+        if type(providers) is not dict:
             raise ProviderError("invalid_attestation")
+        if spec.name not in providers:
+            raise ProviderError("provider_unattested")
         entry = providers[spec.name]
         if (type(entry) is not dict or entry.keys() != {"controller", "sha256"}
                 or entry.get("controller") != spec.controller_path):
@@ -137,13 +158,13 @@ def select_provider_controller(spec, source_root, bin_dir):
             raise ProviderError("provider_missing" if source or bin_dir or os.environ.get("HAKU_BIN_DIR")
                                 else "provider_absent") from None
         entries = dict(catalog_entries(catalog, source))
-        if spec.controller_path not in entries:
-            raise ProviderError("controller_not_cataloged")
         mode = "source" if source else catalog["mode"]
         try:
             expected = read_provider_attestation(directory, spec, metrics, None if source else catalog["revision"])
         except FileNotFoundError:
             raise ProviderError("provider_unattested") from None
+        if spec.controller_path not in entries:
+            raise ProviderError("controller_not_cataloged")
         parent = directory
         if mode == "symlink":
             target = absolute_path(catalog["source_root"])
