@@ -348,18 +348,17 @@ EFFECTIVE_REASONS = {
 }
 
 
-def valid_runtime(runtime, revision, source, sample_version=1):
+def valid_runtime_envelope(runtime, revision, source, sample_version, provider, domain_field):
     if type(runtime) is not dict or type(runtime.get("ipc_calls")) is not int or not 0 <= runtime["ipc_calls"] <= 3:
         return False
     if runtime.get("status") == "unavailable":
         return object_with(runtime, "status reason ipc_calls") and runtime["reason"] in RUNTIME_ERRORS
-    if not object_with(runtime, "status provider version instance shell compositor revision source sound correlation age_ms ipc_calls "
-                                + RUNTIME_FLAGS):
+    if not object_with(runtime, "status provider version instance shell compositor revision source correlation age_ms ipc_calls "
+                                + domain_field + " " + RUNTIME_FLAGS):
         return False
     observed_revision, observed_source = runtime["revision"], runtime["source"]
-    sound = runtime["sound"]
     return (
-        runtime["status"] == "observed" and runtime["ipc_calls"] == 3 and runtime["provider"] == RUNTIME_PROVIDER
+        runtime["status"] == "observed" and runtime["ipc_calls"] == 3 and runtime["provider"] == provider
         and type(runtime["version"]) is int and runtime["version"] == sample_version
         and isinstance(runtime["instance"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{5,63}", runtime["instance"], re.ASCII) is not None
         and runtime["shell"] in ("hikai", "classic") and runtime["compositor"] in ("hyprland", "niri", "mango", "none", "ext")
@@ -370,7 +369,17 @@ def valid_runtime(runtime, revision, source, sample_version=1):
              else isinstance(observed_revision, str) and REVISION.fullmatch(observed_revision) is not None)
         and runtime["correlation"] in CORRELATIONS
         and (runtime["correlation"] != "matched" or (revision is not None and (observed_revision, observed_source) == (revision, source)))
-        and object_with(sound, "master enabled available master_draft daemon mute")
+    )
+
+
+def valid_runtime(runtime, revision, source, sample_version=1):
+    if not valid_runtime_envelope(runtime, revision, source, sample_version, RUNTIME_PROVIDER, "sound"):
+        return False
+    if runtime["status"] == "unavailable":
+        return True
+    sound = runtime["sound"]
+    return (
+        object_with(sound, "master enabled available master_draft daemon mute")
         and all(type(sound[key]) is bool for key in ("master", "enabled", "available", "master_draft"))
         and sound["daemon"] in ("ready", "starting", "stopped", "failed")
         and sound["mute"] in ("unknown", "reported_muted", "reported_unmuted")
@@ -673,6 +682,7 @@ RUNTIME_LABELS = {
     "target_conflict": ("target draft conflicts with disk", "bản nháp của mục này xung đột với tệp"),
     "store_conflict": ("Settings draft conflict", "bản nháp Cài đặt có xung đột"),
     "store_busy": ("Settings reload or save pending", "Cài đặt đang chờ đọc lại hoặc lưu"),
+    "geometry_unsettled": ("Geometry consumers are not settled", "các thành phần Geometry chưa ổn định"),
     "draft_active": ("unsaved draft active", "đang dùng bản nháp chưa lưu"),
     "revision_mismatch": ("runtime has accepted a different revision", "runtime đã đọc revision khác"),
     "preference_changed": ("preferences changed during the read", "tệp tùy chọn thay đổi trong lúc đọc"),
@@ -779,7 +789,10 @@ def compact_settings(output, max_chars):
         relevant = ("id", "type", "description", "default", "constraints", "unit", "ui_step", "dependencies"
                     ) if output.get("op") == "describe" else ("id", "type", "unit", "preference", "dependency",
                                                               "dependency_status", "effective", "observed")
-        evidence["settings"].append({name: row[name] for name in relevant if name in row and row[name] is not None})
+        compact = {name: row[name] for name in relevant if name in row and row[name] is not None}
+        if "consumer" in compact.get("observed", {}):
+            compact["observed"] = {"value": compact["observed"]["value"]}
+        evidence["settings"].append(compact)
         if len(serialize().encode("utf-8")) > budget:
             evidence["settings"].pop()
             evidence["truncated"] = True

@@ -5,11 +5,13 @@ import re
 from uuid import uuid4
 
 from tensey.deadline import check_deadline
+from tensey.hakuspace_geometry import BASE_RADIUS, DOMAIN_PROTOCOL, GEOMETRY_IDS, GEOMETRY_PROVIDER, frame_matches, valid_frame
 from tensey.hakuspace_knowledge import ProviderError, normalized
 from tensey.hakuspace_settings import (
-    ERRORS, EXTENDED_RUNTIME_IDS, EXTENDED_RUNTIME_PROTOCOL, MAX_IDS, MAX_RENDER_ROWS, MAX_REQUEST, MAX_RESPONSE,
+    EFFECTIVE_REASONS, ERRORS, EXTENDED_RUNTIME_IDS, EXTENDED_RUNTIME_PROTOCOL, MAX_IDS, MAX_RENDER_ROWS, MAX_REQUEST, MAX_RESPONSE,
     PREFERENCE_SCHEMA, PROVIDER, REVISION, RUNTIME_IDS, SOURCES,
     decode_json, legacy_settings, object_with, run_provider, select_controller, valid_id, valid_read_request,
+    valid_runtime_envelope, validate_response as validate_legacy_response,
 )
 
 
@@ -278,33 +280,141 @@ def runtime_read(controller, ids, metrics):
     return result
 
 
+DOMAINS = {"sound": list(EXTENDED_RUNTIME_IDS), "geometry": list(GEOMETRY_IDS)}
+
+
+def validate_geometry_row(row, setting, source, runtime):
+    require(type(row) is dict and "observed" in row and "effective" in row)
+    observed, effective = row["observed"], row["effective"]
+    preference_row = {key: value for key, value in row.items() if key != "observed"}
+    validate_scalar({**preference_row, "effective": UNVERIFIED}, setting, source)
+    require(row["type"] == "integer" and row["unit"] == "px")
+    if runtime["status"] == "unavailable":
+        require(observed is None and effective == {"status": "unverified", "reason": runtime["reason"]})
+        return
+    require(object_with(observed, "id value draft conflict dependencies_clean consumer") and observed["id"] == setting
+            and fits(observed["value"], row["type"], row["constraints"])
+            and all(type(observed[key]) is bool for key in ("draft", "conflict", "dependencies_clean")))
+    consumer = observed["consumer"]
+    require(type(consumer) is list)
+    value = row["preference"]["value"]
+    if setting == BASE_RADIUS:
+        require(len(consumer) == 4 and all(integer(item, 0, 96) for item in consumer))
+        matches = consumer == [value, (8 * value + 3) // 6, (14 * value + 3) // 6, 4 * value]
+    else:
+        require(len(consumer) <= 8 and all(valid_frame(frame) for frame in consumer)
+                and len({row["output"] for row in consumer}) == len(consumer))
+        matches = bool(consumer) and all(frame_matches(frame, value) for frame in consumer)
+    require(type(effective) is dict)
+    if effective.get("status") == "verified":
+        require(object_with(effective, "status reason value") and effective["reason"] == "configured_consumer"
+                and type(effective["value"]) is int and effective["value"] == observed["value"] == value and matches
+                and not observed["draft"] and not observed["conflict"] and observed["dependencies_clean"]
+                and source == "persisted" and runtime["correlation"] == "matched" and runtime["stable"]
+                and runtime["shell"] == "hikai" and runtime["compositor"] == "niri"
+                and runtime["wayland"] and runtime["compositor_ready"] and runtime["ready"]
+                and not any(runtime[key] for key in ("invalid", "pending", "loading", "saving", "conflicted")))
+    else:
+        reasons = {**EFFECTIVE_REASONS, "unverified": (*EFFECTIVE_REASONS["unverified"], "geometry_unsettled")}
+        status = effective.get("status")
+        require(object_with(effective, "status reason") and type(status) is str and status in reasons
+                and effective["reason"] in reasons[status])
+
+
+def validate_domain_response(raw, request):
+    require(type(raw) is bytes and len(raw) <= MAX_RESPONSE)
+    reply = decode_json(raw)
+    require(type(reply) is dict and reply.get("provider") == PROVIDER and reply.get("request_id") == request["request_id"]
+            and reply.get("op") == request["op"] and type(reply.get("preference_schema")) is int
+            and reply["preference_schema"] == PREFERENCE_SCHEMA and type(reply.get("version")) is int)
+    status, domain = reply.get("status"), request.get("domain")
+    if reply["version"] == 1 and status == "unsupported_protocol" and object_with(reply, BASE):
+        return reply
+    require(reply["version"] == DOMAIN_PROTOCOL and reply.get("domain") == domain and type(status) is str)
+    fields = BASE + " domain"
+    if status != "ok":
+        require(status in ERRORS_V4 and object_with(reply, fields))
+        return reply
+    if request["op"] == "capabilities":
+        require(object_with(reply, fields + " domains write") and reply["domains"] == DOMAINS and reply["write"] is False)
+    elif domain == "sound":
+        projected = {key: value for key, value in reply.items() if key != "domain"}
+        projected["version"] = EXTENDED_RUNTIME_PROTOCOL
+        validate_legacy_response(json.dumps(projected, allow_nan=False).encode(), {**request, "version": EXTENDED_RUNTIME_PROTOCOL})
+    else:
+        require(domain == "geometry" and object_with(reply, fields + " document_source revision settings runtime"))
+        source, revision, runtime = reply["document_source"], reply["revision"], reply["runtime"]
+        require(source in SOURCES and (revision is None if source == "default_derived" else digest(revision))
+                and valid_runtime_envelope(runtime, revision, source, 1, GEOMETRY_PROVIDER, "stable")
+                and (runtime["status"] == "unavailable" or type(runtime["stable"]) is bool)
+                and type(reply["settings"]) is list and len(reply["settings"]) == len(request["ids"]))
+        for row, setting in zip(reply["settings"], request["ids"], strict=True):
+            validate_geometry_row(row, setting, source, runtime)
+    return reply
+
+
+def domain_request(controller, metrics, op, **fields):
+    check_deadline()
+    request = {"version": DOMAIN_PROTOCOL, "request_id": uuid4().hex, "op": op, **fields}
+    raw = run_provider(controller, json.dumps(request, separators=(",", ":")).encode("ascii"), metrics)
+    try:
+        return validate_domain_response(raw, request)
+    except (ProviderError, UnicodeError, TypeError, KeyError, ValueError, RecursionError) as error:
+        raise ProviderError("invalid_domain_response") from error
+
+
+def merge_runtime(result, sampled):
+    if (sampled["revision"], sampled["document_source"]) != (result["revision"], result["document_source"]):
+        return
+    samples = {row["id"]: row for row in sampled["settings"]}
+    for row in result["settings"]:
+        observation = samples.get(row["id"])
+        if observation is not None and observation["type"] == row["type"] and observation["preference"] == row["preference"]:
+            row["effective"] = observation["effective"]
+            if "observed" in observation:
+                row["observed"] = observation["observed"]
+
+
 def scalar_read(reader, op, ids, *, runtime=False):
-    qualified = [name for name in ids if name in EXTENDED_RUNTIME_IDS] if runtime and op == "get" else []
-    if len(qualified) == len(ids):
-        return runtime_read(reader.controller, qualified, reader.metrics)
+    sound = [name for name in ids if name in EXTENDED_RUNTIME_IDS] if runtime and op == "get" else []
+    geometry = [name for name in ids if name in GEOMETRY_IDS] if runtime and op == "get" else []
+    if sound and len(sound) == len(ids):
+        return runtime_read(reader.controller, sound, reader.metrics)
     result = reader.request(op, ids=list(ids))
-    if not qualified or result["status"] != "ok":
+    if result["status"] != "ok":
         return result
-    sampled = runtime_read(reader.controller, qualified, reader.metrics)
-    if sampled["status"] == "runtime_extension_unavailable":
-        return result
-    if sampled["status"] != "ok":
-        return sampled
-    if (sampled["revision"], sampled["document_source"]) == (result["revision"], result["document_source"]):
-        samples = {row["id"]: row for row in sampled["settings"]}
-        for row in result["settings"]:
-            observation = samples.get(row["id"])
-            if (observation is not None and observation["type"] == row["type"]
-                    and observation["preference"] == row["preference"]):
-                row["effective"] = observation["effective"]
-                if "observed" in observation:
-                    row["observed"] = observation["observed"]
+    if geometry:
+        capability = domain_request(reader.controller, reader.metrics, "capabilities")
+        if capability["status"] == "ok":
+            samples = [
+                domain_request(reader.controller, reader.metrics, "get", domain=domain, ids=subset)
+                for domain, subset in (("sound", sound), ("geometry", geometry)) if subset
+            ]
+            for sampled in samples:
+                if sampled["status"] != "ok":
+                    return sampled
+            identities = {
+                (sampled["runtime"]["instance"], sampled["runtime"]["shell"], sampled["runtime"]["compositor"])
+                for sampled in samples if sampled["runtime"]["status"] == "observed"
+            }
+            if len(identities) <= 1:
+                for sampled in samples:
+                    merge_runtime(result, sampled)
+            return result
+        if capability["version"] != 1:
+            return capability
+    if sound:
+        sampled = runtime_read(reader.controller, sound, reader.metrics)
+        if sampled["status"] == "ok":
+            merge_runtime(result, sampled)
+        elif sampled["status"] != "runtime_extension_unavailable":
+            return sampled
     return result
 
 
 def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None, complete=False,
                          source_root=None, bin_dir=None, metrics=None):
-    """Use v4 for preferences and explicit runtime reads for qualified Sound IDs."""
+    """Use v4 for preferences and explicit runtime reads for qualified domains."""
     if op not in ("capabilities", "get", "describe"):
         return {"status": "read_only", "op": None}
     if alias is None:

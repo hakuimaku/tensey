@@ -168,11 +168,26 @@ class SchemaTests(unittest.TestCase):
 
         before, guard, after = split_guard(self.source)
         historical_before, historical_guard, historical_after = split_guard(self.baseline_root)
-        self.assertEqual((before, after), (historical_before, historical_after))
-        if hasattr(new, "EXTENDED_RUNTIME_PROTOCOL"):
+        if hasattr(new, "DOMAIN_RUNTIME_PROTOCOL"):
+            old_block = b'        if (mutationTarget && section === "sound" && (key === mutationTarget || key === "enabled")) return'
+            new_block = (
+                b'        const path = section + "." + key\n'
+                b'        if (mutationTarget && (path === mutationTarget\n'
+                b'                || (mutationTarget.startsWith("sound.") ? path === "sound.enabled"\n'
+                b'                    : GeometrySettingsState.dependencies(mutationTarget).includes(path)))) return'
+            )
+            self.assertIn(new_block, before)
+            self.assertEqual(before.replace(new_block, old_block, 1), historical_before)
+            self.assertEqual(after, historical_after)
+            self.assertIn(b'qualified === true && ["sound.system", "sound.panels"].includes(key)', guard)
+            self.assertIn(b'["appearance.baseRadius", "roundedScreen.radius"].includes(key)', guard)
+            self.assertIn(b"mutationEligible(key, revision, qualified, geometry)", guard)
+        elif hasattr(new, "EXTENDED_RUNTIME_PROTOCOL"):
+            self.assertEqual((before, after), (historical_before, historical_after))
             self.assertIn(b'qualified === true && ["system", "panels"].includes(key)', guard)
             self.assertIn(b"mutationEligible(key, revision, qualified)", guard)
         else:
+            self.assertEqual((before, after), (historical_before, historical_after))
             self.assertEqual(guard, historical_guard)
         for name, record in EXPECTED.items():
             desc = new.scalar_definition(name, new.FIELDS[name])
