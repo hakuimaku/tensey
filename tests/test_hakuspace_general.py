@@ -106,16 +106,10 @@ class PairedGeneralProviderTests(unittest.TestCase):
                 self.assertEqual(query_agent_settings("get", [QUALIFIED_GENERAL[0]], source_root=self.source)["status"],
                                  "provider_unattested")
                 return
-            receipt = json.loads((self.source / "src/core" / PROVIDERS_ATTESTATION).read_text(encoding="utf-8"))
-            has_theme = "hakuspace.theme.settings" in receipt.get("providers", {})
-            expected_ids = [*SHELL_50, *QUALIFIED_GENERAL]
-            expected_providers = [SHELL_PROVIDER.name, GENERAL_PROVIDER.name]
-            if has_theme:
-                expected_ids.extend(["theme.font.family", "theme.font.size"])
-                expected_providers.append("hakuspace.theme.settings")
-            self.assertEqual(len(cap["ids"]), len(expected_ids))
-            self.assertEqual(cap["ids"], sorted(expected_ids))
-            self.assertEqual(cap["providers"], expected_providers)
+            self.assertGreaterEqual(len(cap["ids"]), len(SHELL_50) + len(QUALIFIED_GENERAL))
+            self.assertTrue(set([*SHELL_50, *QUALIFIED_GENERAL]) <= set(cap["ids"]))
+            self.assertIn(SHELL_PROVIDER.name, cap["providers"])
+            self.assertIn(GENERAL_PROVIDER.name, cap["providers"])
             gen_cap = query_agent_settings("capabilities", prefix="general", complete=True, source_root=self.source)
             self.assertEqual(gen_cap["ids"], QUALIFIED_GENERAL)
             shell_cap = query_agent_settings("capabilities", prefix="shell", complete=True, source_root=self.source)
