@@ -650,6 +650,8 @@ def _ask_settings_mutation(config, prompt, intent, agent_deadline):
             ACTIVE_AGENT.reset(token)
     result["provider_subprocesses"] = metrics.subprocesses
     result["ipc_subprocesses"] = metrics.ipc_subprocesses
+    result["provider_request_bytes"] = metrics.request_bytes
+    result["provider_response_bytes"] = metrics.response_bytes
     meta = AgentMeta(config.profile.model, config.profile.level, config.profile.name, 0, time.monotonic() - started, [])
     answer = mutation_answer(result, intent.vietnamese)
     data = AgentResult(prompt, ExecutionPhase.READ_ONLY.value, ["hakuspace_settings"], 0, answer, [], meta).to_dict()
@@ -689,7 +691,8 @@ def _native_settings(config, prompt, recover):
             client = QualifiedMutationClient(authority, **options)
             result = execute_confirmed_mutation(client, intent.setting, intent.target,
                                                 lambda preview: confirm_native_preview(client, preview), metrics=metrics)
-    result.update(provider_subprocesses=metrics.subprocesses, ipc_subprocesses=metrics.ipc_subprocesses)
+    result.update(provider_subprocesses=metrics.subprocesses, ipc_subprocesses=metrics.ipc_subprocesses,
+                  provider_request_bytes=metrics.request_bytes, provider_response_bytes=metrics.response_bytes)
     native_frame("result", result=result, answer=mutation_answer(result, vietnamese))
     return 0
 

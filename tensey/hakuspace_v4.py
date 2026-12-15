@@ -7,7 +7,8 @@ from uuid import uuid4
 from tensey.deadline import check_deadline
 from tensey.hakuspace_knowledge import ProviderError, normalized
 from tensey.hakuspace_settings import (
-    ERRORS, MAX_IDS, MAX_RENDER_ROWS, MAX_REQUEST, MAX_RESPONSE, PREFERENCE_SCHEMA, PROVIDER, REVISION, RUNTIME_IDS, SOURCES,
+    ERRORS, EXTENDED_RUNTIME_IDS, EXTENDED_RUNTIME_PROTOCOL, MAX_IDS, MAX_RENDER_ROWS, MAX_REQUEST, MAX_RESPONSE,
+    PREFERENCE_SCHEMA, PROVIDER, REVISION, RUNTIME_IDS, SOURCES,
     decode_json, legacy_settings, object_with, run_provider, select_controller, valid_id, valid_read_request,
 )
 
@@ -268,9 +269,42 @@ class ScalarReader:
         return {"status": "ok", "ids": found}
 
 
+def runtime_read(controller, ids, metrics):
+    if all(name in RUNTIME_IDS for name in ids):
+        return legacy_settings(controller, "get", ids, metrics)
+    result = legacy_settings(controller, "get", ids, metrics, EXTENDED_RUNTIME_PROTOCOL)
+    if result["version"] == 1:
+        return {"op": "get", "status": "runtime_extension_unavailable"}
+    return result
+
+
+def scalar_read(reader, op, ids, *, runtime=False):
+    qualified = [name for name in ids if name in EXTENDED_RUNTIME_IDS] if runtime and op == "get" else []
+    if len(qualified) == len(ids):
+        return runtime_read(reader.controller, qualified, reader.metrics)
+    result = reader.request(op, ids=list(ids))
+    if not qualified or result["status"] != "ok":
+        return result
+    sampled = runtime_read(reader.controller, qualified, reader.metrics)
+    if sampled["status"] == "runtime_extension_unavailable":
+        return result
+    if sampled["status"] != "ok":
+        return sampled
+    if (sampled["revision"], sampled["document_source"]) == (result["revision"], result["document_source"]):
+        samples = {row["id"]: row for row in sampled["settings"]}
+        for row in result["settings"]:
+            observation = samples.get(row["id"])
+            if (observation is not None and observation["type"] == row["type"]
+                    and observation["preference"] == row["preference"]):
+                row["effective"] = observation["effective"]
+                if "observed" in observation:
+                    row["observed"] = observation["observed"]
+    return result
+
+
 def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None, complete=False,
                          source_root=None, bin_dir=None, metrics=None):
-    """Use v4 for preferences and explicit v2 reads for established Sound runtime IDs."""
+    """Use v4 for preferences and explicit runtime reads for qualified Sound IDs."""
     if op not in ("capabilities", "get", "describe"):
         return {"status": "read_only", "op": None}
     if alias is None:
@@ -283,8 +317,8 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
     try:
         check_deadline()
         controller, mode = select_controller(source_root, bin_dir)
-        if runtime and op == "get" and ids and all(name in RUNTIME_IDS for name in ids):
-            return {**legacy_settings(controller, op, ids, metrics), "mode": mode}
+        if runtime and op == "get" and ids and all(name in EXTENDED_RUNTIME_IDS for name in ids):
+            return {**runtime_read(controller, ids, metrics), "mode": mode}
         reader = ScalarReader(controller, metrics)
         cap = reader.capability
         if cap["version"] == 1:
@@ -300,8 +334,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
             if match["status"] != "ok":
                 return {**match, "op": op}
             ids = match["ids"]
-        result = (legacy_settings(controller, op, ids, metrics) if runtime and op == "get" and all(i in RUNTIME_IDS for i in ids)
-                  else reader.request(op, ids=list(ids)))
+        result = scalar_read(reader, op, ids, runtime=runtime)
         return {**result, "mode": mode}
     except ProviderError as error:
         return {"status": str(error), "op": op}

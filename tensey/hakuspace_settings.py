@@ -29,7 +29,10 @@ from tensey.hakuspace_knowledge import (
 PROVIDER = "hakuspace.hikai.shell"
 PROTOCOL = 1
 RUNTIME_PROTOCOL = 2
+EXTENDED_RUNTIME_PROTOCOL = 5
 RUNTIME_IDS = ("shell.sound.volume", "shell.sound.controls", "shell.sound.hover")
+SOUND_VOLUME_ID = "shell.sound.volume"
+EXTENDED_RUNTIME_IDS = (*RUNTIME_IDS, "shell.sound.system", "shell.sound.panels")
 RUNTIME_PROVIDER = "hakuspace.hikai.sound"
 PREFERENCE_SCHEMA = 16
 CONTROLLER = "hikai_settings_ctl.py"
@@ -345,7 +348,7 @@ EFFECTIVE_REASONS = {
 }
 
 
-def valid_runtime(runtime, revision, source):
+def valid_runtime(runtime, revision, source, sample_version=1):
     if type(runtime) is not dict or type(runtime.get("ipc_calls")) is not int or not 0 <= runtime["ipc_calls"] <= 3:
         return False
     if runtime.get("status") == "unavailable":
@@ -357,7 +360,7 @@ def valid_runtime(runtime, revision, source):
     sound = runtime["sound"]
     return (
         runtime["status"] == "observed" and runtime["ipc_calls"] == 3 and runtime["provider"] == RUNTIME_PROVIDER
-        and type(runtime["version"]) is int and runtime["version"] == 1
+        and type(runtime["version"]) is int and runtime["version"] == sample_version
         and isinstance(runtime["instance"], str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{5,63}", runtime["instance"], re.ASCII) is not None
         and runtime["shell"] in ("hikai", "classic") and runtime["compositor"] in ("hyprland", "niri", "mango", "none", "ext")
         and type(runtime["age_ms"]) is int and 0 <= runtime["age_ms"] <= 1000
@@ -376,7 +379,7 @@ def valid_runtime(runtime, revision, source):
 
 def valid_observed_value(row, runtime):
     observed, effective = row["observed"], row["effective"]
-    expected_kind = "integer" if row["id"] == RUNTIME_IDS[0] else "boolean"
+    expected_kind = "integer" if row["id"] == SOUND_VOLUME_ID else "boolean"
     if row["type"] != expected_kind or row["dependency"].get("id") != "shell.sound.enabled":
         return False
     if runtime["status"] == "unavailable":
@@ -392,6 +395,7 @@ def valid_observed_value(row, runtime):
                 and effective["value"] == observed["value"] == row["preference"]["value"]
                 and not observed["draft"] and not observed["conflict"] and not sound["master_draft"]
                 and runtime["shell"] == "hikai" and runtime["compositor"] in ("hyprland", "niri", "mango")
+                and (row["id"] in RUNTIME_IDS or runtime["compositor"] == "niri")
                 and runtime["wayland"] and runtime["compositor_ready"] and runtime["ready"] and runtime["correlation"] == "matched"
                 and not any(runtime[key] for key in ("loading", "saving", "pending", "conflicted", "invalid"))
                 and row["dependency"]["status"] == "satisfied"
@@ -409,7 +413,7 @@ def validate_response(raw, request):
     base = "version preference_schema provider request_id op status"
     if type(response) is not dict or response.get("provider") != PROVIDER:
         raise ProviderError("invalid_provider_response")
-    fallback = (request["version"] == RUNTIME_PROTOCOL and response.get("version") == PROTOCOL
+    fallback = (request["version"] in (RUNTIME_PROTOCOL, EXTENDED_RUNTIME_PROTOCOL) and response.get("version") == PROTOCOL
                 and response.get("status") == "unsupported_protocol")
     if type(response.get("version")) is not int or (response["version"] != request["version"] and not fallback):
         raise ProviderError("incompatible_protocol")
@@ -423,18 +427,24 @@ def validate_response(raw, request):
             raise ProviderError("invalid_provider_response")
         return response
     op = request["op"]
-    v2 = response["version"] == RUNTIME_PROTOCOL
+    extended = response["version"] == EXTENDED_RUNTIME_PROTOCOL
+    observes_runtime = response["version"] in (RUNTIME_PROTOCOL, EXTENDED_RUNTIME_PROTOCOL)
+    runtime_ids = EXTENDED_RUNTIME_IDS if extended else RUNTIME_IDS
     if op == "capabilities":
         ids = response.get("ids")
-        if (not object_with(response, base + " ids write" + (" runtime_ids" if v2 else ""))
+        if (not object_with(response, base + " ids write" + (" runtime_ids" if observes_runtime else ""))
                 or not isinstance(ids, list) or not 1 <= len(ids) <= MAX_IDS
                 or not all(valid_id(i) for i in ids) or len(set(ids)) != len(ids) or response["write"] is not False):
             raise ProviderError("invalid_provider_response")
-        if v2 and (response["runtime_ids"] != list(RUNTIME_IDS) or not set(RUNTIME_IDS).issubset(ids)):
+        if observes_runtime and (response["runtime_ids"] != list(runtime_ids)
+                                 or not set(runtime_ids).issubset(ids) or (extended and ids != list(runtime_ids))):
             raise ProviderError("invalid_provider_response")
         return response
     expected = base + (" settings" if op == "describe" else " settings document_source revision")
-    if v2 and op == "get":
+    if extended and (op != "get" or not 1 <= len(request["ids"]) <= len(runtime_ids)
+                     or any(name not in runtime_ids for name in request["ids"])):
+        raise ProviderError("invalid_provider_response")
+    if observes_runtime and op == "get":
         expected += " runtime"
     if (not object_with(response, expected) or not isinstance(response["settings"], list)
             or len(response["settings"]) != len(request["ids"])):
@@ -445,13 +455,13 @@ def validate_response(raw, request):
                                      else not isinstance(revision, str) or not REVISION.fullmatch(revision))):
             raise ProviderError("invalid_provider_response")
         runtime = response.get("runtime")
-        if v2 and (not valid_runtime(runtime, revision, source) if any(i in RUNTIME_IDS for i in request["ids"])
-                   else runtime is not None):
+        if observes_runtime and (not valid_runtime(runtime, revision, source, 2 if extended else 1)
+                                 if any(i in runtime_ids for i in request["ids"]) else runtime is not None):
             raise ProviderError("invalid_provider_response")
     for setting_id, row in zip(request["ids"], response["settings"]):
         if type(row) is not dict or row.get("id") != setting_id:
             raise ProviderError("invalid_provider_response")
-        runtime_capable = v2 and setting_id in RUNTIME_IDS
+        runtime_capable = observes_runtime and setting_id in runtime_ids
         valid = (valid_definition(row, runtime_capable) if op == "describe" else
                  valid_value(row, source, runtime_capable) and (not runtime_capable or valid_observed_value(row, runtime)))
         if not valid:
@@ -536,6 +546,7 @@ DISCOVERY = re.compile(r"\b(?:list|discover|capabilities|supported settings|avai
 VOWELS_VI = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấ-ự]", re.IGNORECASE)
 ALIAS_QUERY = re.compile(r"(?:(describe|mô tả) +)?(?:(?:Hikai|HakuSpace) +)?"
                          r"(?:settings?|cài đặt|tùy chọn) *: *([^\r\n]{1,120})", re.IGNORECASE)
+RUNTIME_ALIAS_QUERY = re.compile(r"(?:runtime settings?|trạng thái cài đặt) *: *([^\r\n]{1,120})", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -568,6 +579,7 @@ def resolve_intent(prompt):
     has_settings = bool(SETTINGS_WORDS.search(text))
     vietnamese = bool(VOWELS_VI.search(sample))
     alias_query = ALIAS_QUERY.fullmatch(sample.strip())
+    runtime_alias = RUNTIME_ALIAS_QUERY.fullmatch(sample.strip())
     aliases = [
         (len(phrase), match.start(), match.end(), key)
         for key, phrases in ALIASES.items() for phrase in phrases
@@ -575,7 +587,7 @@ def resolve_intent(prompt):
     ]
     has_distinction = bool(re.search(r"\b(?:volume|visibility|navigation|am luong|thanh trang thai|"
                                      r"su hien thi|dieu huong|autohide|dock|taskbar)\b", text))
-    if not (exact or alias_query or scoped and (has_settings or aliases or has_distinction)):
+    if not (exact or alias_query or runtime_alias or scoped and (has_settings or aliases or has_distinction)):
         return None
     if len(prompt) > len(sample):
         return SettingsIntent("get", status="query_too_large", vietnamese=vietnamese)
@@ -593,6 +605,8 @@ def resolve_intent(prompt):
     if not exact and re.search(r"\b(?:system (?:audio |output )?volume|am luong he thong|dock(?:bar)? visibility|"
                                r"window manager configuration|hien thi dock|cau hinh trinh quan ly cua so)\b", text):
         return SettingsIntent("get", status="out_of_scope", vietnamese=vietnamese)
+    if runtime_alias and not exact:
+        return SettingsIntent("get", view="effective", vietnamese=vietnamese, alias=runtime_alias[1].strip())
     if exact:
         ids = exact
     else:
@@ -621,7 +635,7 @@ def resolve_intent(prompt):
     elif re.search(r"\b(?:range|allowed|valid values|constraints|minimum|maximum|within|"
                    r"khoang|pham vi|gioi han|hop le|cho phep)\b", text):
         op, view = "describe", "constraints"
-    elif re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|dang hoat dong)\b", text):
+    elif runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|dang hoat dong)\b", text):
         op, view = "get", "effective"
     elif re.search(r"\b(?:describe|description|meaning|what does|mo ta|nghia la|dung de lam gi)\b", text):
         op, view = "describe", "description"
@@ -640,6 +654,8 @@ MESSAGES = {
                      "Mục này ngoài phạm vi thử nghiệm. Âm lượng hệ thống, hiển thị Dock và cấu hình trình tổng hợp là các mục riêng."),
     "unsupported_setting": ("The requested setting is outside the qualified Hikai Settings pilot.",
                             "Mục yêu cầu ngoài phạm vi Cài đặt Hikai đã xác minh."),
+    "runtime_extension_unavailable": ("Effective runtime unverified. This Hikai controller does not support extended Sound observation.",
+                                      "Runtime chưa xác minh. Controller Hikai này chưa hỗ trợ quan sát Sound mở rộng."),
 }
 SOURCE_LABELS = {
     "persisted": ("persisted", "đã lưu"), "default_derived": ("default, no preference file", "mặc định, chưa có tệp cài đặt"),
@@ -699,6 +715,9 @@ def render_settings(output, intent, max_chars=MAX_OBSERVATION_BYTES):
             return bounded_settings_lines([label, *output["candidates"]], False, lang, max_chars)
         if status in MESSAGES:
             return MESSAGES[status][lang]
+        if intent.view == "effective":
+            return (f"Runtime Hikai chưa xác minh ({status})." if lang
+                    else f"Effective Hikai runtime unverified ({status}).")
         return (f"Không thể đọc Cài đặt Hikai ({status})." if lang else f"Hikai Settings read unavailable ({status}).")
     if intent.op == "capabilities":
         title = "Cài đặt Hikai hỗ trợ đọc" if lang else "Readable Hikai settings"

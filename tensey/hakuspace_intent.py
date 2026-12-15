@@ -4,15 +4,19 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-from tensey.hakuspace_settings import MUTATION, RUNTIME_IDS, SETTING_MENTION, VOWELS_VI
+from tensey.hakuspace_settings import MUTATION, SETTING_MENTION, SOUND_VOLUME_ID, VOWELS_VI
 
 
-VOLUME, CONTROLS, HOVER = RUNTIME_IDS
+VOLUME = SOUND_VOLUME_ID
+CONTROLS = "shell.sound.controls"
+HOVER = "shell.sound.hover"
+SYSTEM = "shell.sound.system"
+PANELS = "shell.sound.panels"
 PREFIX = r"(?:please |hay |lam on )?"
 ASSIGN = r"(?:set|change|adjust|dat|chinh|thay doi)"
 JOIN = r"(?:to|thanh|xuong|len|ve)"
 IDENTIFIER = re.compile(
-    rf"{PREFIX}(?:{ASSIGN} )?(?P<id>shell\.sound\.(?:volume|controls|hover))"
+    rf"{PREFIX}(?:{ASSIGN} )?(?P<id>shell\.sound\.(?:volume|controls|hover|system|panels))"
     rf"(?:\s*=\s*| {JOIN} )(?P<value>[a-z0-9% -]+)"
 )
 VOLUME_ASSIGNMENT = re.compile(
@@ -21,12 +25,16 @@ VOLUME_ASSIGNMENT = re.compile(
 )
 BOOL_ASSIGNMENT = re.compile(
     rf"{PREFIX}(?P<verb>enable|disable|turn on|turn off|bat|tat) "
-    r"(?P<label>hikai (?:control|hover) sounds|(?:hikai )?am thanh (?:dieu khien|hover)(?: (?:cua )?hikai)?)"
+    r"(?:hikai (?P<en>control|hover|system|panel) sounds|"
+    r"(?:hikai )?am thanh (?P<vi>dieu khien|hover|he thong|ngan keo)(?: (?:cua )?hikai)?)"
 )
+BOOL_SETTINGS = {"control": CONTROLS, "dieu khien": CONTROLS, "hover": HOVER,
+                 "system": SYSTEM, "he thong": SYSTEM, "panel": PANELS, "ngan keo": PANELS}
 SCOPED = re.compile(r"\b(?:hikai|hakuspace|haku space)\b")
 AUDIO_TARGET = re.compile(r"\b(?:volume|sound|sounds|audio|am luong|am thanh|hieu ung)\b")
 MODIFY_AUDIO = re.compile(r"\b(?:system|speaker|microphone|sink|output|he thong|loa)\b")
 UNSCOPED_VOLUME = re.compile(rf"^{PREFIX}{ASSIGN} (?:(?:the|my) )?(?:volume|am luong)\b")
+AMBIGUOUS_AUDIO = re.compile(rf"{PREFIX}(?:mute linux|toggle sound|turn everything off)")
 BOOLEANS = {"true": True, "false": False, "on": True, "off": False, "bat": True, "tat": False}
 
 
@@ -52,7 +60,7 @@ def classify_mutation(prompt):
         elif match := VOLUME_ASSIGNMENT.fullmatch(candidate):
             setting, raw = VOLUME, match["value"]
         elif (match := BOOL_ASSIGNMENT.fullmatch(candidate)) and SCOPED.search(candidate):
-            return MutationIntent(HOVER if "hover" in match["label"] else CONTROLS,
+            return MutationIntent(BOOL_SETTINGS[match["en"] or match["vi"]],
                                   match["verb"] in {"enable", "turn on", "bat"}, vietnamese=vietnamese)
         else:
             setting = None
@@ -63,7 +71,7 @@ def classify_mutation(prompt):
             elif raw in BOOLEANS:
                 return MutationIntent(setting, BOOLEANS[raw], vietnamese=vietnamese)
             return MutationIntent(error="invalid_target", vietnamese=vietnamese)
-    if (MUTATION.search(text) or "=" in text) and (
+    if AMBIGUOUS_AUDIO.fullmatch(candidate) or (MUTATION.search(text) or "=" in text) and (
             SETTING_MENTION.search(sample) or SCOPED.search(text) and AUDIO_TARGET.search(text)
             or AUDIO_TARGET.search(text) and MODIFY_AUDIO.search(text) or UNSCOPED_VOLUME.search(text)):
         return MutationIntent(error="unsupported_mutation_request", vietnamese=vietnamese)

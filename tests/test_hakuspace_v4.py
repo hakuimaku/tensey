@@ -158,8 +158,22 @@ class SchemaTests(unittest.TestCase):
         catalog = enumerate_catalog((self.source / CATALOG).read_text())
         qml = CATALOG.parent.parent
         for relative in (CATALOG, qml / "config/Defaults.js", qml / "services/IdleService.qml",
-                         qml / "services/SettingsCoordinator.qml", qml / "services/ShellSettingsStore.qml"):
+                         qml / "services/SettingsCoordinator.qml"):
             self.assertEqual((self.source / relative).read_bytes(), (self.baseline_root / relative).read_bytes(), relative)
+        store = qml / "services/ShellSettingsStore.qml"
+        def split_guard(root):
+            before, guard = (root / store).read_bytes().split(b"    function mutationEligible(", 1)
+            guard, after = guard.split(b"    function releaseMutation(", 1)
+            return before, guard, after
+
+        before, guard, after = split_guard(self.source)
+        historical_before, historical_guard, historical_after = split_guard(self.baseline_root)
+        self.assertEqual((before, after), (historical_before, historical_after))
+        if hasattr(new, "EXTENDED_RUNTIME_PROTOCOL"):
+            self.assertIn(b'qualified === true && ["system", "panels"].includes(key)', guard)
+            self.assertIn(b"mutationEligible(key, revision, qualified)", guard)
+        else:
+            self.assertEqual(guard, historical_guard)
         for name, record in EXPECTED.items():
             desc = new.scalar_definition(name, new.FIELDS[name])
             with self.subTest(setting=name):

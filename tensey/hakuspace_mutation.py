@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from tensey.deadline import AgentInterruption, cap_timeout
 from tensey.hakuspace_knowledge import ProviderError
 from tensey.hakuspace_settings import (
-    MAX_REQUEST, PREFERENCE_SCHEMA, PROVIDER, REVISION, RUNTIME_IDS, decode_json,
+    MAX_REQUEST, PREFERENCE_SCHEMA, PROVIDER, REVISION, SOUND_VOLUME_ID, decode_json,
     object_with, run_provider, select_controller,
 )
 
@@ -25,6 +25,8 @@ INSTANCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{5,63}", re.ASCII)
 PHASES = ("previewed", "authorized", "dispatching", "publishing", "terminal")
 FIXTURE_CHANNELS = ("isolated_tty", "isolated_test")
 OWNER_CHANNELS = ("qualified_tty", "qualified_native")
+FIXTURE_MUTATION_IDS = ("shell.sound.volume", "shell.sound.controls", "shell.sound.hover")
+OWNER_MUTATION_IDS = (*FIXTURE_MUTATION_IDS, "shell.sound.system", "shell.sound.panels")
 OUTCOMES = ("cancelled", "rejected", "authorized_noop", "persisted_verified", "published_superseded", "publication_uncertain")
 ERRORS = ("invalid_request_fields", "invalid_authorization", "invalid_channel", "invalid_target", "unsupported_setting",
           "experiment_disabled", "experiment_unavailable", "journal_invalid", "journal_busy", "journal_capacity",
@@ -62,7 +64,7 @@ def matches(pattern, value):
 
 
 def typed_value(setting, value):
-    return valid_integer(value, 100) if setting == RUNTIME_IDS[0] else type(value) is bool
+    return valid_integer(value, 100) if setting == SOUND_VOLUME_ID else type(value) is bool
 
 
 def valid_integer(value, limit):
@@ -75,9 +77,10 @@ def valid_operation(row, request):
     setting = row["setting"]
     phase, outcome = row["phase"], row["outcome"]
     timings = row["timings_us"]
+    allowed = OWNER_MUTATION_IDS if "qualification" in request else FIXTURE_MUTATION_IDS
     return (
         matches(TOKEN, row["operation"]) and row["operation"] == request.get("operation", row["operation"])
-        and setting in RUNTIME_IDS and typed_value(setting, row["previous"]) and typed_value(setting, row["target"])
+        and setting in allowed and typed_value(setting, row["previous"]) and typed_value(setting, row["target"])
         and matches(REVISION, row["revision"]) and matches(INSTANCE, row["session"])
         and row["channel"] in (OWNER_CHANNELS if "qualification" in request else FIXTURE_CHANNELS) and phase in PHASES
         and valid_integer(row["expires_in_ms"], 30_000) and valid_integer(row["ipc_calls"], 8)
@@ -125,7 +128,7 @@ def validate_mutation_response(raw, request):
                 or type(preview["unrelated_draft"]) is not bool or preview["dependency"] != "sound_enabled"
                 or preview["effect"] != "configured_sound_consumer"):
             raise MutationProtocolError("invalid_mutation_response")
-        if operation["setting"] == RUNTIME_IDS[0]:
+        if operation["setting"] == SOUND_VOLUME_ID:
             bounds = preview["constraints"]
             if (not object_with(bounds, "minimum maximum step") or type(bounds["minimum"]) is not int
                     or type(bounds["maximum"]) is not int or bounds != {"minimum": 0, "maximum": 100, "step": None}):
@@ -261,16 +264,22 @@ class QualifiedMutationClient(MutationClient):
 
 
 def display_value(setting, value):
-    return f"{value}%" if setting == RUNTIME_IDS[0] else "On" if value else "Off"
+    return f"{value}%" if setting == SOUND_VOLUME_ID else "On" if value else "Off"
 
 
-LABELS = dict(zip(RUNTIME_IDS, ("Hikai sound effects volume", "Hikai control sounds", "Hikai hover sounds"), strict=True))
+LABELS = {
+    SOUND_VOLUME_ID: "Hikai sound effects volume",
+    "shell.sound.controls": "Hikai control sounds",
+    "shell.sound.hover": "Hikai hover sounds",
+    "shell.sound.system": "Hikai system sounds",
+    "shell.sound.panels": "Hikai panel sounds",
+}
 
 
 def public_preview(preview):
     return {
         "operation": preview.operation, "setting": preview.setting, "label": LABELS[preview.setting],
-        "current": preview.previous, "target": preview.target, "unit": "%" if preview.setting == RUNTIME_IDS[0] else "",
+        "current": preview.previous, "target": preview.target, "unit": "%" if preview.setting == SOUND_VOLUME_ID else "",
         "dependency": "Hikai sound effects enabled and runtime ready", "eligible": True, "conflict": False,
         "unrelated_draft": preview.unrelated_draft, "expires_in_ms": max(0, int((preview.deadline - time.monotonic()) * 1000)),
     }
@@ -283,9 +292,11 @@ def confirm_tty_preview(preview):
         evidence = public_preview(preview)
         seconds = evidence["expires_in_ms"] / 1000
         termios.tcflush(fd, termios.TCIFLUSH)
+        draft_warning = "Other Settings drafts will be kept.\n" if evidence["unrelated_draft"] else ""
         prompt = (f"{evidence['label']} ({preview.setting})\n"
                   f"Current {display_value(preview.setting, preview.previous)} → target {display_value(preview.setting, preview.target)}\n"
                   f"{evidence['dependency']}. Eligible, no conflict. Expires in {seconds:.1f}s.\n"
+                  f"{draft_warning}"
                   f"Type apply {preview.operation} to confirm or press Enter to cancel.\n")
         written = prompt.encode()
         if os.write(fd, written) != len(written):
@@ -363,6 +374,9 @@ def execute_confirmed_mutation(client, setting, target, confirm, *, metrics=None
 
     def observation(reply):
         elapsed = round((time.monotonic_ns() - confirmed_at) / 1_000_000, 3)
+        runtime_us = reply.get("observation", {}).get("runtime_us")
+        if type(runtime_us) is int and runtime_us > 0:
+            timings["runtime_sample"] = runtime_us / 1000
         if reply.get("operation", {}).get("outcome") == "persisted_verified":
             timings.setdefault("confirmation_to_persistence", elapsed)
         if reply.get("observation", {}).get("runtime") == "verified":
