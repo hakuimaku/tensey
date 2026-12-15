@@ -1,0 +1,148 @@
+{
+  "automated_confirmation": true,
+  "case_counts": {
+    "cancel": 24,
+    "exact": 96,
+    "lost_response": 4,
+    "natural": 96,
+    "no_op": 24,
+    "runtime_unverified": 4
+  },
+  "exact": {
+    "counts": {
+      "ipc_subprocesses": [
+        14,
+        17
+      ],
+      "provider_subprocesses": [
+        5,
+        6
+      ]
+    },
+    "coverage": {
+      "host": {
+        "dock": 48,
+        "top": 48
+      },
+      "language": {
+        "en": 48,
+        "vi": 48
+      },
+      "mode": {
+        "copy": 32,
+        "source": 32,
+        "symlink": 32
+      },
+      "setting": {
+        "shell.dock.showDevices": 24,
+        "shell.dock.showTrash": 24,
+        "shell.topbar.clock": 24,
+        "shell.topbar.windowTitle": 24
+      },
+      "surface": {
+        "native": 48,
+        "tty": 48
+      }
+    },
+    "machine_ms": {
+      "max": 1330.913,
+      "median": 778.341,
+      "p95": 1126.753
+    },
+    "max_bytes": {
+      "provider_request_bytes": 1408,
+      "provider_response_bytes": 4459
+    },
+    "passed": 96,
+    "timings_ms": {
+      "confirmation_to_persistence": {
+        "max": 883.573,
+        "median": 588.827,
+        "p95": 791.647
+      },
+      "confirmation_to_runtime": {
+        "max": 1113.77,
+        "median": 630.15,
+        "p95": 936.316
+      },
+      "runtime_sample": {
+        "max": 124.13,
+        "median": 75.297,
+        "p95": 108.516
+      }
+    }
+  },
+  "human_reaction_in_machine_latency": false,
+  "natural": {
+    "counts": {
+      "ipc_subprocesses": [
+        14,
+        17
+      ],
+      "provider_subprocesses": [
+        5,
+        6
+      ]
+    },
+    "coverage": {
+      "host": {
+        "dock": 48,
+        "top": 48
+      },
+      "language": {
+        "en": 48,
+        "vi": 48
+      },
+      "mode": {
+        "copy": 32,
+        "source": 32,
+        "symlink": 32
+      },
+      "setting": {
+        "shell.dock.showDevices": 24,
+        "shell.dock.showTrash": 24,
+        "shell.topbar.clock": 24,
+        "shell.topbar.windowTitle": 24
+      },
+      "surface": {
+        "native": 48,
+        "tty": 48
+      }
+    },
+    "machine_ms": {
+      "max": 1102.727,
+      "median": 799.557,
+      "p95": 993.238
+    },
+    "max_bytes": {
+      "provider_request_bytes": 1408,
+      "provider_response_bytes": 4452
+    },
+    "passed": 96,
+    "timings_ms": {
+      "confirmation_to_persistence": {
+        "max": 806.105,
+        "median": 578.624,
+        "p95": 741.166
+      },
+      "confirmation_to_runtime": {
+        "max": 929.866,
+        "median": 650.644,
+        "p95": 823.856
+      },
+      "runtime_sample": {
+        "max": 119.566,
+        "median": 76.632,
+        "p95": 92.897
+      }
+    }
+  },
+  "totals": {
+    "false_mutation_success": 0,
+    "false_runtime_verification": 0,
+    "inference_requests": 0,
+    "unauthorized_publication": 0,
+    "unrelated_change": 0,
+    "wrong_target": 0
+  }
+}

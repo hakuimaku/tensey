@@ -1,0 +1,1392 @@
+{
+  "attestation": {
+    "denials": [
+      {
+        "actual": "provider_unattested",
+        "case": "missing_receipt",
+        "correct": true,
+        "expected": "provider_unattested",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "stale_digest",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "invalid_attestation",
+        "case": "wrong_role_receipt",
+        "correct": true,
+        "expected": "invalid_attestation",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_controller_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_receipt_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "modified_controller",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "redirected_controller",
+        "case": "redirected_controller",
+        "correct": true,
+        "expected": "redirected_controller",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      }
+    ],
+    "doctor": {
+      "copy": {
+        "exit": 1,
+        "log_sha256": "1a0f7e9f81d86b71474b4be807c04e08437569678adcef7b9f33c6dd617c9ecf",
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      },
+      "symlink": {
+        "exit": 1,
+        "log_sha256": "45280f5ec0d67f1a232b8c60d06d91c8591d8869e873e8bba1031bde20420590",
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      }
+    },
+    "runtime_capabilities": {
+      "copy": {
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "legacy": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        }
+      },
+      "source": {
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "legacy": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        }
+      },
+      "symlink": {
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "legacy": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        }
+      }
+    }
+  },
+  "classification_cases": [
+    {
+      "case": "enabled_hidden_host",
+      "effective": {
+        "reason": "configured_consumer",
+        "status": "verified",
+        "value": true
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "unsupported_compositor",
+      "effective": {
+        "reason": "unsupported_compositor",
+        "status": "unavailable"
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "missing_host",
+      "effective": {
+        "reason": "consumer_absent",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "consumer_mismatch",
+      "effective": {
+        "reason": "consumer_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "revision_mismatch",
+      "effective": {
+        "reason": "revision_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "dependency_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "relevant_layout_transition",
+      "effective": {
+        "reason": "chrome_unsettled",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.clock"
+    },
+    {
+      "case": "enabled_hidden_host",
+      "effective": {
+        "reason": "configured_consumer",
+        "status": "verified",
+        "value": true
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "unsupported_compositor",
+      "effective": {
+        "reason": "unsupported_compositor",
+        "status": "unavailable"
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "missing_host",
+      "effective": {
+        "reason": "consumer_absent",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "consumer_mismatch",
+      "effective": {
+        "reason": "consumer_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "revision_mismatch",
+      "effective": {
+        "reason": "revision_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "dependency_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "relevant_layout_transition",
+      "effective": {
+        "reason": "chrome_unsettled",
+        "status": "unverified"
+      },
+      "setting": "shell.topbar.windowTitle"
+    },
+    {
+      "case": "enabled_hidden_host",
+      "effective": {
+        "reason": "configured_consumer",
+        "status": "verified",
+        "value": true
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "unsupported_compositor",
+      "effective": {
+        "reason": "unsupported_compositor",
+        "status": "unavailable"
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "missing_host",
+      "effective": {
+        "reason": "consumer_absent",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "consumer_mismatch",
+      "effective": {
+        "reason": "consumer_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "revision_mismatch",
+      "effective": {
+        "reason": "revision_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "dependency_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "relevant_layout_transition",
+      "effective": {
+        "reason": "chrome_unsettled",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showTrash"
+    },
+    {
+      "case": "enabled_hidden_host",
+      "effective": {
+        "reason": "configured_consumer",
+        "status": "verified",
+        "value": true
+      },
+      "setting": "shell.dock.showDevices"
+    },
+    {
+      "case": "unsupported_compositor",
+      "effective": {
+        "reason": "unsupported_compositor",
+        "status": "unavailable"
+      },
+      "setting": "shell.dock.showDevices"
+    },
+    {
+      "case": "missing_host",
+      "effective": {
+        "reason": "consumer_absent",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showDevices"
+    },
+    {
+      "case": "consumer_mismatch",
+      "effective": {
+        "reason": "consumer_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showDevices"
+    },
+    {
+      "case": "revision_mismatch",
+      "effective": {
+        "reason": "revision_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showDevices"
+    },
+    {
+      "case": "dependency_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showDevices"
+    },
+    {
+      "case": "relevant_layout_transition",
+      "effective": {
+        "reason": "chrome_unsettled",
+        "status": "unverified"
+      },
+      "setting": "shell.dock.showDevices"
+    }
+  ],
+  "compatibility": [
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "old",
+      "python_version": "3.14.10",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "new",
+      "python_version": "3.14.10",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "new",
+      "discover": "unsupported_operation",
+      "mode": "source",
+      "provider": "old",
+      "python_version": "3.14.10",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "new",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "mode": "source",
+      "provider": "new",
+      "python_version": "3.14.10",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "old",
+      "python_version": "3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "new",
+      "python_version": "3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "new",
+      "discover": "unsupported_operation",
+      "mode": "source",
+      "provider": "old",
+      "python_version": "3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "new",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "mode": "source",
+      "provider": "new",
+      "python_version": "3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    }
+  ],
+  "controller": {
+    "bytes": 115728,
+    "mode": "0o755",
+    "new": false,
+    "sha256": "993f2bda54beb264a99cf887dd15d37df999a4809a265d4b381c51f19e8d7f9d"
+  },
+  "dangling": 16,
+  "deployment_links": 542,
+  "desktop": {
+    "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+    "id": "o51ed51qt",
+    "launch_time": "2026-12-14T17:05:38",
+    "pid": 1500,
+    "shell_id": "ee7005ac6931464343c782fb967320d1"
+  },
+  "gates": {
+    "CLI and native confirmation": {
+      "disposition": "GO",
+      "reason": "Real PTY and native window with automated approval"
+    },
+    "Canonical integration": {
+      "disposition": "BLOCKED",
+      "reason": "Separate publication and targeted singleton deployment authorization required"
+    },
+    "Clock": {
+      "disposition": "GO",
+      "reason": "Mounted status module across the three applicable hosts"
+    },
+    "Consumer and host evidence": {
+      "disposition": "GO",
+      "reason": "Single-output Niri across four presentations and two visibility modes"
+    },
+    "Controller size": {
+      "disposition": "GO",
+      "reason": "115,728 bytes under the 131,072-byte ceiling"
+    },
+    "Dock Devices": {
+      "disposition": "GO",
+      "reason": "Mounted repeater with controlled eligible and excluded mounts"
+    },
+    "Dock Trash": {
+      "disposition": "GO",
+      "reason": "Mounted shortcut in compact and full-bottom hosts"
+    },
+    "Domain-specific guard": {
+      "disposition": "GO",
+      "reason": "Target and dependency draft checks, layout transition and missing consumer gates"
+    },
+    "Empty device-model semantics": {
+      "disposition": "GO",
+      "reason": "Enabled and disabled policies with a verified empty model"
+    },
+    "Extensible runtime discovery": {
+      "disposition": "GO",
+      "reason": "Explicit v6 discover and unchanged legacy capability map"
+    },
+    "Installed Tensey rollout": {
+      "disposition": "NO-GO",
+      "reason": "Installed d3b2767 preserved"
+    },
+    "Legacy compatibility": {
+      "disposition": "GO",
+      "reason": "Four source client/provider pairs and legacy native confirmation"
+    },
+    "Production mutation": {
+      "disposition": "NO-GO",
+      "reason": "Production owner remains disabled"
+    },
+    "Recovery and journal integrity": {
+      "disposition": "GO",
+      "reason": "Lost-response recovery, persisted-but-unverified classification and replay protection"
+    },
+    "S3.3c.2 readiness": {
+      "disposition": "BLOCKED",
+      "reason": "Requires canonical integration of this checkpoint"
+    },
+    "Settings rollback": {
+      "disposition": "NO-GO",
+      "reason": "No Settings rollback operation"
+    },
+    "Shared transaction regression": {
+      "disposition": "GO",
+      "reason": "v3 reused and original three-target fixture preserved"
+    },
+    "Source/copy/symlink trust": {
+      "disposition": "GO",
+      "reason": "Three modes and seven pre-execution attestation denials"
+    },
+    "Window Title": {
+      "disposition": "GO",
+      "reason": "Configured module visibility with availability flag and no title content"
+    }
+  },
+  "historical_artifacts_preserved": 90,
+  "historical_s3_1": {
+    "catalog_entries": 102,
+    "classified": 102,
+    "core_metadata_entries": 131,
+    "current_isolated_mutations": 3,
+    "current_reads": 10,
+    "current_runtime": 3,
+    "operation_semantics": {
+      "compound": 6,
+      "explicit_runtime_action": 4,
+      "preference_assignment": 92
+    },
+    "production_mutations": 0,
+    "providers": {
+      "agent": 13,
+      "general": 17,
+      "runtime-state": 8,
+      "shell": 51,
+      "theme": 2,
+      "wallpaper": 11
+    },
+    "risk": {
+      "elevated": 37,
+      "excluded": 9,
+      "standard": 56
+    },
+    "rows_with_open_questions": 17,
+    "s3_2_new_read_candidates": 40,
+    "s3_2_scalar_read_total": 50,
+    "s3_3_isolated_mutation_candidates_by_risk": {
+      "standard": 2
+    },
+    "value_semantics": {
+      "derived_value": 1,
+      "independent_scalar_preference": 92,
+      "list_preference": 2,
+      "runtime_only": 7
+    }
+  },
+  "installed": {
+    "branch": "main",
+    "clean": true,
+    "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+    "signature": "G"
+  },
+  "labwc_reservation_cases": 18,
+  "layout_cases": [
+    {
+      "available": true,
+      "count": 0,
+      "host": "top",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.clock",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": false,
+      "count": 0,
+      "host": "top",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.windowTitle",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showTrash",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 2,
+      "eligible": 2,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "top",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.clock",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": false,
+      "count": 0,
+      "host": "top",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.windowTitle",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showTrash",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 2,
+      "eligible": 2,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "left",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.clock",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": false,
+      "count": 0,
+      "host": "left",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.windowTitle",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showTrash",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 2,
+      "eligible": 2,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "left",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.clock",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": false,
+      "count": 0,
+      "host": "left",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.windowTitle",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showTrash",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 2,
+      "eligible": 2,
+      "host": "dock",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.clock",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": false,
+      "count": 0,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.windowTitle",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showTrash",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 2,
+      "eligible": 2,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": true,
+      "visibility_mode": "always",
+      "visible": true
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.clock",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": false,
+      "count": 0,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.topbar.windowTitle",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showTrash",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 2,
+      "eligible": 2,
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": false,
+      "visibility_mode": "autohide",
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "eligible": 0,
+      "fixture": "empty",
+      "host": "bottom",
+      "output": "winit",
+      "policy": true,
+      "setting": "shell.dock.showDevices",
+      "shown": false,
+      "visible": false
+    },
+    {
+      "available": true,
+      "count": 0,
+      "eligible": 0,
+      "fixture": "empty-disabled",
+      "host": "bottom",
+      "output": "winit",
+      "policy": false,
+      "setting": "shell.dock.showDevices",
+      "shown": false,
+      "visible": false
+    }
+  ],
+  "mixed_domains": {
+    "id_order": [
+      "shell.appearance.baseRadius",
+      "shell.topbar.clock",
+      "shell.sound.volume",
+      "shell.dock.showDevices",
+      "shell.roundedScreen.radius"
+    ],
+    "revision": "sha256:4d297573c2347a0bf9751277218dbe90fb9dabc26d56c981aec815ef046120c1",
+    "source": "persisted",
+    "statuses": {
+      "shell.appearance.baseRadius": "verified",
+      "shell.dock.showDevices": "verified",
+      "shell.roundedScreen.radius": "verified",
+      "shell.sound.volume": "verified",
+      "shell.topbar.clock": "verified"
+    }
+  },
+  "preferences_fingerprint": [
+    66310,
+    3146673,
+    1979,
+    1797316594285796251,
+    "10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102"
+  ],
+  "production_journals": {
+    "settings-mutation-fixture": false,
+    "settings-mutation-qualification": false
+  },
+  "protected_desktop_equal": true,
+  "protected_sha256": {
+    "benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+    "benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+    "benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+    "benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+    "benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+    "benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+    "benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+    "benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+    "benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+    "benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a",
+    "benchmark_results/v6/s3.2/manifest.json": "a8363a20704d8868f92dbafa32c9108dffa6875f448e62812a66168cda5701c0",
+    "benchmark_results/v6/s3.2/negative_and_discovery.json": "39fbc17281bddbee72d39aac412a232785563482cbc0719089c6b2f2d415ffe6",
+    "benchmark_results/v6/s3.2/pilot_comparison.json": "37364204974d435212d756e5df518f5c31150ebba8f1fb62cd531894c7eedfdf",
+    "benchmark_results/v6/s3.2/protected_baseline.json": "b3a139360453b15c01b9c3ed8ecb47c1242ba8b7cf0910773ca596da0fa58255",
+    "benchmark_results/v6/s3.2/raw_results.jsonl": "6c74e21e65eaeaf44e8fe0aeb86fbdb2e77585ffbb9dde259abde9c6d9226b23",
+    "benchmark_results/v6/s3.2/reproduce.md": "d0bfe5fb59d6330c91e928bc849054daf5a84c80788dcd5c747ad7e213afcd26",
+    "benchmark_results/v6/s3.2/summary.json": "b0a7d5c5c78ed7e590540746c3285b12b48bc9be0e933ef9b04bd9105fd62a12",
+    "benchmark_results/v6/s3.3a/manifest.json": "93e27e9210d2452ca8b908d700523b50ab9c71b8300b7591c11e8ab72876ea04",
+    "benchmark_results/v6/s3.3a/negative_and_recovery.json": "3ee36256eed05d6c37d62553b41afa80a99c381a1a016156b72552b415425742",
+    "benchmark_results/v6/s3.3a/raw_results.jsonl": "009e29573c25f29f9451bd879a6ce64f5c0256ef09610d9285b34934d04d97ce",
+    "benchmark_results/v6/s3.3a/reproduce.md": "4e5060cc139f0bbefa8d32c879679e538b066c0a998333a7294b1840f4cf7f66",
+    "benchmark_results/v6/s3.3a/runtime.json": "dd54f00b1d979a15ed0778b6c8796e03b98e76f69981b29a5b982c069e049d27",
+    "benchmark_results/v6/s3.3a/summary.json": "e9d6e8a0ab59c029d61ad49625e55ca99c0da3d610fefecfdf12f2dcc24859be",
+    "benchmark_results/v6/s3.3a/verification.json": "a6f2f43fb5042f53d34507bd563992b75500b3d841ec27f6beab8eddc23156c8",
+    "benchmark_results/v6/s3.3b/manifest.json": "42c5e223872e1dd74da634740d1dbfcba5558ea2c2eecfce7c4dfd398ab6952d",
+    "benchmark_results/v6/s3.3b/raw_results.jsonl": "eb8d3111281ed35cb7921665713476294d4e2cf6fba22ee8b4b7c4e50bc5eaeb",
+    "benchmark_results/v6/s3.3b/reproduce.md": "2a2299330434dde43e9ccb32524d0909ce289af4bcac35f9ad3b6aba3a0ff02a",
+    "benchmark_results/v6/s3.3b/summary.json": "49688e17ae7fb9064389cb2e2966e43aba70d38f9da93c44347a96c70ae3de23",
+    "benchmark_results/v6/s3.3b/verification.json": "b33e14f43d5eb6c75049bb8664e281b919b38716119f7a0464afb4a7e3bbe837",
+    "docs/integration/v6/baseline-results.md": "301728a729f0f68786e5bf1a17dfa8e7e7699878011d79db80fe9baff2f77cd8",
+    "docs/integration/v6/core-inventory.json": "0dc5364f241e77ad088242a75dbdbc5a4c5dbde31f070f57298715e8c81e36a0",
+    "docs/integration/v6/implementation-plan.md": "2d2daf7746d910d33f3aad9ad7d8fa512e6e3895b16c2c687d8183fa52e092c3",
+    "docs/integration/v6/integration-audit.md": "39a653b2813eb1e565e980df4b78661abac68524303d2bfb2f05a6692633110b",
+    "docs/integration/v6/integration-contract.md": "b3253edd2eac79e2dc5a4a97df7967e2265427f4a2bd64d1321d36a07b64f70f",
+    "docs/integration/v6/m1-report.md": "2585af857fb586cb898269cd882ce592d39eb0f802c86595fb1f14e5f0b30326",
+    "docs/integration/v6/m1.1-qualification-matrix.md": "aa7dfdb6852d848c8242a10f7268f9991f09ddb4b5578504cf64ca1ddc0fef37",
+    "docs/integration/v6/m1.1-report.md": "8a9f0e885ac285049850f4ddcc884e758b5e0ff152d0abed07374af5d16300a0",
+    "docs/integration/v6/qualification-matrix.md": "a0a31888c2d881e99a60a0bab9bb53f893fadf4a538cea0ab8184525eeb014cb",
+    "docs/integration/v6/report.md": "a5760ed0eb5e6d6702ee5f2deb59776c5299f0021b346dbea163afaf60f74b67",
+    "docs/integration/v6/s1-capability-inventory.json": "f5534f78f0dce17ad9aa826cc350356e724e5b6f4a4f82954c237f5c1279f64a",
+    "docs/integration/v6/s1-qualification-matrix.md": "2bf3133040c5f1e603f2d75b17500dd966589528a03f5fc5c8c228d776082ee5",
+    "docs/integration/v6/s1-report.md": "71836d8369047f1f20db3f505aa68b78bfee443fdf279905241b6ae02b68b6ec",
+    "docs/integration/v6/s2.1-qualification-matrix.md": "12f2d781cf5866cc6b84b2818d05743835422ab73851641276a18720852942d5",
+    "docs/integration/v6/s2.1-report.md": "a490259a5d1fcb756f479f83846b58b9b453ebf7b10a8bd2e55191b2a495502d",
+    "docs/integration/v6/s2.1-runtime-contract.md": "9aed6c0dc86598b0e32f183355bc13b30a6ee81c40a9751d62e57fc98377bff4",
+    "docs/integration/v6/s2.2-mutation-contract.md": "53a2065ff38c8e3da8fa255a5d5c3e79fefbfd675a5e42ebad071471cd695ae1",
+    "docs/integration/v6/s2.2-mutation-design.md": "98928227db871b80992674f035fca227d4301010f2af3ff1891e52b83cfa64b9",
+    "docs/integration/v6/s2.2-qualification-matrix.md": "fd7aa19e6393d824567a374177783bf889ca360d665b0aa86d1325d402211385",
+    "docs/integration/v6/s2.2-report.md": "77d1c5ada097c60cdbf5580a1be8b5f277122dfe8788cba5bbe88665dafb5722",
+    "docs/integration/v6/s2.3-confirmation-contract.md": "0e3b4f4078edcc683ee14f283b5cc3cdceed33ffa0397974a894113aa1418dc0",
+    "docs/integration/v6/s2.3-qualification-matrix.md": "301202e4bd74fe27d759ffae673a4095cbf6f4c347a33826a39370e8d8bb499e",
+    "docs/integration/v6/s2.3-report.md": "482cc5d9c967b28580a2ce3da7630817b16d307273dd22e711b1fdf2c2dc3c43",
+    "docs/integration/v6/s2.3-worker-trust.md": "cb411af492852b6a35d9ea2653d9d2e09d54e8d1f32856a6439dcb8f39b1afc4",
+    "docs/integration/v6/s3.1-capability-matrix.json": "3e487de85717d97421191cc416a8592052fe7076ab185cb48f8e8e434680e401",
+    "docs/integration/v6/s3.1-protocol-design.md": "09e17a5ee4fa34b29df137abf1b00175d4adf98582f6e6dc46659528763e270f",
+    "docs/integration/v6/s3.1-qualification-matrix.md": "ee57091d7ddb70e6c58680cc041b6d8b95609a480f4c2fa933c1508072f58072",
+    "docs/integration/v6/s3.1-report.md": "a99ed50c1d80fa4f9229a3f7995f043b4a7677a8e1998fca5b441391d968702a",
+    "docs/integration/v6/s3.1-settings-inventory.json": "ec86993d7c39049bde6815257fb8570bc392f9b05a91730e636420383c44c084",
+    "docs/integration/v6/s3.1-trust-review.md": "77f4287929b13515efa905f7154d57d1ce2fc1d8e8dd49563e01e8e79cfea7eb",
+    "docs/integration/v6/s3.2-capability-inventory.json": "9c767691b8ea61b3ae122923524ad28fa6885d76eb0e94a8edc88d2ec104deef",
+    "docs/integration/v6/s3.2-hakuspace.patch": "3d868a4caf13a6356b88ffb7717bcfb03c3f74de77d6faa02199dd54439c55a0",
+    "docs/integration/v6/s3.2-implementation-plan.md": "e9ccff0bc4f498f1386da70206b5057d04cf1237463ccbdbb8e1475601bc6e6d",
+    "docs/integration/v6/s3.2-protocol-contract.md": "35181792ef6bd6f627ee0019fc312ac8907ba843dcad885506271107ab2fa6f9",
+    "docs/integration/v6/s3.2-qualification-matrix.md": "9839b36c9f7b45df65ded40d6671362e629835a48423fcc3146b5a7d1ff21911",
+    "docs/integration/v6/s3.2-report.md": "729e909e959a26716d76ded7ebf2476687c6167cd4530a5ff32e4a0fed862d46",
+    "docs/integration/v6/s3.2-schema-parity.md": "298a1a7c29d960fd72c41c5a81fc2d81cb6b97ad848e3ed5e838eda424e31daa",
+    "docs/integration/v6/s3.2a-publication-evidence.json": "a99c2bc3275b3966b8adb63814b20d1a247c090c673b3344b3a0fd99cf502756",
+    "docs/integration/v6/s3.2a-qualification-matrix.md": "53e4ad3817b8671c285a70d9065fb31408f9bdd4fc43fbe5e5165c0e8adfae23",
+    "docs/integration/v6/s3.2a-report.md": "f9b354a7aa3bfd6481421d435e6a3f42397b94e6f73cd748c6a0e9df6d2d0a6e",
+    "docs/integration/v6/s3.3a-capability-inventory.json": "226c6b20f1e300d37668d4ad54a0206f801567dfaf7a15a948f0deecf5e97985",
+    "docs/integration/v6/s3.3a-hakuspace.patch": "afa12087f310c3939ca16c50cdbe66c4d4612d5ea2b8e73d7e4b14ae3b97896e",
+    "docs/integration/v6/s3.3a-mutation-contract.md": "d67d2a6e3faf169915f65511ceb938bcee61b4cebc8e8e1e8abaed2ea5c2bab4",
+    "docs/integration/v6/s3.3a-qualification-matrix.md": "9508209f22ff517001f0d16a1c70219a2852e457b2a173a090ddb5ecec50a6f9",
+    "docs/integration/v6/s3.3a-report.md": "5895879514977626107ef7858062281056eee60509b08f91a487f37f40070967",
+    "docs/integration/v6/s3.3a-runtime-contract.md": "215a36d66b56cf87daa7460fbeeeb4bbff7c8c30493c291467f107a147e83d21",
+    "docs/integration/v6/s3.3a.1-publication-evidence.json": "f892d3abe19acdcf2ab0c33274cbdfd08bbcf47c845442d97d90daa3077b7382",
+    "docs/integration/v6/s3.3a.1-qualification-matrix.md": "2c3d16c30c6c8fb4d45c36bc431ed147fec2bfdd189a2ed1f3bc09a7dead85c9",
+    "docs/integration/v6/s3.3a.1-report.md": "1344e07384fea219fe7240549eb267466fd3f1f86e790b3a9acf33adbbf1be32",
+    "docs/integration/v6/s3.3b-capability-inventory.json": "21a1f0054eae12525a23e42319f5d0036489a3d00cafa2063c638c468e3c8d8d",
+    "docs/integration/v6/s3.3b-domain-design.md": "1751ed197b3e1a8b5d147b1af1e1db0ced9c6d5c8f2fa3424e504ef0ecf3c74e",
+    "docs/integration/v6/s3.3b-geometry-evidence.md": "f1d920c4a4372a6eb02291e58fb7385954d7674f55992e4712f3504a09569f8b",
+    "docs/integration/v6/s3.3b-hakuspace.patch": "a58c8e37e0ee815ffb1b563825131943610d28744bdef41307dc0833a679bb7f",
+    "docs/integration/v6/s3.3b-mutation-contract.md": "16e88560e7b8523253aae45ba644a370280e4fb49a27152f9c3830d2e72e4e6e",
+    "docs/integration/v6/s3.3b-qualification-matrix.md": "138412c2274d801ede1b45527969d549723c644336c9e4999c41026acb15c9f0",
+    "docs/integration/v6/s3.3b-report.md": "af55fc3c34a8bff96d55561fecf14b0596dbe7ce56a3a9919e5ee89343a9e4e9",
+    "docs/integration/v6/s3.3b-runtime-contract.md": "9d9461434babab7e0c00c2a10f7653908038ba02a2f57eea8249a8aa4c811f4c",
+    "docs/integration/v6/s3.3b.1-publication-evidence.json": "48e9f8ecf15593f4d5bd3cd185266f8d70a02a11d96a3fe90cd4644859141785",
+    "docs/integration/v6/s3.3b.1-qualification-matrix.md": "464950be36249ecdd1ce847ed791020bac7d41d57e3cac073f366b7bfaf044c9",
+    "docs/integration/v6/s3.3b.1-report.md": "9eb6b3d10e41eaad25d896089ebd88c2a0f772be5bfd5c60ee30aa77cf84b687",
+    "docs/integration/v6/settings-inventory.json": "fb27c32a642e8c543d52e7d4c0a4c49ccad084e773cf6641fd0011ee946efa8a"
+  },
+  "regression": {
+    "hakuspace": {
+      "exit": 0,
+      "log_sha256": "1f0c1dcb8a582690c1fad3f4f92cf51c68d5e986b260a55f9aaf443330bf3fec",
+      "skipped": 0,
+      "tests": 57
+    },
+    "leftbar-contract": {
+      "exit": 0,
+      "log_sha256": "f5e456c79517239393d009e367523096e33853046e1c11880ef1345b5c580c82",
+      "skipped": 0,
+      "tests": 7
+    },
+    "leftbar-reservations": {
+      "exit": 0,
+      "log_sha256": "e3ce89bffe9123cd310e82e69d6a794e4036f0a25741d8b537f18a5b821a084d"
+    },
+    "leftbar-runtime": {
+      "exit": 0,
+      "log_sha256": "8ad25a545863b0f1f42fc4a94ff74ce08391473e21fc28402ae6134df64c0b7e"
+    },
+    "new-client-old-native": {
+      "exit": 0,
+      "log_sha256": "dfdb2f13f144b1074e9c8339460a36e3ade16a778a2b21fec5547f9a99c28236",
+      "skipped": 0,
+      "tests": 1
+    },
+    "offline312": {
+      "eval_passed": 28,
+      "exit": 0,
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1"
+    },
+    "offline314": {
+      "eval_passed": 28,
+      "exit": 0,
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1"
+    },
+    "old-client-new-native": {
+      "exit": 0,
+      "log_sha256": "1bf40ad6ace8a051864fabd7d11f4b530e73a3754cbeaa76a5a64f2dd75b87c0",
+      "skipped": 0,
+      "tests": 1
+    },
+    "old-client-old-native": {
+      "exit": 0,
+      "log_sha256": "4ff133405a803db408af7cdbaa0c8c42aaa0fafe1e06c7bf3691c88b3f142b3a",
+      "skipped": 0,
+      "tests": 1
+    },
+    "paired312": {
+      "exit": 0,
+      "log_sha256": "e12d272a78d9bd6772b45bccbb72415e5827de46c26b11c3015bd550a95b4da4",
+      "skipped": 0,
+      "tests": 286
+    },
+    "paired314": {
+      "exit": 0,
+      "log_sha256": "c933e8c22079ca9cd7feeb4cf4f1a3c5a10c5595b54c702a648e712d5c4940a5",
+      "skipped": 0,
+      "tests": 286
+    },
+    "standalone": {
+      "exit": 0,
+      "log_sha256": "6b4d88fa375b4872c47d192c5fc4af24f71baabd6bedf9ca15041a31ba0e4e7b",
+      "skipped": 18,
+      "tests": 286
+    },
+    "tray": {
+      "exit": 0,
+      "log_sha256": "1bdab7140a616ae5ad9032f812ecd2b52af8e33350935d81ad527151fd0428ff"
+    }
+  }
+}
