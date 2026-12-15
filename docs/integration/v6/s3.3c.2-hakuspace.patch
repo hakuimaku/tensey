@@ -1,0 +1,1180 @@
+diff --git a/src/core/.hakuspace-settings-owner.json b/src/core/.hakuspace-settings-owner.json
+index d35a9e0..751b1e3 100644
+--- a/src/core/.hakuspace-settings-owner.json
++++ b/src/core/.hakuspace-settings-owner.json
+@@ -3,6 +3,6 @@
+   "owner": "hakuspace",
+   "provider": "hakuspace.hikai.shell",
+   "role": "settings-owner-worker",
+-  "sha256": "993f2bda54beb264a99cf887dd15d37df999a4809a265d4b381c51f19e8d7f9d",
++  "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17",
+   "version": 1
+ }
+diff --git a/src/core/.hakuspace-settings.json b/src/core/.hakuspace-settings.json
+index e1008c5..20040fc 100644
+--- a/src/core/.hakuspace-settings.json
++++ b/src/core/.hakuspace-settings.json
+@@ -1,6 +1,6 @@
+ {
+   "owner": "hakuspace",
+   "provider": "hakuspace.hikai.shell",
+-  "sha256": "993f2bda54beb264a99cf887dd15d37df999a4809a265d4b381c51f19e8d7f9d",
++  "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17",
+   "version": 1
+ }
+diff --git a/src/core/hikai/hikai_settings_ctl.py b/src/core/hikai/hikai_settings_ctl.py
+index 559a01b..c67a53e 100755
+--- a/src/core/hikai/hikai_settings_ctl.py
++++ b/src/core/hikai/hikai_settings_ctl.py
+@@ -196,7 +196,15 @@ SOUND_VOLUME_ID = "shell.sound.volume"
+ EXTENDED_RUNTIME_IDS = (*RUNTIME_IDS, "shell.sound.system", "shell.sound.panels")
+ CHROME_IDS = ("shell.topbar.clock", "shell.topbar.windowTitle", "shell.dock.showTrash", "shell.dock.showDevices")
+ CHROME_PROVIDER = "hakuspace.hikai.chrome"
++DOCK_DEVICES = "shell.dock.showDevices"
++HOVER_LIFT = "shell.dock.hoverLift"
++HOVER_SCALE = "shell.dock.hoverScale"
++TAB_STYLE = "shell.chrome.hakuMenuTabStyle"
++VISUAL_IDS = (HOVER_LIFT, HOVER_SCALE, TAB_STYLE)
++VISUAL_DOMAIN = "visual-effects"
++VISUAL_PROVIDER = "hakuspace.hikai.visual-effects"
+ RUNTIME_DOMAINS = {"sound": EXTENDED_RUNTIME_IDS, "geometry": GEOMETRY_IDS}
++QUERY_DOMAINS = {**RUNTIME_DOMAINS, "chrome": CHROME_IDS, VISUAL_DOMAIN: VISUAL_IDS}
+ FIXTURE_MUTATION_IDS = ("shell.sound.volume", "shell.sound.controls", "shell.sound.hover")
+ OWNER_MUTATION_IDS = (*FIXTURE_MUTATION_IDS, "shell.sound.system", "shell.sound.panels")
+ MUTATION_TARGETS = {
+@@ -211,6 +219,9 @@ MUTATION_TARGETS = {
+     "shell.topbar.windowTitle": ("topbar", "windowTitle", "chrome"),
+     "shell.dock.showTrash": ("dock", "showTrash", "chrome"),
+     "shell.dock.showDevices": ("dock", "showDevices", "chrome"),
++    HOVER_LIFT: ("dock", "hoverLift", VISUAL_DOMAIN),
++    HOVER_SCALE: ("dock", "hoverScale", VISUAL_DOMAIN),
++    TAB_STYLE: ("chrome", "hakuMenuTabStyle", VISUAL_DOMAIN),
+ }
+ RUNTIME_PROVIDER = "hakuspace.hikai.sound"
+ REVISION = re.compile(r"sha256:[a-f0-9]{64}", re.ASCII)
+@@ -869,8 +880,60 @@ def valid_frame(frame):
+     return True
+ 
+ 
++def accepted_visual(setting, value):
++    return FIELDS[setting].accepts(value)
++
++
++def visual_number(value, maximum):
++    return type(value) in (float, int) and 0 <= value <= maximum
++
++
++def visual_consumer(row, setting):
++    if (type(row) is not dict or type(row.get("output")) is not str
++            or not re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", row["output"])
++            or type(row.get("idle")) is not bool or type(row.get("shown")) is not bool):
++        return False
++    common = {"output", "host", "idle", "shown"}
++    if setting in (HOVER_LIFT, HOVER_SCALE):
++        flags = {"moving", "input_safe"}
++        numbers = set("size slot_width slot_height icon_width pointer_width pointer_height headroom padding viewport_width viewport_height mask_width mask_height".split())
++        return (row.keys() == common | numbers | flags | {"lift", "scale", "influence", "icon_lift", "icon_scale", "pointer_y"}
++                and row["host"] in ("dock", "bottom") and all(type(row[k]) is bool for k in flags)
++                and accepted_visual(HOVER_LIFT, row["lift"]) and accepted_visual(HOVER_SCALE, row["scale"])
++                and all(visual_number(row[k], 16384) for k in numbers)
++                and visual_number(row["influence"], 1) and visual_number(row["icon_lift"], 48)
++                and visual_number(row["icon_scale"], 2) and row["icon_scale"] >= 1
++                and type(row["pointer_y"]) in (float, int) and -200 <= row["pointer_y"] <= 0)
++    return (setting == TAB_STYLE
++            and row.keys() == common | {"style", "page", "underline", "pill", "indicator_width", "indicator_height"}
++            and row["host"] in ("menu", "bottom") and accepted_visual(TAB_STYLE, row["style"])
++            and row["page"] in ("menu", "performance") and type(row["underline"]) is bool and type(row["pill"]) is bool
++            and visual_number(row["indicator_width"], 16384) and visual_number(row["indicator_height"], 1024))
++
++
++def visual_matches(row, setting, value):
++    if setting in (HOVER_LIFT, HOVER_SCALE):
++        size = row["size"]
++        lift, scale, influence = row["lift"], row["scale"], row["influence"]
++        headroom = lift + size * scale / 100
++        def near(actual, expected):
++            return abs(actual - expected) <= 0.02
++        settled = row["moving"] or (near(row["icon_lift"], influence * lift)
++                                    and near(row["icon_scale"], 1 + influence * scale / 100))
++        return (row["lift" if setting == HOVER_LIFT else "scale"] == value
++                and size > 0 and row["viewport_width"] > 0 and row["viewport_height"] > 0
++                and near(row["slot_width"], size + 16) and near(row["slot_height"], size + 13)
++                and near(row["icon_width"], size * row["icon_scale"]) and settled
++                and near(row["headroom"], headroom + 4) and near(row["padding"], size * scale / 200)
++                and near(row["pointer_width"], row["slot_width"]) and near(row["pointer_y"], -headroom)
++                and near(row["pointer_height"], row["slot_height"] + headroom)
++                and (not row["shown"] or row["input_safe"] and row["mask_width"] > 0 and row["mask_height"] > 0))
++    return (row["style"] == value and row["underline"] is (value == "underline") and row["pill"] is (value == "pill")
++            and row["indicator_width"] > 0 and row["indicator_height"] > 0 and row["shown"])
++
++
+ def valid_chrome_consumer(row, ident):
+-    devices = ident == CHROME_IDS[-1]
++    devices = ident == DOCK_DEVICES
+     host = ("top", "left", "bottom") if ident.startswith("shell.topbar.") else ("bottom", "dock")
+     return (type(row) is dict and row.keys() == set("output host shown policy visible available count".split()) | ({"eligible"} if devices else set())
+             and type(row["output"]) is str and re.fullmatch(r"[A-Za-z0-9_.:-]{1,64}", row["output"])
+@@ -879,8 +942,9 @@ def valid_chrome_consumer(row, ident):
+             and (type(row["eligible"]) is int and 0 <= row["eligible"] <= 1024 if devices else row["count"] == 0))
+ 
+ 
+-def validate_geometry_sample(sample, session, nonce, ids, started_ms, *, chrome=False):
+-    validate_sample_envelope(sample, session, nonce, started_ms, CHROME_PROVIDER if chrome else GEOMETRY_PROVIDER, RUNTIME_VERSION, "stable")
++def validate_geometry_sample(sample, session, nonce, ids, started_ms, *, chrome=False, visual=False):
++    provider = VISUAL_PROVIDER if visual else CHROME_PROVIDER if chrome else GEOMETRY_PROVIDER
++    validate_sample_envelope(sample, session, nonce, started_ms, provider, RUNTIME_VERSION, "stable")
+     if (type(sample["stable"]) is not bool or type(sample["settings"]) is not list
+             or len(sample["settings"]) != len(ids)):
+         raise RuntimeObservationError("invalid_runtime_response")
+@@ -894,7 +958,9 @@ def validate_geometry_sample(sample, session, nonce, ids, started_ms, *, chrome=
+         if ident == BASE_RADIUS:
+             if len(consumer) != 4 or any(type(x) is not int or not 0 <= x <= 96 for x in consumer):
+                 raise RuntimeObservationError("invalid_runtime_response")
+-        elif (len(consumer) > 8 or not all(valid_chrome_consumer(frame, ident) if chrome else valid_frame(frame) for frame in consumer)
++        elif (len(consumer) > 8
++              or not all(visual_consumer(frame, ident) if visual else valid_chrome_consumer(frame, ident) if chrome else valid_frame(frame)
++                         for frame in consumer)
+               or len({frame["output"] for frame in consumer}) != len(consumer)):
+             raise RuntimeObservationError("invalid_runtime_response")
+ 
+@@ -914,11 +980,14 @@ def classify_geometry(ident, preference, obs, runtime):
+     value = preference["value"]
+     consumer = obs["consumer"]
+     chrome = ident in CHROME_IDS
+-    if chrome:
++    visual = ident in VISUAL_IDS
++    if visual:
++        agrees = bool(consumer) and all(visual_matches(row, ident, value) for row in consumer)
++    elif chrome:
+         def matches(host):
+             if host["policy"] is not value or host["visible"] and not (value and host["shown"]):
+                 return False
+-            if ident == CHROME_IDS[-1]:
++            if ident == DOCK_DEVICES:
+                 return host["count"] == (host["eligible"] if value else 0) and host["visible"] is (host["shown"] and host["count"] > 0)
+             return host["visible"] is (value and host["shown"])
+ 
+@@ -936,11 +1005,11 @@ def classify_geometry(ident, preference, obs, runtime):
+         (runtime["conflicted"], "conflict", "store_conflict"),
+         (not runtime["ready"] or runtime["invalid"], "unverified", "store_unavailable"),
+         (runtime["loading"] or runtime["saving"] or runtime["pending"], "unverified", "store_busy"),
+-        (not runtime["stable"], "unverified", "chrome_unsettled" if chrome else "geometry_unsettled"),
++        (not runtime["stable"], "unverified", "chrome_unsettled" if chrome or visual else "geometry_unsettled"),
+         (obs["draft"] or not obs["dependencies_clean"], "unverified", "draft_active"),
+         (runtime["correlation"] != "matched", "unverified", runtime["correlation"]),
+         (runtime["source"] != "persisted", "unverified", "revision_unavailable"),
+-        (chrome and not consumer, "unverified", "consumer_absent"),
++        ((chrome or visual) and not consumer, "unverified", "consumer_absent"),
+         (obs["value"] != value or not agrees, "unverified", "consumer_mismatch"),
+     )
+     for condition, status, reason in checks:
+@@ -949,9 +1018,9 @@ def classify_geometry(ident, preference, obs, runtime):
+     return {"status": "verified", "reason": "configured_consumer", "value": value}
+ 
+ 
+-def runtime_observation(ids, source, revision, *, extended=False, geometry=False, chrome=False):
++def runtime_observation(ids, source, revision, *, extended=False, geometry=False, chrome=False, visual=False):
+     count = [0]
+-    frame_domain = chrome or geometry
++    frame_domain = chrome or geometry or visual
+     sample_version = 2 if extended and not frame_domain else RUNTIME_VERSION
+     try:
+         env, config = runtime_environment()
+@@ -965,14 +1034,15 @@ def runtime_observation(ids, source, revision, *, extended=False, geometry=False
+             identity = process_identity(session[2], executable)
+             nonce = secrets.token_hex(16)
+             started_ms = time.time_ns() // 1_000_000
+-            endpoint = "hikaiChromeObservation" if chrome else "hikaiGeometryObservation" if geometry else "hikaiSettingsObservation"
++            endpoint = ("hikaiVisualObservation" if visual else "hikaiChromeObservation" if chrome
++                        else "hikaiGeometryObservation" if geometry else "hikaiSettingsObservation")
+             sample = quickshell_command(fd, ["ipc", "--id", session[0], "call", endpoint,
+                                              f"observeV{sample_version}", nonce, ",".join(ids)], env, deadline, count,
+                                        12288 if frame_domain else 4096)
+             if selected_session() != session or process_identity(session[2], executable) != identity:
+                 raise RuntimeObservationError("runtime_session_changed")
+         if frame_domain:
+-            validate_geometry_sample(sample, session, nonce, ids, started_ms, chrome=chrome)
++            validate_geometry_sample(sample, session, nonce, ids, started_ms, chrome=chrome, visual=visual)
+         else:
+             validate_runtime_sample(sample, session, nonce, ids, started_ms, sample_version)
+         if sample["canonical"] is False:
+@@ -1246,8 +1316,8 @@ def qualification_journal(authority=None):
+             raise MutationError("qualification_disabled")
+         activation = journal_read(directory, "activation.json")
+         required = {"runtime", "boot_id", "authority_hash", "session", "owner_pid", "owner_start", "root", "mode", "sha256"}
+-        if (not required <= activation.keys() <= required | {"geometry", "chrome"}
+-                or any(key in activation and activation[key] is not True for key in ("geometry", "chrome"))
++        if (not required <= activation.keys() <= required | {"geometry", "chrome", "visual_effects"}
++                or any(key in activation and activation[key] is not True for key in ("geometry", "chrome", "visual_effects"))
+                 or activation["runtime"] != str(runtime)
+                 or activation["boot_id"] != Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+                 or not INSTANCE_ID.fullmatch(activation["session"])
+@@ -1350,33 +1420,35 @@ def qualified_mutation_snapshot(setting_id):
+         raise MutationError("canonical_document_required")
+     runtime, observations = mutation_runtime(setting_id, source, revision)
+     state = mutation_effective(setting_id, raw, values, source, observations, runtime)
+-    if state["status"] != "verified" or runtime.get("compositor") != "niri":
++    if (state["status"] != "verified" or runtime.get("compositor") != "niri"
++            or setting_id in VISUAL_IDS and not all(row["idle"] for row in observations[setting_id]["consumer"])):
+         raise MutationError("runtime_ineligible")
+     return state["value"], revision, runtime
+ 
+ 
+ def mutation_runtime(setting_id, source, revision):
+     return runtime_observation((setting_id,), source, revision, extended=setting_id not in RUNTIME_IDS,
+-                               geometry=setting_id in GEOMETRY_IDS, chrome=setting_id in CHROME_IDS)
++                               geometry=setting_id in GEOMETRY_IDS, chrome=setting_id in CHROME_IDS, visual=setting_id in VISUAL_IDS)
+ 
+ 
+ def mutation_effective(ident, raw, values, source, observations, runtime):
+-    if ident in (*GEOMETRY_IDS, *CHROME_IDS):
++    if ident in (*GEOMETRY_IDS, *CHROME_IDS, *VISUAL_IDS):
+         row = scalar_value(ident, raw, values, source)
+         return classify_geometry(ident, row["preference"], observations.get(ident), runtime)
+     return classify_effective(setting_value(ident, raw, values, source), observations.get(ident), runtime)
+ 
+ 
+-def mutation_ids(qualified, geometry=False, chrome=False):
++def mutation_ids(qualified, geometry=False, chrome=False, visual=False):
+     if not qualified:
+         return FIXTURE_MUTATION_IDS
+-    return (*OWNER_MUTATION_IDS, *(GEOMETRY_IDS if geometry else ()), *(CHROME_IDS if chrome else ()))
++    return (*OWNER_MUTATION_IDS, *(GEOMETRY_IDS if geometry else ()), *(CHROME_IDS if chrome else ()),
++            *(VISUAL_IDS if visual else ()))
+ 
+ 
+-def validate_mutation_target(setting_id, value, *, qualified=False, geometry=False, chrome=False):
+-    if setting_id not in mutation_ids(qualified, geometry, chrome):
++def validate_mutation_target(setting_id, value, *, qualified=False, geometry=False, chrome=False, visual=False):
++    if setting_id not in mutation_ids(qualified, geometry, chrome, visual):
+         raise MutationError("unsupported_setting")
+-    section, key, domain = MUTATION_TARGETS[setting_id]
++    _, key, _ = MUTATION_TARGETS[setting_id]
+     if not FIELDS[setting_id].accepts(value):
+         raise MutationError("invalid_target")
+     return key
+@@ -1397,7 +1469,7 @@ def preview_mutation(directory, request, activation=None):
+     setting_id, target = request["setting"], request["target"]
+     geometry = bool(activation and activation.get("geometry"))
+     validate_mutation_target(setting_id, target, qualified=activation is not None, geometry=geometry,
+-                             chrome=bool(activation and activation.get("chrome")))
++                             chrome=bool(activation and activation.get("chrome")), visual=bool(activation and activation.get("visual_effects")))
+     if request["channel"] not in (MUTATION_CHANNELS if activation is None else OWNER_CHANNELS):
+         raise MutationError("invalid_channel")
+     previous, revision, runtime = qualified_mutation_snapshot(setting_id)
+@@ -1412,11 +1484,17 @@ def preview_mutation(directory, request, activation=None):
+     with mutation_lock(directory, monotonic_ms() + 250, "journal_busy"):
+         reserve_journal_slot(directory, operation["client"])
+         store_operation(directory, operation)
+-    limits = (scalar_definition(setting_id, FIELDS[setting_id]) if setting_id in (*GEOMETRY_IDS, *CHROME_IDS) else setting_definition(setting_id))["constraints"]
+-    effect = "configured_chrome_visibility" if setting_id in CHROME_IDS else "configured_geometry_consumer" if setting_id in GEOMETRY_IDS else "configured_sound_consumer"
++    domain = MUTATION_TARGETS[setting_id][2]
++    definition = setting_definition(setting_id) if domain == "sound" else scalar_definition(setting_id, FIELDS[setting_id])
++    effect, dependency = {
++        "sound": ("configured_sound_consumer", "sound_enabled"),
++        "geometry": ("configured_geometry_consumer", "settled_geometry"),
++        "chrome": ("configured_chrome_visibility", "settled_chrome_host"),
++        VISUAL_DOMAIN: ("configured_visual_effect", "idle_visual_consumer"),
++    }[domain]
+     return {**operation_result(operation), "preview": {"challenge": challenge, "no_op": previous == target,
+-            "constraints": limits, "effect": effect,
+-            "dependency": "settled_chrome_host" if setting_id in CHROME_IDS else "settled_geometry" if setting_id in GEOMETRY_IDS else "sound_enabled", "target_draft": False, "unrelated_draft": runtime["dirty"],
++            "constraints": definition["constraints"], "effect": effect, "dependency": dependency,
++            "target_draft": False, "unrelated_draft": runtime["dirty"],
+             "conflict": False, "eligible": True}}
+ 
+ 
+@@ -1608,7 +1686,7 @@ def guarded_publication(journal, operation, spec, parent):
+         ident = operation["setting"]
+         section, key, domain = MUTATION_TARGETS[ident]
+         validate_mutation_target(ident, operation["target"], qualified=operation["channel"] in OWNER_CHANNELS,
+-                                 geometry=domain == "geometry", chrome=domain == "chrome")
++                                 geometry=domain == "geometry", chrome=domain == "chrome", visual=domain == VISUAL_DOMAIN)
+         if revision != operation["revision"] or document[section][key] != operation["previous"]:
+             raise MutationError("stale_revision")
+         if domain == "sound" and document["sound"]["enabled"] is not True:
+@@ -1677,7 +1755,8 @@ def open_worker_journal(qualified, spec, parent):
+             if (spec["session"] != activation["session"] or parent != activation["owner_pid"]):
+                 raise MutationError("invalid_guard")
+             check_qualification_session(activation)
+-            if spec["setting"] not in mutation_ids(True, activation.get("geometry") is True, activation.get("chrome") is True):
++            if spec["setting"] not in mutation_ids(True, activation.get("geometry") is True, activation.get("chrome") is True,
++                                                         activation.get("visual_effects") is True):
+                 raise MutationError("invalid_guard")
+             yield journal
+     else:
+@@ -1695,7 +1774,7 @@ def run_mutation_worker(*, qualified=False):
+             or any(not mutation_token(spec[key]) for key in ("operation", "claim"))
+             or type(spec["owner_pid"]) is not int or type(spec["dispatch_until_ms"]) is not int
+             or not isinstance(spec["revision"], str) or not REVISION.fullmatch(spec["revision"])
+-            or spec["setting"] not in mutation_ids(qualified, geometry=True, chrome=True)):
++            or spec["setting"] not in mutation_ids(qualified, geometry=True, chrome=True, visual=True)):
+         raise MutationError("invalid_guard")
+     parent = spec["owner_pid"]
+     # Keep the worker subordinate to the runtime throughout the publication window.
+@@ -1818,8 +1897,13 @@ def mutation_response(request):
+                 check_qualification_session(activation)
+             before = _quickshell_subprocesses
+             if action != "preview":
+-                existing = load_operation(directory, request["operation"], request["client"])
+-                if existing["setting"] not in mutation_ids(True, activation.get("geometry") is True, activation.get("chrome") is True):
++                if action == "cancel":
++                    existing = load_operation(directory, request["operation"], request["client"])
++                else:
++                    with mutation_lock(directory, monotonic_ms() + 250, "journal_busy"):
++                        existing = load_operation(directory, request["operation"], request["client"])
++                if existing["setting"] not in mutation_ids(True, activation.get("geometry") is True, activation.get("chrome") is True,
++                                                         activation.get("visual_effects") is True):
+                     raise MutationError("unsupported_setting")
+             answer = dispatch_mutation(directory, request, activation)
+             if "operation" in answer:
+@@ -1988,13 +2072,19 @@ def domain_response(request, envelope):
+                 raise SettingsProtocolError("invalid_request_fields")
+             domains = {**RUNTIME_DOMAINS, "chrome": CHROME_IDS} if op == "discover" else RUNTIME_DOMAINS
+             return {**base, "status": "ok", "write": False, "domains": {key: list(ids) for key, ids in domains.items()}}
++        if op == "domain_info":
++            if request.keys() != required | {"domain"}:
++                raise SettingsProtocolError("invalid_request_fields")
++            if domain not in QUERY_DOMAINS:
++                raise SettingsProtocolError("unsupported_setting")
++            return {**base, "status": "ok", "ids": list(QUERY_DOMAINS[domain]), "write": False}
+         if op != "get":
+             raise SettingsProtocolError("unsupported_operation")
+         if request.keys() != required | {"domain", "ids"}:
+             raise SettingsProtocolError("invalid_request_fields")
+-        if domain not in (*RUNTIME_DOMAINS, "chrome"):
++        if domain not in QUERY_DOMAINS:
+             raise SettingsProtocolError("unsupported_setting")
+-        allowed = CHROME_IDS if domain == "chrome" else RUNTIME_DOMAINS[domain]
++        allowed = QUERY_DOMAINS[domain]
+         ids = request["ids"]
+         if (type(ids) is not list or not 1 <= len(ids) <= len(allowed)
+                 or not all(type(item) is str for item in ids) or len(ids) != len(set(ids))):
+@@ -2005,7 +2095,8 @@ def domain_response(request, envelope):
+             raise SettingsProtocolError("preference_override")
+         raw, values, source, revision = preference_snapshot()
+         frame_domain = domain != "sound"
+-        runtime, observed = runtime_observation(ids, source, revision, extended=True, geometry=domain == "geometry", chrome=domain == "chrome")
++        runtime, observed = runtime_observation(ids, source, revision, extended=True, geometry=domain == "geometry",
++                                               chrome=domain == "chrome", visual=domain == VISUAL_DOMAIN)
+         settings = []
+         for ident in ids:
+             row = scalar_value(ident, raw, values, source) if frame_domain else setting_value(ident, raw, values, source)
+diff --git a/src/home/.config/quickshell/hakuspace/components/agent/AgentSurface.qml b/src/home/.config/quickshell/hakuspace/components/agent/AgentSurface.qml
+index ba50e20..f3242af 100644
+--- a/src/home/.config/quickshell/hakuspace/components/agent/AgentSurface.qml
++++ b/src/home/.config/quickshell/hakuspace/components/agent/AgentSurface.qml
+@@ -206,7 +206,7 @@ FocusScope {
+                 text: {
+                     const preview = settingsConfirmation.preview
+                     if (!preview) return ""
+-                    const value = data => preview.unit ? data + preview.unit : data ? "On" : "Off"
++                    const value = data => preview.unit ? data + preview.unit : typeof data === "string" ? data : data ? "On" : "Off"
+                     return "Current " + value(preview.current) + " → Target " + value(preview.target)
+                 }
+                 textFormat: Text.PlainText
+@@ -220,7 +220,9 @@ FocusScope {
+                 text: {
+                     const preview = settingsConfirmation.preview
+                     if (!preview) return ""
+-                    return preview.dependency + "\nEligible · No conflict · " + AgentService.settingsSeconds + "s left"
++                    const choices = preview.constraints?.values
++                    return preview.dependency + (choices ? "\nAllowed values: " + choices.join(", ") : "")
++                        + "\nEligible · No conflict · " + AgentService.settingsSeconds + "s left"
+                         + (preview.unrelated_draft ? "\nOther Settings drafts will be kept." : "")
+                 }
+                 textFormat: Text.PlainText
+diff --git a/src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml b/src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml
+index 84ecc39..bea056d 100644
+--- a/src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml
++++ b/src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml
+@@ -58,6 +58,28 @@ Item {
+     readonly property bool chromeHostShown: shown
+     readonly property string chromeGroup: "dock"
+     property int chromeRegistration: 0
++    readonly property string visualGroup: "dock"
++    readonly property bool visualMounted: active
++    readonly property bool visualIdle: !reorderKey && !terminationKey && !pinMessage && !pendingPin
++        && !viewport.moving && !inputLifetime.pointerInside && !inputLifetime.keyboardLease && !inputLifetime.externallyLeased
++        && !inputLifetime.animationLease && !inputLifetime.focusRestoreLease
++        && !(UiState.activePanel === "appMenu" && UiState.appMenu?.screenName === screenName)
++
++    function visualData() {
++        const first = appSlots.count > 0 ? appSlots.itemAt(0)?.visualIcon : null
++        const icon = first || (trashItem.configuredVisibility ? trashItem : deviceRepeater.itemAt(0))
++        if (!icon) return null
++        const geometry = icon.visualGeometry()
++        const hit = icon.mapToItem(hostWindow.contentItem, 0, geometry.pointer_y)
++        const region = safeRect
++        const covered = hit.x >= region.x - 1 && hit.y >= region.y - 1
++            && hit.x + geometry.pointer_width <= region.x + region.width + 1
++            && hit.y + geometry.pointer_height <= region.y + region.height + 1
++        return Object.assign(geometry, {host: chromeHost, shown: shown, lift: ShellSettingsStore.dockHoverLift,
++            scale: ShellSettingsStore.dockHoverScale, headroom: headroom, padding: hoverPadding,
++            viewport_width: viewport.width, viewport_height: viewport.height, mask_width: region.width,
++            mask_height: region.height, input_safe: covered})
++    }
+     readonly property bool devicesPolicy: ShellSettingsStore.dockShowDevices
+     readonly property var eligiblePlaces: SysStats.mounts.filter(function(mount) {
+         return mount.target && mount.target !== "/" && !/^\/(boot|home|usr|var|etc|nix)(\/|$)/.test(mount.target)
+@@ -305,6 +327,7 @@ Item {
+                 model: apps
+                 delegate: Row {
+                     id: appSlot
++                    readonly property alias visualIcon: appIcon
+                     required property string modelData
+                     readonly property var app: DockApps.renderedApps.find(function(value) { return value.key === appSlot.modelData })
+                     spacing: 4
+diff --git a/src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml b/src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml
+index 768cd9f..fc3bdda 100644
+--- a/src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml
++++ b/src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml
+@@ -39,8 +39,15 @@ Item {
+     // Captured launcher seeds follow the actual lifted artwork inside this fixed slot.
+     readonly property rect iconRect: Qt.rect((width - iconSize * iconScale) / 2,
+         7 - iconLift - iconSize * (iconScale - 1), iconSize * iconScale, iconSize * iconScale)
++    function visualGeometry() {
++        return {size: iconSize, slot_width: width, slot_height: height, icon_width: image.width,
++            pointer_width: pointer.width, pointer_y: pointer.y, pointer_height: pointer.height,
++            influence: hoverWeight, icon_lift: iconLift, icon_scale: iconScale,
++            moving: liftAnimation.running || scaleAnimation.running}
++    }
+     Behavior on iconLift {
+         NumberAnimation {
++            id: liftAnimation
+             duration: HAnimation.buttonHoverDuration
+             easing.type: Easing.BezierSpline
+             easing.bezierCurve: HAnimation.buttonHoverCurve
+@@ -48,6 +55,7 @@ Item {
+     }
+     Behavior on iconScale {
+         NumberAnimation {
++            id: scaleAnimation
+             duration: HAnimation.buttonHoverDuration
+             easing.type: Easing.BezierSpline
+             easing.bezierCurve: HAnimation.buttonHoverCurve
+diff --git a/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuAttachedFlare.qml b/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuAttachedFlare.qml
+index 3f7d695..aa09b5e 100644
+--- a/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuAttachedFlare.qml
++++ b/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuAttachedFlare.qml
+@@ -345,6 +345,7 @@ Item {
+ 
+             HakuMenuRoot {
+                 id: menu
++                screenName: root.modelData?.name ?? ""
+                 anchors.top: parent.top
+                 anchors.horizontalCenter: parent.horizontalCenter
+                 width: root.targetMenuWidth
+diff --git a/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuRoot.qml b/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuRoot.qml
+index db874ae..5e042cb 100644
+--- a/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuRoot.qml
++++ b/src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuRoot.qml
+@@ -58,7 +58,23 @@ FocusScope {
+         if (interactionOwned) Qt.callLater(forcePrimaryFocus)
+         else clearPrimaryFocus()
+     }
+-    Component.onCompleted: syncPage()
++    readonly property string visualGroup: "menu"
++    property string screenName: ""
++    readonly property bool visualMounted: panelOpen && visible
++    readonly property bool visualIdle: !interactionOwned
++    property int chromeRegistration: 0
++
++    function visualData() {
++        return {host: bottomAttached ? "bottom" : "menu", shown: panelOpen && visible,
++            style: tabStyle, page: taskManagerTab ? "performance" : "menu",
++            underline: bottomDivider.visible, pill: tabSelectionPill.targetIndex >= 0,
++            indicator_width: tabSelectionPill.width, indicator_height: tabSelectionPill.height}
++    }
++    Component.onCompleted: {
++        syncPage()
++        chromeRegistration = ChromeSettingsState.attach(root)
++    }
++    Component.onDestruction: ChromeSettingsState.detach(root)
+     Keys.priority: Keys.AfterItem
+     Keys.onPressed: event => {
+         keyboardActivity()
+diff --git a/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml b/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml
+index 563f79d..63246f5 100644
+--- a/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml
++++ b/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml
+@@ -8,6 +8,7 @@ Scope {
+     id: root
+     property bool qualification: false
+     property bool chromeQualification: false
++    property bool visualQualification: false
+     property bool geometryQualification: false
+     property bool legacyFixture: false
+     property string workerPath: ""
+@@ -67,11 +68,13 @@ os.execve(python_fd, ['/usr/bin/python3', '-I', '-S', '-B', '/proc/self/fd/' + s
+             && WM.workspaces.length > 0 && /^wayland(?:-|$)/.test(Qt.platform.pluginName)
+             && (key.startsWith("sound.") ? SoundEffects.enabled && SoundEffects.available && SoundEffects.daemonState === "ready"
+                 : ChromeSettingsState.keys.includes(key) ? qualification && chromeQualification && !!ChromeSettingsState.layoutIdentity(key)
++                : ChromeSettingsState.visualKeys.includes(key) ? qualification && visualQualification && !!ChromeSettingsState.visualIdentity(key)
+                 : qualification && geometryQualification && GeometrySettingsState.stable)
+     }
+ 
+     function layoutIdentity(key) {
+         if (key.startsWith("sound.")) return ""
++        if (ChromeSettingsState.visualKeys.includes(key)) return ChromeSettingsState.visualIdentity(key)
+         return ChromeSettingsState.keys.includes(key) ? ChromeSettingsState.layoutIdentity(key) : GeometrySettingsState.layoutIdentity()
+     }
+ 
+@@ -80,7 +83,7 @@ os.execve(python_fd, ['/usr/bin/python3', '-I', '-S', '-B', '/proc/self/fd/' + s
+         awaitingGrant = false
+         answered = true
+         var accepted = eligible(guardedKey) && ShellSettingsStore.mutationTarget === guardedKey
+-            && ShellSettingsStore.mutationEligible(guardedKey, operation.revision, qualification, geometryQualification, chromeQualification)
++            && ShellSettingsStore.mutationEligible(guardedKey, operation.revision, qualification, geometryQualification, chromeQualification, visualQualification)
+             && (!guardedLayout || layoutIdentity(guardedKey) === guardedLayout)
+         worker.write(cancelRequested ? "cancel\n" : accepted ? "publish\n" : "reject\n")
+     }
+@@ -99,7 +102,7 @@ os.execve(python_fd, ['/usr/bin/python3', '-I', '-S', '-B', '/proc/self/fd/' + s
+                     || !data.setting.startsWith("shell.")) return false
+             const key = data.setting.slice(6)
+             if (!root.eligible(key) || !ShellSettingsStore.guardMutation(key, data.revision, root.qualification,
+-                                                                        root.geometryQualification, root.chromeQualification)) return false
++                                                                        root.geometryQualification, root.chromeQualification, root.visualQualification)) return false
+             root.guardedKey = key
+             root.guardedLayout = layoutIdentity(key)
+             root.operation = Object.assign(data, {owner_pid: Quickshell.processId})
+diff --git a/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml b/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml
+index 1aa4992..2f801d6 100644
+--- a/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml
++++ b/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml
+@@ -99,33 +99,42 @@ Scope {
+     IpcHandler {
+         target: "hikaiChromeObservation"
+         function observeV1(nonce: string, requested: string): string {
+-            const keys = ChromeSettingsState.keys
+-            if (!/^[0-9a-f]{32}$/.test(nonce) || requested.length > 144) return ""
+-            const ids = requested.split(",")
+-            if (ids.length > keys.length || new Set(ids).size !== ids.length ||
+-                    ids.some(id => !id.startsWith("shell.") || !keys.includes(id.slice(6)))) return ""
+-            const store = ShellSettingsStore
+-            const accepted = store.acceptedObservation
+-            return JSON.stringify({
+-                version: 1, provider: "hakuspace.hikai.chrome", nonce: nonce,
+-                instance: Quickshell.instanceId, shell_id: Quickshell.shellId, pid: Quickshell.processId,
+-                shell: AppState.shellBackend, compositor: WM.backendName,
+-                wayland: /^wayland(?:-|$)/.test(Qt.platform.pluginName),
+-                compositor_ready: root.compositorReady,
+-                ready: store.ready, loading: store.loading, saving: store.saving, pending: store.reloadQueued,
+-                dirty: store.dirty, conflicted: !!store.conflictMessage, invalid: store.snapshotInvalid,
+-                canonical: accepted ? accepted.canonical : null,
+-                revision: accepted ? accepted.revision : null, source: accepted ? accepted.source : null,
+-                stable: ChromeSettingsState.settled,
+-                settings: ids.map(id => {
+-                    const key = id.slice(6)
+-                    return {id: id, value: ChromeSettingsState.preference(key, store.values), draft: ChromeSettingsState.draft(key),
+-                            conflict: store.conflicts[key] === true,
+-                            dependencies_clean: ChromeSettingsState.dependenciesClean(),
+-                            consumer: ChromeSettingsState.evidence(key)}
+-                }),
+-                sampled_ms: Date.now()
+-            })
++            return root.chromeSample(nonce, requested, false)
+         }
+     }
++    IpcHandler {
++        target: "hikaiVisualObservation"
++        function observeV1(nonce: string, requested: string): string {
++            return root.chromeSample(nonce, requested, true)
++        }
++    }
++    function chromeSample(nonce, requested, visual) {
++        const keys = visual ? ChromeSettingsState.visualKeys : ChromeSettingsState.keys
++        if (!/^[0-9a-f]{32}$/.test(nonce) || requested.length > 144) return ""
++        const ids = requested.split(",")
++        if (ids.length > keys.length || new Set(ids).size !== ids.length ||
++                ids.some(id => !id.startsWith("shell.") || !keys.includes(id.slice(6)))) return ""
++        const store = ShellSettingsStore
++        const accepted = store.acceptedObservation
++        return JSON.stringify({
++            version: 1, provider: visual ? "hakuspace.hikai.visual-effects" : "hakuspace.hikai.chrome", nonce: nonce,
++            instance: Quickshell.instanceId, shell_id: Quickshell.shellId, pid: Quickshell.processId,
++            shell: AppState.shellBackend, compositor: WM.backendName,
++            wayland: /^wayland(?:-|$)/.test(Qt.platform.pluginName),
++            compositor_ready: root.compositorReady,
++            ready: store.ready, loading: store.loading, saving: store.saving, pending: store.reloadQueued,
++            dirty: store.dirty, conflicted: !!store.conflictMessage, invalid: store.snapshotInvalid,
++            canonical: accepted ? accepted.canonical : null,
++            revision: accepted ? accepted.revision : null, source: accepted ? accepted.source : null,
++            stable: ChromeSettingsState.settled,
++            settings: ids.map(id => {
++                const key = id.slice(6)
++                return {id: id, value: ChromeSettingsState.preference(key, store.values), draft: ChromeSettingsState.draft(key),
++                        conflict: store.conflicts[key] === true,
++                        dependencies_clean: visual ? ChromeSettingsState.visualDependenciesClean(key) : ChromeSettingsState.dependenciesClean(),
++                        consumer: visual ? ChromeSettingsState.visualEvidence(key) : ChromeSettingsState.evidence(key)}
++            }),
++            sampled_ms: Date.now()
++        })
++    }
+ }
+diff --git a/src/home/.config/quickshell/hakuspace/services/AgentService.qml b/src/home/.config/quickshell/hakuspace/services/AgentService.qml
+index 446e698..c1ed7f4 100644
+--- a/src/home/.config/quickshell/hakuspace/services/AgentService.qml
++++ b/src/home/.config/quickshell/hakuspace/services/AgentService.qml
+@@ -456,7 +456,8 @@ QtObject {
+                    && /^[0-9a-f]{32}$/.test(frame.operation) && /^[0-9a-f]{32}$/.test(frame.client)
+                    && (/^shell\.sound\.(volume|hover|controls|system|panels)$/.test(frame.setting)
+                        || /^shell\.(topbar\.(clock|windowTitle)|dock\.(showTrash|showDevices))$/.test(frame.setting)
+-                       || frame.setting === "shell.appearance.baseRadius" || frame.setting === "shell.roundedScreen.radius")
++                       || frame.setting === "shell.appearance.baseRadius" || frame.setting === "shell.roundedScreen.radius"
++                       || typeof frame.setting === "string" && frame.setting.startsWith("shell.") && ChromeSettingsState.visualKeys.includes(frame.setting.slice(6)))
+                    && typeof frame.label === "string" && frame.label.length <= 80
+                    && typeof frame.dependency === "string" && frame.dependency.length <= 80
+                    && frame.eligible === true && frame.conflict === false
+@@ -465,8 +466,23 @@ QtObject {
+             const volume = frame.setting === "shell.sound.volume"
+             const geometry = frame.setting === "shell.appearance.baseRadius" || frame.setting === "shell.roundedScreen.radius"
+             const valid = value => volume || geometry ? Number.isSafeInteger(value) && value >= 0 : typeof value === "boolean"
+-            if (!valid(frame.current) || !valid(frame.target) || frame.unit !== (geometry ? " px" : volume ? "%" : "")) return
+-            if (volume && (frame.current > 100 || frame.target > 100)) return
++            const supportsVisual = ChromeSettingsState.visualKeys.includes(frame.setting.slice(6))
++            if (supportsVisual) {
++                const members = frame.setting === "shell.chrome.hakuMenuTabStyle" ? ["underline", "pill"] : null
++                const max = frame.setting === "shell.dock.hoverLift" ? 48 : 100
++                const unit = members ? "" : max === 48 ? " px" : "%"
++                const constraints = frame.constraints
++                if (!constraints || frame.unit !== unit) return
++                if (members) {
++                    if (Object.keys(constraints).length !== 1 || JSON.stringify(constraints.values) !== JSON.stringify(members)
++                            || !members.includes(frame.current) || !members.includes(frame.target)) return
++                } else if (Object.keys(constraints).length !== 3 || constraints.minimum !== 0 || constraints.maximum !== max
++                        || constraints.quantum !== 1 || ![frame.current, frame.target].every(value =>
++                            Number.isSafeInteger(value) && value >= 0 && value <= max)) return
++            } else {
++                if (!valid(frame.current) || !valid(frame.target) || frame.unit !== (geometry ? " px" : volume ? "%" : "")) return
++                if (volume && (frame.current > 100 || frame.target > 100)) return
++            }
+             _settingsRecovery = {operation: frame.operation, client: frame.client}
+             _settingsExpires = Date.now() + frame.expires_in_ms
+             settingsSeconds = Math.ceil(frame.expires_in_ms / 1000)
+diff --git a/src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml b/src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml
+index 3c0d330..ff3e910 100644
+--- a/src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml
++++ b/src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml
+@@ -5,6 +5,10 @@ import Quickshell
+ QtObject {
+     readonly property var keys: Object.freeze(["topbar.clock", "topbar.windowTitle", "dock.showTrash", "dock.showDevices"])
+     readonly property var inputs: Object.freeze(["chrome.statusEdge", "chrome.barVisibilityMode", "dock.visibilityMode", "dock.exclusiveSpace"])
++    readonly property var visualKeys: Object.freeze(["dock.hoverLift", "dock.hoverScale",
++        "chrome.hakuMenuTabStyle"])
++    readonly property var dockVisualDependencies: Object.freeze([...inputs, "dock.iconSize", "dock.hoverLift",
++        "dock.hoverScale", "dock.showTrash", "dock.showDevices"])
+     property var consumers: []
+     property int sequence: 0
+     property int overflow: 0
+@@ -51,6 +55,32 @@ QtObject {
+         const active = selected(key)
+         return active.length ? JSON.stringify(active.map(item => [item.chromeHost, item.screenName, item.chromeRegistration])) : ""
+     }
++    function visualDependencies(key) {
++        if (key.startsWith("dock.")) return dockVisualDependencies
++        return [...inputs, "chrome.hakuMenuAnimation", "chrome.hakuMenuHoverScale"]
++    }
++    function visualDependenciesClean(key) {
++        return !visualDependencies(key).some(input => draft(input) || ShellSettingsStore.conflicts[input] === true)
++    }
++    function visualConsumer(key) {
++        if (!settled || Quickshell.screens.length !== 1) return null
++        const target = key.startsWith("dock.") ? "dock" : "menu"
++        const output = Quickshell.screens[0].name
++        const matches = consumers.filter(item => item && item.visualGroup === target && item.visualMounted
++            && item.screenName === output && (target !== "dock" || item.chromeHost === host(key)))
++        return matches.length === 1 && matches[0].chromeRegistration > 0 ? matches[0] : null
++    }
++    function visualIdentity(key) {
++        const item = visualConsumer(key)
++        const evidence = item && item.visualIdle && item.visualData()
++        if (!evidence || (item.visualGroup === "dock" && (evidence.moving || evidence.shown && !evidence.input_safe))) return ""
++        return JSON.stringify([item.visualGroup, item.screenName, item.chromeRegistration])
++    }
++    function visualEvidence(key) {
++        const item = visualConsumer(key)
++        const sample = item && item.visualData()
++        return sample ? [Object.assign({output: item.screenName, idle: item.visualIdle}, sample)] : []
++    }
+     function evidence(key) {
+         return selected(key).map(item => Object.assign({output: item.screenName, host: item.chromeHost,
+             shown: item.chromeHostShown}, item.chromeEvidence(key)))
+diff --git a/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml b/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml
+index 425ee1c..5becf63 100644
+--- a/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml
++++ b/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml
+@@ -142,6 +142,7 @@ QtObject {
+         if (mutationTarget && (path === mutationTarget
+                 || (mutationTarget.startsWith("sound.") ? path === "sound.enabled"
+                     : ChromeSettingsState.keys.includes(mutationTarget) ? ChromeSettingsState.inputs.includes(path)
++                    : ChromeSettingsState.visualKeys.includes(mutationTarget) ? ChromeSettingsState.visualDependencies(mutationTarget).includes(path)
+                     : GeometrySettingsState.dependencies(mutationTarget).includes(path)))) return
+         var draft = JSON.parse(JSON.stringify(values))
+         if (!draft[section] || !Object.prototype.hasOwnProperty.call(draft[section], key)) return
+@@ -179,23 +180,25 @@ QtObject {
+         readProc.command = command("read")
+         readProc.running = true
+     }
+-    function mutationEligible(key, revision, qualified, geometry, chrome) {
++    function mutationEligible(key, revision, qualified, geometry, chrome, visual) {
+         const sound = ["sound.volume", "sound.controls", "sound.hover"].includes(key)
+             || (qualified === true && ["sound.system", "sound.panels"].includes(key))
+         const geometryTarget = qualified === true && geometry === true
+             && ["appearance.baseRadius", "roundedScreen.radius"].includes(key)
+         const chromeTarget = qualified === true && chrome === true && ChromeSettingsState.keys.includes(key)
+-        if (!(sound || geometryTarget || chromeTarget) || !ready || !valid || loading || saving || reloadQueued
++        const visualTarget = qualified === true && visual === true && ChromeSettingsState.visualKeys.includes(key)
++        if (!(sound || geometryTarget || chromeTarget || visualTarget) || !ready || !valid || loading || saving || reloadQueued
+                 || snapshotInvalid || conflictMessage || !acceptedObservation || !acceptedObservation.canonical
+                 || acceptedObservation.source !== "persisted" || acceptedObservation.revision !== revision)
+             return false
+         const parts = key.split(".")
+         return sameValue(values[parts[0]][parts[1]], savedValues[parts[0]][parts[1]])
+             && (sound ? values.sound.enabled && savedValues.sound.enabled : chromeTarget ? ChromeSettingsState.dependenciesClean() && !!ChromeSettingsState.layoutIdentity(key)
++                : visualTarget ? ChromeSettingsState.visualDependenciesClean(key) && !!ChromeSettingsState.visualIdentity(key)
+                 : GeometrySettingsState.guardsClean(key))
+     }
+-    function guardMutation(key, revision, qualified, geometry, chrome) {
+-        if (mutationTarget || !mutationEligible(key, revision, qualified, geometry, chrome)) return false
++    function guardMutation(key, revision, qualified, geometry, chrome, visual) {
++        if (mutationTarget || !mutationEligible(key, revision, qualified, geometry, chrome, visual)) return false
+         mutationTarget = key
+         return true
+     }
+diff --git a/tests/test_settings_owner.py b/tests/test_settings_owner.py
+index 52cfaed..bd23da9 100644
+--- a/tests/test_settings_owner.py
++++ b/tests/test_settings_owner.py
+@@ -63,7 +63,7 @@ class QualificationFixture(RuntimeFixture):
+         self.wait_state(lambda s: s["daemon"] == "ready" and s["compositorReady"], "qualification runtime")
+         self.activate_owner()
+ 
+-    def activate_owner(self, *, geometry=False, chrome=False):
++    def activate_owner(self, *, geometry=False, chrome=False, visual=False):
+         runtime = json.loads(self.call("state"))
+         with self.controller.trusted_quickshell() as (_, executable):
+             start = self.controller.process_identity(self.session.pid, executable).decode("ascii")
+@@ -76,6 +76,8 @@ class QualificationFixture(RuntimeFixture):
+             data["geometry"] = True
+         if chrome:
+             data["chrome"] = True
++        if visual:
++            data["visual_effects"] = True
+         marker.write_text(json.dumps(data))
+         marker.chmod(0o600)
+ 
+diff --git a/tests/test_settings_visual.py b/tests/test_settings_visual.py
+new file mode 100644
+index 0000000..2cd16e7
+--- /dev/null
++++ b/tests/test_settings_visual.py
+@@ -0,0 +1,408 @@
++"""Isolated checks for visual preferences and actual Hikai consumers."""
++
++import fcntl
++import json
++import os
++from pathlib import Path
++import secrets
++import shutil
++import signal
++import subprocess
++import sys
++import tempfile
++import time
++import unittest
++
++from test_settings_owner import QualificationFixture
++from test_settings_runtime import tools_available
++
++LIFT = "shell.dock.hoverLift"
++SCALE = "shell.dock.hoverScale"
++TAB = "shell.chrome.hakuMenuTabStyle"
++ACTION = "shell.chrome.actionLayerAnimation"
++IDS = (LIFT, SCALE, TAB)
++
++
++class VisualFixture(QualificationFixture):
++    def __init__(self, *args, grant_delay=0, **kwargs):
++        super().__init__(*args, **kwargs)
++        self.grant_delay=grant_delay
++
++    def prepare(self):
++        super().prepare()
++        source = self.root / "src/home/.config/quickshell/hakuspace"
++        for folder in ("modules", "assets"):
++            shutil.copytree(source / folder, self.shell / folder, dirs_exist_ok=True)
++        shell = self.shell / "shell.qml"
++        text = shell.read_text().replace('import "ipc" as Ipc', '''import "ipc" as Ipc
++import "components" as Parts
++import "components/hakumenu" as Menu
++import "components/actionmenu" as Action''')
++        text = text.replace("qualification: true", f"qualification: true\n            visualQualification: true\n            fixtureGrantDelay: {self.grant_delay}")
++        text = text.replace("ShellRoot {", """ShellRoot {
++    property bool mountDock: true
++    property bool mountMenu: false
++    property bool bottomMenu: false
++    property bool menuFocus: false
++    property bool mountAction: false
++    property string page: "hakumenu"
++    Variants {
++        model: mountDock ? Quickshell.screens : []
++        Parts.DockBar {}
++    }
++    Variants {
++        model: mountDock ? Quickshell.screens : []
++        Parts.Taskbar {}
++    }
++    FloatingWindow {
++        visible: mountMenu
++        implicitWidth: 640
++        implicitHeight: 540
++        Menu.HakuMenuRoot {
++            anchors.fill: parent
++            screenName: Quickshell.screens[0]?.name ?? ""
++            panelOpen: mountMenu
++            bottomAttached: bottomMenu
++            tab: page
++            interactionOwned: menuFocus
++        }
++    }
++    FloatingWindow {
++        visible: mountAction
++        implicitWidth: 540
++        implicitHeight: 510
++        Action.ActionMenuSurface {
++            id: action
++            anchors.centerIn: parent
++            visible: mountAction
++            screenWidth: 540
++            screenHeight: 510
++        }
++    }""", 1)
++        text = text.replace('target: "settingsFixture"', '''target: "settingsFixture"
++        function visualHost(bottom: bool, dock: bool) {
++            AppState.taskbarManualState = bottom
++            AppState.dockbarManualState = dock
++        }
++        function visualDock(mounted: bool) { mountDock = mounted }
++        function visualTransition(active: bool) { BarTransitionState.phase = active ? "moving" : "idle" }
++        function visualMenu(mounted: bool, bottom: bool, focused: bool, tab: string) {
++            mountMenu = mounted
++            bottomMenu = bottom
++            menuFocus = focused
++            page = tab
++        }
++        function visualAction(mounted: bool) { mountAction = mounted }
++        function visualActionClose() { action.beginCloseAnimation() }
++        function visualActionState(): string {
++            return JSON.stringify({configured: action.configuredAnimationStyle, latched: action.transitionStyle,
++                phase: action.phase, progress: action.transitionProgress, scale: action.scale,
++                translateY: action.openTranslateY + action.closeTranslateY, effect: action.transitionEffectActive})
++        }
++        function visualDraft(section: string, key: string, data: string) {
++            ShellSettingsStore.setValue(section, key, JSON.parse(data))
++        }''')
++        shell.write_text(text)
++        self.pointer_process = None
++
++    def activate(self, *, reduced_motion=True, initial_pointer=True):
++        if reduced_motion:
++            self.env["HAKUSPACE_REDUCED_MOTION"] = "1"
++        defaults = self.defaults()
++        defaults["sound"]["enabled"] = False
++        defaults["dock"]["visibilityMode"] = "always"
++        self.publish(defaults)
++        self.start_shell()
++        self.call("visualHost", "false", "true")
++        self.wait_state(lambda state: state["compositorReady"] and state["daemon"] == "stopped", "Visual runtime with Sound stopped")
++        self.activate_owner(visual=True)
++        if initial_pointer:
++            self.pointer(100, 100)
++
++    def sample(self, *ids):
++        return self.read_protocol({"version": 6, "op": "get", "domain": "visual-effects", "ids": list(ids)})
++
++    def effective(self, setting, value):
++        response = {}
++        def settled():
++            nonlocal response
++            response = self.sample(setting)
++            if response["status"] == "ok":
++                row, = response["settings"]
++                if row["effective"] == {"status": "verified", "reason": "configured_consumer", "value": value}:
++                    return row
++        try:
++            return self.wait_for(settled, f"{setting} verified at {value!r}", timeout=3)
++        except AssertionError as error:
++            raise AssertionError(f"Last Visual Effects response: {response}") from error
++
++    def set_document(self, **sections):
++        values = json.loads(self.preferences.read_bytes())
++        for section, keys in sections.items():
++            values[section].update(keys)
++        revision = self.publish(values)
++        self.call("reload")
++        self.wait_state(lambda state: state["revision"] == revision, "Visual fixture accepted new document")
++        return revision
++
++    def __exit__(self, *args):
++        try:
++            super().__exit__(*args)
++        finally:
++            if self.pointer_process is not None:
++                self.pointer_process.stdin.close()
++
++    def pointer(self, x, y, button=0):
++        if self.pointer_process is None:
++            path = self.root / "tests/support/fixtures/wayland_pointer.py"
++            self.pointer_process = subprocess.Popen([sys.executable, "-B", str(path)], env=self.env, stdin=subprocess.PIPE,
++                                                    stdout=subprocess.DEVNULL, start_new_session=True, text=True)
++            self.processes.append(self.pointer_process)
++        self.pointer_process.stdin.write(f"{x} {y} 1000 1000 {button}\n")
++        self.pointer_process.stdin.flush()
++
++    def set_value(self, setting, target, outcome="persisted_verified"):
++        preview = self.request("preview", setting=setting, target=target, channel="qualified_tty")
++        assert preview["status"] == "ok", (setting, target, preview)
++        operation = preview["operation"]["operation"]
++        authorization = self.request("authorize", operation=operation, decision="approve", challenge=preview["preview"]["challenge"])
++        assert authorization["status"] == "ok", authorization
++        assert self.request("commit", operation=operation)["status"] == "ok"
++        status = self.wait_for(lambda: (result if (result := self.request("status", operation=operation))
++                                       .get("operation", {}).get("phase") == "terminal" else None), "Visual mutation terminal")
++        assert status["operation"]["outcome"] == outcome, status
++        return preview, operation
++
++
++@unittest.skipUnless(tools_available(), "Visual qualification requires isolated Niri and Quickshell")
++class SettingsVisualTests(unittest.TestCase):
++    def fixture(self, mode="source", *, grant_delay=0, **kwargs):
++        path = self.enterContext(tempfile.TemporaryDirectory(prefix="hikai-visual-"))
++        fixture = self.enterContext(VisualFixture(Path(path), mode=mode, grant_delay=grant_delay))
++        fixture.activate(**kwargs)
++        return fixture
++
++    def test_dock_boundaries_and_interaction(self):
++        f = self.fixture()
++        client = f.start_process("workarea", ["/usr/bin/quickshell", "-p",
++                                 str(f.root / "tests/hikai/leftbar/harness/client.qml")], f.env)
++        def native():
++            raw = subprocess.run(["/usr/bin/quickshell", "ipc", "--pid", str(client.pid), "call", "leftbarClient", "geometry"],
++                                 env=f.env, capture_output=True, check=True, timeout=2)
++            return json.loads(raw.stdout)
++        rows = []
++        for host in ("dock", "bottom"):
++            f.call("visualHost", str(host == "bottom").lower(), "true")
++            native_sizes = {}
++            for lift, scale, size in ((0, 0, 24), (0, 100, 72), (48, 0, 72), (48, 100, 24), (20, 30, 48)):
++                with self.subTest(host=host, lift=lift, scale=scale, size=size):
++                    if size not in native_sizes:
++                        f.set_document(dock={"hoverLift":0,"hoverScale":0,"iconSize":size})
++                        f.effective(LIFT,0)
++                        time.sleep(.22)
++                        reference = f.wait_for(lambda: (value if (value := native())["height"] > 0 else None), "maximized native probe")
++                        native_sizes[size] = (reference["width"], reference["height"])
++                    f.set_document(dock={"hoverLift": lift, "hoverScale": scale, "iconSize": size})
++                    for setting, expected in ((LIFT, lift), (SCALE, scale)):
++                        row = f.effective(setting, expected)["observed"]["consumer"][0]
++                        self.assertEqual(row["host"], host)
++                        self.assertTrue(row["input_safe"])
++                        rows.append({"id":setting, "value":expected, **row})
++                    native_size = f.wait_for(lambda: (value if (value := native())["height"] > 0 else None), "maximized native probe")
++                    self.assertEqual((native_size["width"], native_size["height"]), native_sizes[size])
++            click_count = native()["clicks"]
++            f.pointer(100, 100, 272)
++            f.wait_for(lambda: native()["clicks"] == click_count + 1, "outside click delivered to underlying native client")
++            rows.append({"host":host,"maximized_sizes_by_icon_size":native_sizes,"outside_click_passed_through":True})
++        f.stop_process(client)
++        f.call("visualHost", "false", "true")
++        f.set_document(dock={"visibilityMode":"autohide", "hoverLift":20, "hoverScale":30})
++        f.pointer(100,100)
++        f.wait_for(lambda: not f.effective(LIFT,20)["observed"]["consumer"][0]["shown"], "autohide Dock is hidden")
++        displays=json.loads(subprocess.check_output(["niri","msg","--json","outputs"],env=f.env))
++        transform=next(iter(displays.values()))["logical"]["transform"]
++        self.assertIn(transform,("Normal","Flipped180"))
++        output_y=lambda y: 1000-y if transform=="Flipped180" else y
++        f.pointer(500,output_y(995))
++        shown=f.wait_for(lambda: (row if (row:=f.effective(LIFT,20)["observed"]["consumer"][0])["shown"] else None), "pointer revealed Dock")
++        f.set_document(dock={"visibilityMode":"always"})
++        f.pointer(100,100)
++        f.wait_for(lambda: f.effective(LIFT,20)["observed"]["consumer"][0]["shown"], "always-visible Dock restored")
++        def sweep(predicate, positions):
++            samples=[]
++            for y in (910, 950, 980, 860):
++                for x in positions:
++                    f.pointer(x,output_y(y))
++                    time.sleep(.24)
++                    row=f.effective(LIFT,20)["observed"]["consumer"][0]
++                    samples.append((x,y,row["influence"],row["moving"]))
++                    if not row["moving"] and predicate(row["influence"]):
++                        return row
++            self.fail(f"No matching settled hover geometry in {samples}")
++        full=sweep(lambda influence: influence>.98,(500,485,515))
++        self.assertLess(abs(full["icon_lift"]-20),0.5)
++        self.assertLess(abs(full["icon_scale"]-1.3),0.01)
++        middle=sweep(lambda influence:.05<influence<.98,(550,450,535,465))
++        self.assertEqual(f.request("preview",setting=LIFT,target=10,channel="qualified_tty")["status"],"runtime_ineligible")
++        f.pointer(100,100)
++        zero=f.wait_for(lambda: (row if (row:=f.effective(LIFT,20)["observed"]["consumer"][0])["influence"]==0
++                                 and not row["moving"] else None), "hover geometry returned to its resting size")
++        rows.append({"host":"dock", "autohide_reveal":shown,"full":full,"intermediate":middle,"rest":zero})
++        if path := os.environ.get("VISUAL_DOCK_EVIDENCE"):
++            Path(path).write_text(json.dumps(rows, indent=2))
++
++    def test_tab_styles_mount_and_noop(self):
++        f = self.fixture()
++        initial = f.sample(TAB)["settings"][0]
++        self.assertEqual(initial["effective"]["reason"], "consumer_absent")
++        for bottom in ("false", "true"):
++            f.call("visualMenu", "true", bottom, "false", "hakumenu")
++            self.assertEqual(f.effective(TAB, "underline")["observed"]["consumer"][0]["page"], "menu")
++            f.set_value(TAB, "pill")
++            self.assertTrue(f.effective(TAB, "pill")["observed"]["consumer"][0]["pill"])
++            f.call("visualMenu", "true", bottom, "false", "taskManager")
++            f.wait_for(lambda: f.effective(TAB, "pill")["observed"]["consumer"][0]["page"] == "performance", "performance tab")
++            f.set_value(TAB, "pill", "authorized_noop")
++            f.set_value(TAB, "underline")
++        f.call("visualMenu", "false", "false", "false", "hakumenu")
++        f.wait_for(lambda: f.sample(TAB)["settings"][0]["effective"]["reason"]=="consumer_absent", "unmounted menu")
++
++    def test_visual_opt_in_types_and_admission(self):
++        f=self.fixture()
++        for setting, target, invalid in ((LIFT,20,(True,20.0,"20",-1,49)),
++                                         (SCALE,30,(False,30.0,"30",101)),
++                                         (TAB,"pill",(True,1,"Pill","unknown","../pill"))):
++            with self.subTest(setting=setting):
++                if setting == TAB:
++                    f.call("visualMenu","true","false","false","hakumenu")
++                    f.effective(TAB,"underline")
++                request={"setting":setting,"target":target,"channel":"qualified_tty"}
++                original=f.preferences.read_bytes()
++                f.activate_owner(chrome=True)
++                self.assertEqual(f.request("preview",**request)["status"],"unsupported_setting")
++                f.activate_owner(visual=True)
++                for wrong in invalid:
++                    self.assertEqual(f.request("preview",**(request|{"target":wrong}))["status"],"invalid_target")
++                self.assertEqual(f.request("preview",authority="0"*32,**request)["status"],"qualification_disabled")
++                _,section,key=setting.split(".")
++                f.call("visualDraft",section,key,json.dumps(target))
++                self.assertEqual(f.request("preview",**request)["status"],"runtime_ineligible")
++                f.call("discard")
++                draft_section,draft_key,draft_value = ("chrome","hakuMenuAnimation","reveal") if setting==TAB else ("dock","iconSize",40)
++                f.call("visualDraft",draft_section,draft_key,json.dumps(draft_value))
++                self.assertEqual(f.request("preview",**request)["status"],"runtime_ineligible")
++                f.call("discard")
++                f.draft("hover",not f.defaults()["sound"]["hover"])
++                preview=f.request("preview",**request)
++                self.assertEqual(preview["status"],"ok",preview)
++                self.assertTrue(preview["preview"]["unrelated_draft"])
++                op=preview["operation"]["operation"]
++                proof={"operation":op,"challenge":preview["preview"]["challenge"],"decision":"approve"}
++                self.assertEqual(f.request("commit",operation=op)["status"],"confirmation_required")
++                self.assertEqual(f.request("authorize",**(proof|{"challenge":"0"*32}))["status"],"confirmation_mismatch")
++                self.assertEqual(f.request("authorize",**proof)["status"],"ok")
++                self.assertEqual(f.request("authorize",**proof)["status"],"approval_consumed")
++                self.assertEqual(f.request("cancel",operation=op)["operation"]["outcome"],"cancelled")
++                self.assertEqual(f.preferences.read_bytes(),original)
++                f.call("discard")
++                if setting == TAB:
++                    f.call("visualMenu","true","false","true","hakumenu")
++                    self.assertEqual(f.request("preview",**request)["status"],"runtime_ineligible")
++                    f.call("visualMenu","false","false","false","hakumenu")
++                    self.assertEqual(f.request("preview",**request)["status"],"runtime_ineligible")
++
++    def test_expiry_stale_revisions_worker_failure_and_session_for_each_target(self):
++        diagnostics=[]
++        for setting,target in ((LIFT,20),(SCALE,30),(TAB,"pill")):
++            with self.subTest(setting=setting):
++                f=self.fixture(grant_delay=1800)
++                if setting==TAB:
++                    f.call("visualMenu","true","false","false","hakumenu")
++                request={"setting":setting,"target":target,"channel":"qualified_tty"}
++                def preview():
++                    result=f.request("preview",**request)
++                    self.assertEqual(result["status"],"ok",result)
++                    return result["operation"]["operation"],result["preview"]["challenge"]
++                def approve(op,challenge):
++                    return f.request("authorize",operation=op,challenge=challenge,decision="approve")
++                def terminal(op,reason):
++                    def completed():
++                        reply=f.request("status",operation=op)
++                        item=reply.get("operation",{})
++                        return item if item.get("phase")=="terminal" else None
++                    item=f.wait_for(completed,"terminal Visual Effects outcome")
++                    if reason:
++                        self.assertEqual(item["reason"],reason,item)
++                    return item
++
++                start=f.preferences.read_bytes()
++                f.call("visualTransition","true")
++                self.assertEqual(f.request("preview",**request)["status"],"runtime_ineligible")
++                f.call("visualTransition","false")
++                op,challenge=preview()
++                self.assertEqual(approve(secrets.token_hex(16),challenge)["status"],"unknown_operation")
++                journal=f.journal/(op+".json")
++                state=json.loads(journal.read_bytes())
++                state["expires_ms"]=1
++                journal.write_text(json.dumps(state))
++                terminal(op,"preview_expired")
++
++                op,challenge=preview()
++                self.assertEqual(approve(op,challenge)["status"],"ok")
++                f.request("commit",operation=op)
++                f.wait_state(lambda state:state["awaitingGrant"],"Visual worker owns publication lock")
++                directory=os.open(f.preferences.parent,os.O_RDONLY|os.O_DIRECTORY)
++                try:
++                    with self.assertRaises(BlockingIOError):
++                        fcntl.flock(directory,fcntl.LOCK_EX|fcntl.LOCK_NB)
++                finally:
++                    os.close(directory)
++                terminal(op,"guard_expired")
++                f.wait_state(lambda state:not state["guard"],"expired guard released")
++
++                op,challenge=preview()
++                self.assertEqual(approve(op,challenge)["status"],"ok")
++                f.request("commit",operation=op)
++                worker=f.wait_state(lambda state:state["awaitingGrant"] and state["commitWorker"],"prepared Visual worker")["commitWorker"]
++                os.kill(worker,signal.SIGKILL)
++                f.wait_state(lambda state:not state["guard"],"killed worker guard released")
++                result=terminal(op,None)
++                self.assertIn(result["outcome"],("rejected","publication_uncertain"))
++                self.assertEqual(f.preferences.read_bytes(),start)
++
++                op,challenge=preview()
++                self.assertEqual(approve(op,challenge)["status"],"ok")
++                revision=f.set_document(appearance={"baseRadius":10})
++                stale=f.request("commit",operation=op)
++                self.assertEqual(stale["operation"]["reason"],"stale_revision")
++                self.assertEqual(f.revision(),revision)
++
++                op,challenge=preview()
++                self.assertEqual(approve(op,challenge)["status"],"ok")
++                f.stop_shell()
++                f.start_shell()
++                self.assertEqual(f.request("commit",operation=op)["status"],"session_changed")
++                self.assertEqual(f.revision(),revision)
++                diagnostics.append({"setting":setting,"wrong_operation":"unknown_operation","preview_expiry":"preview_expired",
++                                    "lock_contention":"held_by_worker","guard_expiry":"guard_expired","worker_failure":result["outcome"],
++                                    "external_revision":"stale_revision","new_session":"session_changed",
++                                    "transition_guard":"runtime_ineligible"})
++        if output:=os.environ.get("VISUAL_SAFETY_EVIDENCE"):
++            Path(output).write_text(json.dumps(diagnostics,indent=2)+"\n")
++
++    def test_action_remains_read_only_and_latches_next_transition(self):
++        f = self.fixture()
++        f.call("visualAction", "true")
++        def action():
++            return json.loads(f.call("visualActionState"))
++        f.wait_for(lambda: action()["phase"] == "ready", "Action Layer ready")
++        self.assertEqual(action()["latched"], "scale")
++        self.assertEqual(f.sample(ACTION)["status"], "unsupported_setting")
++        self.assertEqual(f.request("preview", setting=ACTION, target="fade", channel="qualified_tty")["status"],
++                         "unsupported_setting")
++        f.set_document(chrome={"actionLayerAnimation":"fade"})
++        self.assertEqual((action()["configured"],action()["latched"]),("fade","scale"))
++        f.call("visualActionClose")
++        self.assertEqual(action()["latched"],"fade")
++        f.wait_for(lambda: action()["phase"]=="closed","closing transition finished")
++        f.call("visualAction","false")

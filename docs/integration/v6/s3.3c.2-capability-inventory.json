@@ -1,0 +1,57 @@
+{
+  "canonical_publication": "BLOCKED",
+  "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+  "checkpoint": "V6-S3.3c.2",
+  "classified_inventory": 102,
+  "core_metadata": 131,
+  "domain_info": {
+    "domain": "visual-effects",
+    "ids": [
+      "shell.dock.hoverLift",
+      "shell.dock.hoverScale",
+      "shell.chrome.hakuMenuTabStyle"
+    ],
+    "write": false
+  },
+  "isolated_mutation_count": 14,
+  "legacy_capabilities": {
+    "geometry": [
+      "shell.appearance.baseRadius",
+      "shell.roundedScreen.radius"
+    ],
+    "sound": [
+      "shell.sound.volume",
+      "shell.sound.controls",
+      "shell.sound.hover",
+      "shell.sound.system",
+      "shell.sound.panels"
+    ]
+  },
+  "legacy_discover": {
+    "chrome": [
+      "shell.topbar.clock",
+      "shell.topbar.windowTitle",
+      "shell.dock.showTrash",
+      "shell.dock.showDevices"
+    ],
+    "geometry": [
+      "shell.appearance.baseRadius",
+      "shell.roundedScreen.radius"
+    ],
+    "sound": [
+      "shell.sound.volume",
+      "shell.sound.controls",
+      "shell.sound.hover",
+      "shell.sound.system",
+      "shell.sound.panels"
+    ]
+  },
+  "next_checkpoint": "BLOCKED",
+  "production_mutation_count": 0,
+  "read_only_candidate": {
+    "id": "shell.chrome.actionLayerAnimation",
+    "reason": "Reduced-motion request does not suppress the existing transitions."
+  },
+  "runtime_count": 14,
+  "scalar_read_count": 50
+}
