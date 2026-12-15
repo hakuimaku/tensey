@@ -1,0 +1,30 @@
+{
+  "agent_profile": "fast/low",
+  "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+  "checkpoint": "V6-S3.2",
+  "controller_bytes": 101308,
+  "controller_sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae",
+  "created_utc": "2026-12-15T06:03:36.401598+00:00",
+  "isolated_home": true,
+  "live_inference": false,
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "provider_modes": [
+    "source",
+    "copy",
+    "symlink"
+  ],
+  "python": "3.14.10",
+  "raw_sha256": "6c74e21e65eaeaf44e8fe0aeb86fbdb2e77585ffbb9dde259abde9c6d9226b23",
+  "source_receipt_sha256": "aed3e753312e8de85c04b363f449e3d2a75ddeec4aae30571abd649148259ef8",
+  "starting_revisions": {
+    "hakuspace": "fb0055814b410237a6d2771ffaedc8c852803a8c",
+    "tensey": "0dc94167d27e2466367d922590028fcf48640b70"
+  },
+  "tensey_source_sha256": {
+    "evals/benchmark/hakuspace_s32.py": "c1554d7d992980b6efd9db2d8b7b6d6ab2d5a7672c2e38c5b3fa054ba38a9479",
+    "tensey/agent.py": "0c2e43b2e185d96ed3756570d5713918077fc65f3bd123e6a1c75752c6913cb0",
+    "tensey/hakuspace_settings.py": "44e5c65653e027e0cc15f77af089198d62c472b74fb5a1c38eabb06ff2a1ec25",
+    "tensey/hakuspace_v4.py": "4b07bca29ccdc38f0c470d1f647ca8a34a495aecd78f5842dd7590a6a5763389",
+    "tensey/safety.py": "cd67840c56c1cd1afc2615305a51c909d3da88ce855252d8873179d4787cda23"
+  }
+}

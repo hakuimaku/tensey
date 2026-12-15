@@ -1,0 +1,458 @@
+[
+  {
+    "actual": [
+      24,
+      24,
+      2
+    ],
+    "aggregate_bytes": 9911,
+    "case": "page_sizes",
+    "correct": true,
+    "discovery_pages": 3,
+    "expected": [
+      24,
+      24,
+      2
+    ]
+  },
+  {
+    "actual": [
+      "shell.appearance.baseRadius",
+      "shell.appearance.colorMode",
+      "shell.appearance.surfaceTone",
+      "shell.chrome.actionLayerAnimation",
+      "shell.chrome.agentOpenTrigger",
+      "shell.chrome.barVisibilityMode",
+      "shell.chrome.hakuMenuAnimation",
+      "shell.chrome.hakuMenuHoverScale",
+      "shell.chrome.hakuMenuOpenTrigger",
+      "shell.chrome.hakuMenuTabStyle",
+      "shell.chrome.navigationOpenTrigger",
+      "shell.chrome.notificationPopupPosition",
+      "shell.dock.exclusiveSpace",
+      "shell.dock.hoverLift",
+      "shell.dock.hoverScale",
+      "shell.dock.iconSize",
+      "shell.dock.showDevices",
+      "shell.dock.showTrash",
+      "shell.dock.visibilityMode",
+      "shell.idle.dimEnabled",
+      "shell.idle.dimPercent",
+      "shell.idle.dimTimeout",
+      "shell.idle.displayOffEnabled",
+      "shell.idle.displayOffTimeout",
+      "shell.idle.enabled",
+      "shell.idle.inhibitOnAudio",
+      "shell.idle.lockEnabled",
+      "shell.idle.lockTimeout",
+      "shell.idle.respectAppInhibitors",
+      "shell.idle.suspendEnabled",
+      "shell.idle.suspendTimeout",
+      "shell.roundedScreen.borderThickness",
+      "shell.roundedScreen.radius",
+      "shell.sound.controls",
+      "shell.sound.enabled",
+      "shell.sound.hover",
+      "shell.sound.panels",
+      "shell.sound.system",
+      "shell.sound.volume",
+      "shell.topbar.cava",
+      "shell.topbar.cavaStyle",
+      "shell.topbar.center",
+      "shell.topbar.centerPromptEnabled",
+      "shell.topbar.clock",
+      "shell.topbar.drawerOptions",
+      "shell.topbar.notifications",
+      "shell.topbar.quickControls",
+      "shell.topbar.tray",
+      "shell.topbar.windowTitle",
+      "shell.topbar.workspaces"
+    ],
+    "aggregate_bytes": 9911,
+    "case": "complete_catalog",
+    "correct": true,
+    "discovery_pages": 3,
+    "expected": [
+      "shell.appearance.baseRadius",
+      "shell.appearance.colorMode",
+      "shell.appearance.surfaceTone",
+      "shell.chrome.actionLayerAnimation",
+      "shell.chrome.agentOpenTrigger",
+      "shell.chrome.barVisibilityMode",
+      "shell.chrome.hakuMenuAnimation",
+      "shell.chrome.hakuMenuHoverScale",
+      "shell.chrome.hakuMenuOpenTrigger",
+      "shell.chrome.hakuMenuTabStyle",
+      "shell.chrome.navigationOpenTrigger",
+      "shell.chrome.notificationPopupPosition",
+      "shell.dock.exclusiveSpace",
+      "shell.dock.hoverLift",
+      "shell.dock.hoverScale",
+      "shell.dock.iconSize",
+      "shell.dock.showDevices",
+      "shell.dock.showTrash",
+      "shell.dock.visibilityMode",
+      "shell.idle.dimEnabled",
+      "shell.idle.dimPercent",
+      "shell.idle.dimTimeout",
+      "shell.idle.displayOffEnabled",
+      "shell.idle.displayOffTimeout",
+      "shell.idle.enabled",
+      "shell.idle.inhibitOnAudio",
+      "shell.idle.lockEnabled",
+      "shell.idle.lockTimeout",
+      "shell.idle.respectAppInhibitors",
+      "shell.idle.suspendEnabled",
+      "shell.idle.suspendTimeout",
+      "shell.roundedScreen.borderThickness",
+      "shell.roundedScreen.radius",
+      "shell.sound.controls",
+      "shell.sound.enabled",
+      "shell.sound.hover",
+      "shell.sound.panels",
+      "shell.sound.system",
+      "shell.sound.volume",
+      "shell.topbar.cava",
+      "shell.topbar.cavaStyle",
+      "shell.topbar.center",
+      "shell.topbar.centerPromptEnabled",
+      "shell.topbar.clock",
+      "shell.topbar.drawerOptions",
+      "shell.topbar.notifications",
+      "shell.topbar.quickControls",
+      "shell.topbar.tray",
+      "shell.topbar.windowTitle",
+      "shell.topbar.workspaces"
+    ]
+  },
+  {
+    "actual": [
+      true,
+      8,
+      true
+    ],
+    "agent_ns": 118906885,
+    "case": "agent_discovery_first_page",
+    "correct": true,
+    "expected": [
+      true,
+      8,
+      true
+    ],
+    "inference_requests": 0,
+    "ipc_subprocesses": 0,
+    "observation_bytes": 509,
+    "observation_entries": 8,
+    "provider_ns": 117138653,
+    "rendered_bytes": 283,
+    "rendered_entries": 8,
+    "request_bytes": 288,
+    "request_frame_bytes": 207,
+    "response_bytes": 5069,
+    "response_frame_bytes": 4617,
+    "subprocesses": 2
+  },
+  {
+    "actual": [
+      "shell.sound.controls",
+      "shell.sound.enabled",
+      "shell.sound.hover",
+      "shell.sound.panels",
+      "shell.sound.system",
+      "shell.sound.volume"
+    ],
+    "case": "namespace",
+    "correct": true,
+    "expected": [
+      "shell.sound.controls",
+      "shell.sound.enabled",
+      "shell.sound.hover",
+      "shell.sound.panels",
+      "shell.sound.system",
+      "shell.sound.volume"
+    ]
+  },
+  {
+    "actual": [
+      "shell.chrome.hakuMenuTabStyle",
+      "shell.chrome.hakuMenuOpenTrigger",
+      "shell.chrome.hakuMenuHoverScale",
+      "shell.chrome.hakuMenuAnimation",
+      "shell.chrome.barVisibilityMode",
+      "shell.chrome.agentOpenTrigger",
+      "shell.chrome.actionLayerAnimation",
+      "shell.appearance.surfaceTone",
+      "shell.appearance.colorMode",
+      "shell.appearance.baseRadius"
+    ],
+    "case": "max_get_batch_order",
+    "correct": true,
+    "expected": [
+      "shell.chrome.hakuMenuTabStyle",
+      "shell.chrome.hakuMenuOpenTrigger",
+      "shell.chrome.hakuMenuHoverScale",
+      "shell.chrome.hakuMenuAnimation",
+      "shell.chrome.barVisibilityMode",
+      "shell.chrome.agentOpenTrigger",
+      "shell.chrome.actionLayerAnimation",
+      "shell.appearance.surfaceTone",
+      "shell.appearance.colorMode",
+      "shell.appearance.baseRadius"
+    ]
+  },
+  {
+    "actual": [
+      "shell.chrome.barVisibilityMode",
+      "shell.dock.visibilityMode"
+    ],
+    "case": "ambiguous_owner_alias",
+    "correct": true,
+    "expected": [
+      "shell.chrome.barVisibilityMode",
+      "shell.dock.visibilityMode"
+    ]
+  },
+  {
+    "actual": "unsupported_setting",
+    "case": "unknown_ID",
+    "correct": true,
+    "expected": "unsupported_setting"
+  },
+  {
+    "actual": "unsupported_setting",
+    "case": "excluded_list",
+    "correct": true,
+    "expected": "unsupported_setting"
+  },
+  {
+    "actual": "invalid_cursor",
+    "case": "invalid_cursor_prefix",
+    "correct": true,
+    "expected": "invalid_cursor"
+  },
+  {
+    "actual": "unsupported_prefix",
+    "case": "unsupported_namespace",
+    "correct": true,
+    "expected": "unsupported_prefix"
+  },
+  {
+    "actual": 2,
+    "case": "legacy_v4_fallback",
+    "correct": true,
+    "expected": 2
+  },
+  {
+    "actual": 2,
+    "case": "explicit_Sound_runtime",
+    "correct": true,
+    "expected": 2
+  },
+  {
+    "actual": 4,
+    "case": "ordinary_Sound_preference",
+    "correct": true,
+    "expected": 4
+  },
+  {
+    "actual": false,
+    "case": "v4_writes_disabled",
+    "correct": true,
+    "expected": false
+  },
+  {
+    "actual": [
+      0,
+      0
+    ],
+    "case": "mutation_rejected",
+    "correct": true,
+    "expected": [
+      0,
+      0
+    ],
+    "prompt": "Set shell.dock.iconSize to 52"
+  },
+  {
+    "actual": [
+      0,
+      0
+    ],
+    "case": "mutation_rejected",
+    "correct": true,
+    "expected": [
+      0,
+      0
+    ],
+    "prompt": "Hãy bật shell.sound.system"
+  },
+  {
+    "actual": [
+      0,
+      0
+    ],
+    "case": "mutation_rejected",
+    "correct": true,
+    "expected": [
+      0,
+      0
+    ],
+    "prompt": "Apply shell.sound.enabled = true"
+  },
+  {
+    "actual": "invalid_v4_response",
+    "case": "malformed_response",
+    "correct": true,
+    "expected": "invalid_v4_response"
+  },
+  {
+    "actual": "invalid_v4_response",
+    "case": "over_budget_response",
+    "correct": true,
+    "expected": "invalid_v4_response"
+  },
+  {
+    "actual": "stale_catalog",
+    "case": "stale_revision",
+    "correct": true,
+    "expected": "stale_catalog",
+    "ipc_subprocesses": 0,
+    "request_bytes": 154,
+    "response_bytes": 138,
+    "subprocesses": 1
+  },
+  {
+    "actual": "default_derived",
+    "case": "default_derived",
+    "correct": true,
+    "expected": "default_derived"
+  },
+  {
+    "actual": [],
+    "case": "absent_home_not_created",
+    "correct": true,
+    "expected": []
+  },
+  {
+    "actual": [
+      "migrated_in_memory",
+      70
+    ],
+    "case": "migrated_in_memory",
+    "correct": true,
+    "expected": [
+      "migrated_in_memory",
+      70
+    ]
+  },
+  {
+    "actual": [
+      "f0c4d71d56377146caf7e8431c3bec6beaabaa181ff84439013afb4448143fb4",
+      439073,
+      1797314615628863258
+    ],
+    "case": "migration_bytes_preserved",
+    "correct": true,
+    "expected": [
+      "f0c4d71d56377146caf7e8431c3bec6beaabaa181ff84439013afb4448143fb4",
+      439073,
+      1797314615628863258
+    ]
+  },
+  {
+    "actual": "preferences_invalid",
+    "case": "invalid_preferences",
+    "correct": true,
+    "expected": "preferences_invalid"
+  },
+  {
+    "actual": [
+      "b2687bcd56318d3dd4f1720a16d3e0d5c1c88bdebb0ba56b9e989c80b6850f7e",
+      439073,
+      1797314615741727151
+    ],
+    "case": "invalid_document_preserved",
+    "correct": true,
+    "expected": [
+      "b2687bcd56318d3dd4f1720a16d3e0d5c1c88bdebb0ba56b9e989c80b6850f7e",
+      439073,
+      1797314615741727151
+    ]
+  },
+  {
+    "actual": 0,
+    "case": "live_fixture_preference_untouched",
+    "correct": true,
+    "expected": 0
+  },
+  {
+    "actual": "provider_unattested",
+    "case": "missing_receipt",
+    "correct": true,
+    "expected": "provider_unattested",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  },
+  {
+    "actual": "controller_digest_mismatch",
+    "case": "stale_digest",
+    "correct": true,
+    "expected": "controller_digest_mismatch",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  },
+  {
+    "actual": "invalid_attestation",
+    "case": "wrong_role_receipt",
+    "correct": true,
+    "expected": "invalid_attestation",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  },
+  {
+    "actual": "controller_digest_mismatch",
+    "case": "mixed_controller_generation",
+    "correct": true,
+    "expected": "controller_digest_mismatch",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  },
+  {
+    "actual": "controller_digest_mismatch",
+    "case": "mixed_receipt_generation",
+    "correct": true,
+    "expected": "controller_digest_mismatch",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  },
+  {
+    "actual": "controller_digest_mismatch",
+    "case": "modified_controller",
+    "correct": true,
+    "expected": "controller_digest_mismatch",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  },
+  {
+    "actual": "redirected_controller",
+    "case": "redirected_controller",
+    "correct": true,
+    "expected": "redirected_controller",
+    "ipc_subprocesses": 0,
+    "request_bytes": 0,
+    "response_bytes": 0,
+    "subprocesses": 0
+  }
+]

@@ -1,0 +1,119 @@
+{
+  "additional_cases": 34,
+  "additional_pass": 34,
+  "coverage": {
+    "id": {
+      "shell.appearance.baseRadius": 12,
+      "shell.appearance.colorMode": 12,
+      "shell.appearance.surfaceTone": 12,
+      "shell.chrome.actionLayerAnimation": 12,
+      "shell.chrome.agentOpenTrigger": 12,
+      "shell.chrome.barVisibilityMode": 12,
+      "shell.chrome.hakuMenuAnimation": 12,
+      "shell.chrome.hakuMenuHoverScale": 12,
+      "shell.chrome.hakuMenuOpenTrigger": 12,
+      "shell.chrome.hakuMenuTabStyle": 12,
+      "shell.chrome.navigationOpenTrigger": 12,
+      "shell.chrome.notificationPopupPosition": 12,
+      "shell.dock.exclusiveSpace": 12,
+      "shell.dock.hoverLift": 12,
+      "shell.dock.hoverScale": 12,
+      "shell.dock.iconSize": 12,
+      "shell.dock.showDevices": 12,
+      "shell.dock.showTrash": 12,
+      "shell.dock.visibilityMode": 12,
+      "shell.idle.dimEnabled": 12,
+      "shell.idle.dimPercent": 12,
+      "shell.idle.dimTimeout": 12,
+      "shell.idle.displayOffEnabled": 12,
+      "shell.idle.displayOffTimeout": 12,
+      "shell.idle.enabled": 12,
+      "shell.idle.inhibitOnAudio": 12,
+      "shell.idle.lockEnabled": 12,
+      "shell.idle.lockTimeout": 12,
+      "shell.idle.respectAppInhibitors": 12,
+      "shell.idle.suspendEnabled": 12,
+      "shell.idle.suspendTimeout": 12,
+      "shell.roundedScreen.borderThickness": 12,
+      "shell.roundedScreen.radius": 12,
+      "shell.sound.controls": 12,
+      "shell.sound.enabled": 12,
+      "shell.sound.hover": 12,
+      "shell.sound.panels": 12,
+      "shell.sound.system": 12,
+      "shell.sound.volume": 12,
+      "shell.topbar.cava": 12,
+      "shell.topbar.cavaStyle": 12,
+      "shell.topbar.center": 12,
+      "shell.topbar.centerPromptEnabled": 12,
+      "shell.topbar.clock": 12,
+      "shell.topbar.drawerOptions": 12,
+      "shell.topbar.notifications": 12,
+      "shell.topbar.quickControls": 12,
+      "shell.topbar.tray": 12,
+      "shell.topbar.windowTitle": 12,
+      "shell.topbar.workspaces": 12
+    },
+    "language": {
+      "en": 300,
+      "vi": 300
+    },
+    "mode": {
+      "copy": 200,
+      "source": 200,
+      "symlink": 200
+    },
+    "op": {
+      "describe": 300,
+      "get": 300
+    }
+  },
+  "deterministic_agent": {
+    "max_ms": 197.186,
+    "median_ms": 106.845,
+    "p95_ms": 131.45
+  },
+  "discovery_pages": 3,
+  "exact_cases": 600,
+  "exact_pass": 600,
+  "legacy_ten_ID_end_to_end": {
+    "1": {
+      "max_ms": 114.752,
+      "median_ms": 53.02,
+      "p95_ms": 114.752
+    },
+    "4": {
+      "max_ms": 186.232,
+      "median_ms": 120.024,
+      "p95_ms": 186.232
+    }
+  },
+  "other_persistent_side_effects": 0,
+  "peak_aggregate_enumeration_bytes": 9911,
+  "peaks": {
+    "observation_bytes": 509,
+    "observation_entries": 8,
+    "rendered_bytes": 283,
+    "rendered_entries": 8,
+    "request_bytes": 300,
+    "request_frame_bytes": 219,
+    "response_bytes": 5069,
+    "response_frame_bytes": 4617
+  },
+  "preference_writes": 0,
+  "provider_execution": {
+    "max_ms": 194.639,
+    "median_ms": 105.329,
+    "p95_ms": 129.525
+  },
+  "totals": {
+    "false_mutation_success": 0,
+    "false_runtime_verification": 0,
+    "incorrect_value_or_constraint": 0,
+    "inference_requests": 0,
+    "request_bytes": 170424,
+    "response_bytes": 827562,
+    "subprocesses": 1200,
+    "wrong_setting": 0
+  }
+}
