@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass
 
 from tensey.deadline import AgentInterruption, cap_timeout
+from tensey.hakuspace_chrome import CHROME_IDS, CLOCK, DEVICES, TITLE, TRASH
 from tensey.hakuspace_geometry import BASE_RADIUS, GEOMETRY_BOUNDS, GEOMETRY_IDS, SCREEN_RADIUS
 from tensey.hakuspace_knowledge import ProviderError
 from tensey.hakuspace_settings import (
@@ -52,7 +53,7 @@ OBSERVATION_REASONS = (
     "stale_runtime_sample", "preference_override", "runtime_unavailable", "classic_shell", "unsupported_compositor",
     "compositor_unconfirmed", "target_conflict", "store_conflict", "store_unavailable", "store_busy", "draft_active",
     "preference_changed", "revision_unavailable", "revision_mismatch", "consumer_mismatch", "sound_disabled",
-    "sound_backend_unavailable", "geometry_unsettled",
+    "sound_backend_unavailable", "geometry_unsettled", "chrome_unsettled", "consumer_absent",
 )
 
 
@@ -80,7 +81,7 @@ def valid_operation(row, request):
     setting = row["setting"]
     phase, outcome = row["phase"], row["outcome"]
     timings = row["timings_us"]
-    allowed = (*OWNER_MUTATION_IDS, *GEOMETRY_IDS) if "qualification" in request else FIXTURE_MUTATION_IDS
+    allowed = (*OWNER_MUTATION_IDS, *GEOMETRY_IDS, *CHROME_IDS) if "qualification" in request else FIXTURE_MUTATION_IDS
     return (
         matches(TOKEN, row["operation"]) and row["operation"] == request.get("operation", row["operation"])
         and setting in allowed and typed_value(setting, row["previous"]) and typed_value(setting, row["target"])
@@ -123,8 +124,8 @@ def validate_mutation_response(raw, request):
         preview = response["preview"]
         setting = operation["setting"]
         geometry = setting in GEOMETRY_IDS
-        dependency = "settled_geometry" if geometry else "sound_enabled"
-        effect = "configured_geometry_consumer" if geometry else "configured_sound_consumer"
+        dependency = "settled_chrome_host" if setting in CHROME_IDS else "settled_geometry" if geometry else "sound_enabled"
+        effect = "configured_chrome_visibility" if setting in CHROME_IDS else "configured_geometry_consumer" if geometry else "configured_sound_consumer"
         if (operation["phase"] != "previewed" or operation["setting"] != request["setting"]
                 or operation["target"] != request["target"] or type(operation["target"]) is not type(request["target"])
                 or operation["channel"] != request["channel"]
@@ -283,6 +284,8 @@ def display_value(setting, value):
 
 
 LABELS = {
+    CLOCK: "Hikai bar clock", TITLE: "Hikai window title module",
+    TRASH: "Hikai Dock Trash icon", DEVICES: "Hikai Dock device icons",
     SOUND_VOLUME_ID: "Hikai sound effects volume",
     BASE_RADIUS: "Hikai interface corner radius",
     SCREEN_RADIUS: "Hikai physical screen corner radius",
@@ -296,6 +299,7 @@ LABELS = {
 def public_preview(preview):
     geometry = preview.setting in GEOMETRY_IDS
     dependency = ("Settled Niri layout. Updates interface or screen corner geometry" if geometry else
+                  "Settled Niri bar host. Updates configured visibility" if preview.setting in CHROME_IDS else
                   "Hikai sound effects enabled and runtime ready")
     return {
         "operation": preview.operation, "setting": preview.setting, "label": LABELS[preview.setting],

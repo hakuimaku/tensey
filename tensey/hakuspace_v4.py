@@ -5,6 +5,7 @@ import re
 from uuid import uuid4
 
 from tensey.deadline import check_deadline
+from tensey.hakuspace_chrome import CHROME_IDS, CHROME_PROVIDER, consumer_matches, valid_consumer
 from tensey.hakuspace_geometry import BASE_RADIUS, DOMAIN_PROTOCOL, GEOMETRY_IDS, GEOMETRY_PROVIDER, frame_matches, valid_frame
 from tensey.hakuspace_knowledge import ProviderError, normalized
 from tensey.hakuspace_settings import (
@@ -283,12 +284,12 @@ def runtime_read(controller, ids, metrics):
 DOMAINS = {"sound": list(EXTENDED_RUNTIME_IDS), "geometry": list(GEOMETRY_IDS)}
 
 
-def validate_geometry_row(row, setting, source, runtime):
+def validate_geometry_row(row, setting, source, runtime, *, chrome=False):
     require(type(row) is dict and "observed" in row and "effective" in row)
     observed, effective = row["observed"], row["effective"]
     preference_row = {key: value for key, value in row.items() if key != "observed"}
     validate_scalar({**preference_row, "effective": UNVERIFIED}, setting, source)
-    require(row["type"] == "integer" and row["unit"] == "px")
+    require((row["type"], row["unit"]) == (("boolean", None) if chrome else ("integer", "px")))
     if runtime["status"] == "unavailable":
         require(observed is None and effective == {"status": "unverified", "reason": runtime["reason"]})
         return
@@ -298,7 +299,12 @@ def validate_geometry_row(row, setting, source, runtime):
     consumer = observed["consumer"]
     require(type(consumer) is list)
     value = row["preference"]["value"]
-    if setting == BASE_RADIUS:
+    if chrome:
+        require(len(consumer) <= 8 and all(valid_consumer(host, setting) for host in consumer)
+                and len({host["output"] for host in consumer}) == len(consumer))
+        matches = (bool(consumer) and len({host["host"] for host in consumer}) == 1
+                   and all(consumer_matches(host, setting, value) for host in consumer))
+    elif setting == BASE_RADIUS:
         require(len(consumer) == 4 and all(integer(item, 0, 96) for item in consumer))
         matches = consumer == [value, (8 * value + 3) // 6, (14 * value + 3) // 6, 4 * value]
     else:
@@ -308,14 +314,14 @@ def validate_geometry_row(row, setting, source, runtime):
     require(type(effective) is dict)
     if effective.get("status") == "verified":
         require(object_with(effective, "status reason value") and effective["reason"] == "configured_consumer"
-                and type(effective["value"]) is int and effective["value"] == observed["value"] == value and matches
+                and type(effective["value"]) is type(value) and effective["value"] == observed["value"] == value and matches
                 and not observed["draft"] and not observed["conflict"] and observed["dependencies_clean"]
                 and source == "persisted" and runtime["correlation"] == "matched" and runtime["stable"]
                 and runtime["shell"] == "hikai" and runtime["compositor"] == "niri"
                 and runtime["wayland"] and runtime["compositor_ready"] and runtime["ready"]
                 and not any(runtime[key] for key in ("invalid", "pending", "loading", "saving", "conflicted")))
     else:
-        reasons = {**EFFECTIVE_REASONS, "unverified": (*EFFECTIVE_REASONS["unverified"], "geometry_unsettled")}
+        reasons = {**EFFECTIVE_REASONS, "unverified": (*EFFECTIVE_REASONS["unverified"], *(("chrome_unsettled", "consumer_absent") if chrome else ("geometry_unsettled",)))}
         status = effective.get("status")
         require(object_with(effective, "status reason") and type(status) is str and status in reasons
                 and effective["reason"] in reasons[status])
@@ -328,28 +334,30 @@ def validate_domain_response(raw, request):
             and reply.get("op") == request["op"] and type(reply.get("preference_schema")) is int
             and reply["preference_schema"] == PREFERENCE_SCHEMA and type(reply.get("version")) is int)
     status, domain = reply.get("status"), request.get("domain")
-    if reply["version"] == 1 and status == "unsupported_protocol" and object_with(reply, BASE):
+    legacy_status = "unsupported_operation" if request["op"] == "discover" else "unsupported_protocol"
+    if reply["version"] == 1 and status == legacy_status and object_with(reply, BASE):
         return reply
     require(reply["version"] == DOMAIN_PROTOCOL and reply.get("domain") == domain and type(status) is str)
     fields = BASE + " domain"
     if status != "ok":
         require(status in ERRORS_V4 and object_with(reply, fields))
         return reply
-    if request["op"] == "capabilities":
-        require(object_with(reply, fields + " domains write") and reply["domains"] == DOMAINS and reply["write"] is False)
+    if request["op"] in ("capabilities", "discover"):
+        domains = {**DOMAINS, "chrome": list(CHROME_IDS)} if request["op"] == "discover" else DOMAINS
+        require(object_with(reply, fields + " domains write") and reply["domains"] == domains and reply["write"] is False)
     elif domain == "sound":
         projected = {key: value for key, value in reply.items() if key != "domain"}
         projected["version"] = EXTENDED_RUNTIME_PROTOCOL
         validate_legacy_response(json.dumps(projected, allow_nan=False).encode(), {**request, "version": EXTENDED_RUNTIME_PROTOCOL})
     else:
-        require(domain == "geometry" and object_with(reply, fields + " document_source revision settings runtime"))
+        require(domain in ("geometry", "chrome") and object_with(reply, fields + " document_source revision settings runtime"))
         source, revision, runtime = reply["document_source"], reply["revision"], reply["runtime"]
         require(source in SOURCES and (revision is None if source == "default_derived" else digest(revision))
-                and valid_runtime_envelope(runtime, revision, source, 1, GEOMETRY_PROVIDER, "stable")
+                and valid_runtime_envelope(runtime, revision, source, 1, CHROME_PROVIDER if domain == "chrome" else GEOMETRY_PROVIDER, "stable")
                 and (runtime["status"] == "unavailable" or type(runtime["stable"]) is bool)
                 and type(reply["settings"]) is list and len(reply["settings"]) == len(request["ids"]))
         for row, setting in zip(reply["settings"], request["ids"], strict=True):
-            validate_geometry_row(row, setting, source, runtime)
+            validate_geometry_row(row, setting, source, runtime, chrome=domain == "chrome")
     return reply
 
 
@@ -378,17 +386,21 @@ def merge_runtime(result, sampled):
 def scalar_read(reader, op, ids, *, runtime=False):
     sound = [name for name in ids if name in EXTENDED_RUNTIME_IDS] if runtime and op == "get" else []
     geometry = [name for name in ids if name in GEOMETRY_IDS] if runtime and op == "get" else []
+    chrome = [name for name in ids if name in CHROME_IDS] if runtime and op == "get" else []
     if sound and len(sound) == len(ids):
         return runtime_read(reader.controller, sound, reader.metrics)
     result = reader.request(op, ids=list(ids))
     if result["status"] != "ok":
         return result
-    if geometry:
-        capability = domain_request(reader.controller, reader.metrics, "capabilities")
+    if chrome or geometry:
+        capability = domain_request(reader.controller, reader.metrics, "discover" if chrome else "capabilities")
+        if chrome and capability["status"] == "unsupported_operation":
+            capability = domain_request(reader.controller, reader.metrics, "capabilities")
         if capability["status"] == "ok":
             samples = [
                 domain_request(reader.controller, reader.metrics, "get", domain=domain, ids=subset)
-                for domain, subset in (("sound", sound), ("geometry", geometry)) if subset
+                for domain, subset in (("sound", sound), ("geometry", geometry), ("chrome", chrome))
+                if subset and domain in capability.get("domains", DOMAINS)
             ]
             for sampled in samples:
                 if sampled["status"] != "ok":

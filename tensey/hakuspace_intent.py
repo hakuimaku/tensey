@@ -4,6 +4,7 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from tensey.hakuspace_chrome import CHROME_IDS, CLOCK, DEVICES, TITLE, TRASH
 from tensey.hakuspace_geometry import BASE_RADIUS, BORDER, GEOMETRY_INTENT_IDS, SCREEN_RADIUS
 from tensey.hakuspace_settings import MUTATION, SETTING_MENTION, SOUND_VOLUME_ID, VOWELS_VI
 
@@ -13,12 +14,12 @@ CONTROLS = "shell.sound.controls"
 HOVER = "shell.sound.hover"
 SYSTEM = "shell.sound.system"
 PANELS = "shell.sound.panels"
-GEOMETRY_NAMES = {item.casefold(): item for item in GEOMETRY_INTENT_IDS}
+GEOMETRY_NAMES = {item.casefold(): item for item in (*GEOMETRY_INTENT_IDS, *CHROME_IDS)}
 PREFIX = r"(?:please |hay |lam on )?"
 ASSIGN = r"(?:set|change|adjust|dat|chinh|thay doi)"
 JOIN = r"(?:to|thanh|xuong|len|ve)"
 IDENTIFIER = re.compile(
-    rf"{PREFIX}(?:{ASSIGN} )?(?P<id>shell\.(?:sound\.(?:volume|controls|hover|system|panels)|appearance\.baseradius|roundedscreen\.(?:radius|borderthickness)))"
+    rf"{PREFIX}(?:{ASSIGN} )?(?P<id>shell\.(?:sound\.(?:volume|controls|hover|system|panels)|topbar\.(?:clock|windowtitle)|dock\.(?:showtrash|showdevices)|appearance\.baseradius|roundedscreen\.(?:radius|borderthickness)))"
     rf"(?:\s*=\s*| {JOIN} )(?P<value>[a-z0-9% -]+)"
 )
 VOLUME_ASSIGNMENT = re.compile(
@@ -38,6 +39,16 @@ GEOMETRY_PHRASES = {
 GEOMETRY_ASSIGNMENT = re.compile(
     rf"{PREFIX}{ASSIGN} (?P<label>{'|'.join(GEOMETRY_PHRASES)}) {JOIN} (?P<value>[a-z0-9.+ -]+)"
 )
+CHROME_PHRASES = {
+    "the hikai clock module": CLOCK, "dong ho tren thanh hikai": CLOCK,
+    "the hikai window title module": TITLE, "hien thi tieu de cua so hikai": TITLE,
+    "the hikai dock trash icon": TRASH, "bieu tuong thung rac tren dock hikai": TRASH,
+    "devices in the hikai dock": DEVICES, "thiet bi tren dock hikai": DEVICES,
+}
+CHROME_ASSIGNMENT = re.compile(
+    rf"{PREFIX}(?P<verb>enable|disable|show|hide|bat|tat|hien|an) (?P<name>{'|'.join(CHROME_PHRASES)})"
+)
+AMBIGUOUS_CHROME = re.compile(r"^(?:show|hide|toggle|enable|disable|bat|tat|hien|an) (?:everything|the clock|the window title|devices|trash|tat ca)$")
 AMBIGUOUS_GEOMETRY = re.compile(r"\b(?:radius|corner radius|border|do bo goc|do day vien|vien man hinh)\b")
 BOOL_SETTINGS = {"control": CONTROLS, "dieu khien": CONTROLS, "hover": HOVER,
                  "system": SYSTEM, "he thong": SYSTEM, "panel": PANELS, "ngan keo": PANELS}
@@ -73,6 +84,9 @@ def classify_mutation(prompt):
             setting, raw = VOLUME, match["value"]
         elif match := GEOMETRY_ASSIGNMENT.fullmatch(candidate):
             setting, raw = GEOMETRY_PHRASES[match["label"]], match["value"]
+        elif match := CHROME_ASSIGNMENT.fullmatch(candidate):
+            return MutationIntent(CHROME_PHRASES[match["name"]], match["verb"] in ("enable", "show", "bat", "hien"),
+                                  vietnamese=vietnamese)
         elif (match := BOOL_ASSIGNMENT.fullmatch(candidate)) and SCOPED.search(candidate):
             return MutationIntent(BOOL_SETTINGS[match["en"] or match["vi"]],
                                   match["verb"] in {"enable", "turn on", "bat"}, vietnamese=vietnamese)
@@ -88,7 +102,7 @@ def classify_mutation(prompt):
             elif raw in BOOLEANS:
                 return MutationIntent(setting, BOOLEANS[raw], vietnamese=vietnamese)
             return MutationIntent(error="invalid_target", vietnamese=vietnamese)
-    if AMBIGUOUS_AUDIO.fullmatch(candidate) or (MUTATION.search(text) or "=" in text or text.startswith(("doi ", "make ", "lam nho "))) and (
+    if AMBIGUOUS_CHROME.fullmatch(candidate) or AMBIGUOUS_AUDIO.fullmatch(candidate) or (MUTATION.search(text) or "=" in text or text.startswith(("doi ", "make ", "lam nho "))) and (
             SETTING_MENTION.search(sample) or SCOPED.search(text) and AUDIO_TARGET.search(text)
             or AUDIO_TARGET.search(text) and MODIFY_AUDIO.search(text) or UNSCOPED_VOLUME.search(text)
             or AMBIGUOUS_GEOMETRY.search(text) or re.match(r"^(?:doi|lam nho) .*bo goc", text)):

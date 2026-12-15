@@ -176,12 +176,18 @@ class SchemaTests(unittest.TestCase):
                 b'                || (mutationTarget.startsWith("sound.") ? path === "sound.enabled"\n'
                 b'                    : GeometrySettingsState.dependencies(mutationTarget).includes(path)))) return'
             )
+            if hasattr(new, "CHROME_IDS"):
+                dependency = b'                    : ChromeSettingsState.keys.includes(mutationTarget) ? ChromeSettingsState.inputs.includes(path)\n'
+                self.assertIn(dependency, before)
+                self.assertIn(b'ChromeSettingsState.layoutIdentity(key)', guard)
+                before = before.replace(dependency, b'', 1)
             self.assertIn(new_block, before)
             self.assertEqual(before.replace(new_block, old_block, 1), historical_before)
             self.assertEqual(after, historical_after)
             self.assertIn(b'qualified === true && ["sound.system", "sound.panels"].includes(key)', guard)
             self.assertIn(b'["appearance.baseRadius", "roundedScreen.radius"].includes(key)', guard)
-            self.assertIn(b"mutationEligible(key, revision, qualified, geometry)", guard)
+            signature = b"mutationEligible(key, revision, qualified, geometry, chrome)" if hasattr(new, "CHROME_IDS") else b"mutationEligible(key, revision, qualified, geometry)"
+            self.assertIn(signature, guard)
         elif hasattr(new, "EXTENDED_RUNTIME_PROTOCOL"):
             self.assertEqual((before, after), (historical_before, historical_after))
             self.assertIn(b'qualified === true && ["system", "panels"].includes(key)', guard)

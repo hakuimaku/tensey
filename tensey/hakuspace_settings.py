@@ -682,6 +682,8 @@ RUNTIME_LABELS = {
     "target_conflict": ("target draft conflicts with disk", "bản nháp của mục này xung đột với tệp"),
     "store_conflict": ("Settings draft conflict", "bản nháp Cài đặt có xung đột"),
     "store_busy": ("Settings reload or save pending", "Cài đặt đang chờ đọc lại hoặc lưu"),
+    "consumer_absent": ("no applicable mounted bar consumer", "chưa có thành phần thanh công cụ phù hợp"),
+    "chrome_unsettled": ("bar layout is transitioning", "bố cục thanh công cụ đang chuyển đổi"),
     "geometry_unsettled": ("Geometry consumers are not settled", "các thành phần Geometry chưa ổn định"),
     "draft_active": ("unsaved draft active", "đang dùng bản nháp chưa lưu"),
     "revision_mismatch": ("runtime has accepted a different revision", "runtime đã đọc revision khác"),
