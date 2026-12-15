@@ -1,0 +1,91 @@
+{
+  "baseline": {
+    "hakuspace": {
+      "branch": "integration/v6",
+      "head": "a803bbef0b00fa3c264e2cc9a9c63eb98ac405cf",
+      "signature": "G",
+      "untouched": true
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "b8a8c6a857b0b74db76f6b4172b1406d546b23b3",
+      "signature": "G"
+    }
+  },
+  "blockers": [
+    {
+      "id": "P2-installed-receipt-conflict",
+      "repaired_in_checkpoint": false,
+      "severity": "P2",
+      "summary": "~/.local/bin/.hakuspace-settings.json retains S3.3c.1 digest 749a9646... vs canonical source 98cadd3a... (conflicting_controller_attestation) and ~/.local/bin/.hakuspace-settings-providers.json is absent (provider_unattested)."
+    }
+  ],
+  "capabilities": {
+    "general_qualified_reads": 9,
+    "isolated_mutations": 14,
+    "production_mutations": 0,
+    "qualified_preference_reads": 61,
+    "runtime_observations": 14,
+    "shell_scalar_reads": 50,
+    "theme_catalog_revision": "sha256:16aa5bc965c5a1db979e1ebea5692b82820128ea33b0d269bfa87597937e50b2",
+    "theme_qualified_reads": 2
+  },
+  "checkpoint": "V6-S3.4b",
+  "controllers": {
+    "general": {
+      "bytes": 24882,
+      "controller": "shared/setting_ctl.py",
+      "sha256": "7ed822a187b180ea05bc3fcab351e5bb0461d851b5615e71c1ccba9f6f20ee92",
+      "unchanged": true
+    },
+    "shell": {
+      "bytes": 121365,
+      "controller": "hikai/hikai_settings_ctl.py",
+      "limit_bytes": 131072,
+      "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17",
+      "unchanged": true
+    },
+    "theme": {
+      "attestation_file": "src/core/.hakuspace-settings-providers.json",
+      "bytes": 17974,
+      "controller": "shared/theme_settings_ctl.py",
+      "preference_schema": 1,
+      "provider": "hakuspace.theme.settings",
+      "sha256": "dd8a8ad163930cb13d942b4181d1429bef4dfad96f6e31fe95e10967a5176cce"
+    }
+  },
+  "dispositions": {
+    "canonical_hakuspace_publication": "BLOCKED (awaiting explicit authorization; reproducible patch saved)",
+    "installed_tensey_rollout": "NO-GO",
+    "production_mutation": "NO-GO",
+    "s3_4b_theme": "GO (isolated read-only qualification complete)",
+    "s3_4c_wallpaper": "READY FOR SCOPING",
+    "settings_rollback": "NO-GO"
+  },
+  "local_date": "2026-12-15",
+  "patch": {
+    "deletions": 2,
+    "file_count": 6,
+    "insertions": 677,
+    "path": "docs/integration/v6/s3.4b-hakuspace.patch",
+    "sha256": "40807be52967fc25d7a55ac9608b15ee5f06aa2d299e852b985711da46452a13"
+  },
+  "protected_desktop": {
+    "hikai_shell_json_sha256": "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214",
+    "setting_sh_sha256": "fe664ecda4c1d34b3deeeb1975ae6b499796949ba2f82e07c1ca2de6d2424c92",
+    "theme_appearance_env_sha256": "7eb3b2c30c1cc17edea73e468c12abeb4f5a2ff506ed5313e9b917699df18569"
+  },
+  "verification": {
+    "hakuspace_clone_cpython_3_12_12": "21 passed (test_settings_theme, test_settings_general, test_core_metadata, test_settings_protocol)",
+    "hakuspace_clone_cpython_3_14_10": "21 passed (test_settings_theme, test_settings_general, test_core_metadata, test_settings_protocol)",
+    "hakuspace_patch_apply_check": "PASS (against a803bbef)",
+    "tensey_clone_cpython_3_12_12": "47 passed (theme 6, general 6, v4 12, settings 9, knowledge 14)",
+    "tensey_clone_cpython_3_14_10": "47 passed (theme 6, general 6, v4 12, settings 9, knowledge 14)",
+    "tensey_pre_s34b_compat_cpython_3_12_12": "theme 3 passed / 3 skipped; general 6 passed",
+    "tensey_pre_s34b_compat_cpython_3_14_10": "theme 3 passed / 3 skipped; general 6 passed"
+  }
+}
