@@ -1,0 +1,2314 @@
+{
+  "authorization": {
+    "approved_change_paths": [
+      "src/core/.hakuspace-settings-owner.json",
+      "src/core/.hakuspace-settings.json",
+      "src/core/hikai/hikai_settings_ctl.py",
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml",
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml",
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      "tests/test_settings_sound_expansion.py"
+    ],
+    "maintenance": "Cho phép tạm dừng, tiếp tục và reload cấu hình cùng tiến trình. Tôi sẽ giữ các thao tác liên quan ở trạng thái rảnh",
+    "publication": "Cấp quyền áp đúng patch tám tệp và phục hồi các tệp gốc khi cần",
+    "restart": "Giữ restart ngoài phạm vi. Báo gate riêng nếu cần"
+  },
+  "candidate": {
+    "candidate": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "c581d9018f9d52650ee55ade00ee1116bec4d559c3865439fdf4be0d22e0b479"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "b507ef2e528ffb5c7da47c150280b904fe96667cb74e4b394b983ee1c3c17d1e"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 102905,
+        "mode": "0755",
+        "sha256": "de00e8040190f8b7b764226908c1b3aa6a231fb29d74289bb50e5933bfbd7da3"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6292,
+        "mode": "0644",
+        "sha256": "7963a27080c8a8d2bb14034fdd1de30988ca48b2ea2d1965824c891c40f6a644"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 3122,
+        "mode": "0644",
+        "sha256": "0bd7b93a23040ad76287ac71707e0df6b8cc103a4c70dcbe63022027d960080a"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48642,
+        "mode": "0644",
+        "sha256": "acca3e17925db70c1f87b3673b323dba0b5981b52710f4f7ff220253a31aaf15"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18979,
+        "mode": "0644",
+        "sha256": "3cbf4f84caadebb274d0b2885f25888553535441b8c367a8e0a7004f1c7b0178"
+      },
+      "tests/test_settings_sound_expansion.py": {
+        "bytes": 15310,
+        "mode": "0644",
+        "sha256": "f8319abd841155bbd8cb85631cb9a78106b7ef99435f1a7f21e152c3b80bdde7"
+      }
+    },
+    "core_count": 131,
+    "original": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "31f42a5e29a689e0d5743519e64177bc0f1108e2f568c1668f936ac144e687d9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "aed3e753312e8de85c04b363f449e3d2a75ddeec4aae30571abd649148259ef8"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 101308,
+        "mode": "0755",
+        "sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6263,
+        "mode": "0644",
+        "sha256": "518f7265183f049b896da126ede120ab9e0bc654953e5197dec0de1e356ce56c"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 2752,
+        "mode": "0644",
+        "sha256": "57aaa767f038ad530ce2953ff927beff4de64a97889fab92462b963aa57849d8"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48628,
+        "mode": "0644",
+        "sha256": "f446e8a61ef3c88c0db49430c6e16ad02cafde44df07dd994efa8e64b1646607"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18836,
+        "mode": "0644",
+        "sha256": "66ca86d1f494fbe1098133c53f1599f3b7c2a00bfc98b6b81b24dd7fdc9dc576"
+      },
+      "tests/test_settings_sound_expansion.py": null
+    },
+    "patch_sha256": "afa12087f310c3939ca16c50cdbe66c4d4612d5ea2b8e73d7e4b14ae3b97896e"
+  },
+  "canonical_smoke": {
+    "attestation_denials": [
+      {
+        "actual": "provider_unattested",
+        "case": "missing_receipt",
+        "correct": true,
+        "expected": "provider_unattested",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "stale_digest",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "invalid_attestation",
+        "case": "wrong_role_receipt",
+        "correct": true,
+        "expected": "invalid_attestation",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_controller_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_receipt_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "modified_controller",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "redirected_controller",
+        "case": "redirected_controller",
+        "correct": true,
+        "expected": "redirected_controller",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      }
+    ],
+    "doctor_metadata": {
+      "copy": {
+        "doctor_exit": 1,
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      },
+      "symlink": {
+        "doctor_exit": 1,
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      }
+    },
+    "legacy_fixture_boundary": {
+      "shell.sound.panels": "unsupported_setting",
+      "shell.sound.system": "unsupported_setting"
+    },
+    "mutations": [
+      {
+        "channel": "cli",
+        "elapsed_ms": 828.514822,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 661.354,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3477,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "target": false,
+        "timings_ms": {
+          "authorize": 136.482,
+          "commit_dispatch": 170.486,
+          "confirmation": 0.544,
+          "confirmation_to_persistence": 540.029,
+          "confirmation_to_runtime": 540.029,
+          "preview": 121.288,
+          "runtime_sample": 69.611,
+          "status": 233.053
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 360.840139,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 192.949,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.system thành true",
+        "provider_request_bytes": 459,
+        "provider_response_bytes": 1315,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.system",
+        "target": true,
+        "timings_ms": {
+          "cancel": 61.684,
+          "confirmation": 0.269,
+          "preview": 131.239
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 903.383409,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 723.986,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3675,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "target": false,
+        "timings_ms": {
+          "authorize": 129.887,
+          "commit_dispatch": 163.036,
+          "confirmation": 0.462,
+          "confirmation_to_persistence": 430.635,
+          "confirmation_to_runtime": 592.958,
+          "preview": 130.993,
+          "runtime_sample": 64.831,
+          "status": 300.027
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 391.407498,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 190.574,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.panels thành true",
+        "provider_request_bytes": 459,
+        "provider_response_bytes": 1315,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.panels",
+        "target": true,
+        "timings_ms": {
+          "cancel": 65.682,
+          "confirmation": 0.176,
+          "preview": 124.871
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1235.732494,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 780.422,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3692,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "target": false,
+        "timings_ms": {
+          "authorize": 139.557,
+          "commit_dispatch": 189.164,
+          "confirmation": 182.126,
+          "confirmation_to_persistence": 464.656,
+          "confirmation_to_runtime": 629.229,
+          "preview": 151.128,
+          "runtime_sample": 67.152,
+          "status": 300.456
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 542.112825,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 246.597,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.system thành true",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1321,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.system",
+        "target": true,
+        "timings_ms": {
+          "cancel": 72.667,
+          "confirmation": 53.168,
+          "preview": 173.878
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1078.989661,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 697.387,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3492,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "target": false,
+        "timings_ms": {
+          "authorize": 134.805,
+          "commit_dispatch": 171.609,
+          "confirmation": 101.11,
+          "confirmation_to_persistence": 549.255,
+          "confirmation_to_runtime": 549.255,
+          "preview": 148.084,
+          "runtime_sample": 74.456,
+          "status": 242.83
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 515.812438,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 226.666,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.panels thành true",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1321,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.panels",
+        "target": true,
+        "timings_ms": {
+          "cancel": 77.823,
+          "confirmation": 50.117,
+          "preview": 148.79
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 835.150916,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 657.826,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3477,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "target": false,
+        "timings_ms": {
+          "authorize": 122.229,
+          "commit_dispatch": 182.317,
+          "confirmation": 0.159,
+          "confirmation_to_persistence": 534.56,
+          "confirmation_to_runtime": 534.56,
+          "preview": 123.228,
+          "runtime_sample": 63.243,
+          "status": 230.007
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 344.911408,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 174.078,
+        "mode": "copy",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.system thành true",
+        "provider_request_bytes": 459,
+        "provider_response_bytes": 1315,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.system",
+        "target": true,
+        "timings_ms": {
+          "cancel": 56.572,
+          "confirmation": 0.292,
+          "preview": 117.481
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 811.354059,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 644.579,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3477,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "target": false,
+        "timings_ms": {
+          "authorize": 114.763,
+          "commit_dispatch": 178.679,
+          "confirmation": 0.472,
+          "confirmation_to_persistence": 517.068,
+          "confirmation_to_runtime": 517.068,
+          "preview": 127.48,
+          "runtime_sample": 62.105,
+          "status": 223.618
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 344.599708,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 171.908,
+        "mode": "copy",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.panels thành true",
+        "provider_request_bytes": 459,
+        "provider_response_bytes": 1315,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.panels",
+        "target": true,
+        "timings_ms": {
+          "cancel": 56.415,
+          "confirmation": 0.226,
+          "preview": 115.464
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1145.555682,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 702.476,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3492,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "target": false,
+        "timings_ms": {
+          "authorize": 123.698,
+          "commit_dispatch": 187.829,
+          "confirmation": 194.669,
+          "confirmation_to_persistence": 552.244,
+          "confirmation_to_runtime": 552.244,
+          "preview": 150.19,
+          "runtime_sample": 75.033,
+          "status": 240.699
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 548.449691,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 218.639,
+        "mode": "copy",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.system thành true",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1321,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.system",
+        "target": true,
+        "timings_ms": {
+          "cancel": 68.68,
+          "confirmation": 75.561,
+          "preview": 149.924
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1104.151602,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 709.201,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3492,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "target": false,
+        "timings_ms": {
+          "authorize": 138.643,
+          "commit_dispatch": 170.292,
+          "confirmation": 146.899,
+          "confirmation_to_persistence": 552.948,
+          "confirmation_to_runtime": 552.948,
+          "preview": 156.198,
+          "runtime_sample": 77.388,
+          "status": 244.006
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 511.445168,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 205.512,
+        "mode": "copy",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.panels thành true",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1321,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.panels",
+        "target": true,
+        "timings_ms": {
+          "cancel": 64.589,
+          "confirmation": 59.174,
+          "preview": 140.881
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 991.134095,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 820.375,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 1399,
+        "provider_response_bytes": 4391,
+        "provider_subprocesses": 6,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "target": false,
+        "timings_ms": {
+          "authorize": 127.652,
+          "commit_dispatch": 159.469,
+          "confirmation": 0.428,
+          "confirmation_to_persistence": 526.162,
+          "confirmation_to_runtime": 701.207,
+          "preview": 119.13,
+          "runtime_sample": 68.554,
+          "status": 414.074
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 359.795141,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 180.7,
+        "mode": "symlink",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.system thành true",
+        "provider_request_bytes": 459,
+        "provider_response_bytes": 1315,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.system",
+        "target": true,
+        "timings_ms": {
+          "cancel": 57.215,
+          "confirmation": 0.314,
+          "preview": 123.461
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 825.471759,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 656.635,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3476,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "target": false,
+        "timings_ms": {
+          "authorize": 132.604,
+          "commit_dispatch": 167.296,
+          "confirmation": 0.297,
+          "confirmation_to_persistence": 532.873,
+          "confirmation_to_runtime": 532.873,
+          "preview": 123.727,
+          "runtime_sample": 66.192,
+          "status": 232.966
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "cli",
+        "elapsed_ms": 343.517128,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 170.396,
+        "mode": "symlink",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.panels thành true",
+        "provider_request_bytes": 459,
+        "provider_response_bytes": 1315,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.panels",
+        "target": true,
+        "timings_ms": {
+          "cancel": 55.53,
+          "confirmation": 0.271,
+          "preview": 114.84
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1130.504988,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 710.454,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3492,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "target": false,
+        "timings_ms": {
+          "authorize": 135.665,
+          "commit_dispatch": 203.534,
+          "confirmation": 166.501,
+          "confirmation_to_persistence": 575.053,
+          "confirmation_to_runtime": 575.053,
+          "preview": 135.349,
+          "runtime_sample": 72.11,
+          "status": 235.849
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 527.931746,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 209.311,
+        "mode": "symlink",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.system thành true",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1321,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.system",
+        "target": true,
+        "timings_ms": {
+          "cancel": 71.235,
+          "confirmation": 67.713,
+          "preview": 138.022
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1042.799581,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "canonical_positive",
+        "language": "en",
+        "machine_ms": 690.981,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3492,
+        "provider_subprocesses": 5,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "target": false,
+        "timings_ms": {
+          "authorize": 130.66,
+          "commit_dispatch": 188.83,
+          "confirmation": 104.339,
+          "confirmation_to_persistence": 554.195,
+          "confirmation_to_runtime": 554.195,
+          "preview": 136.729,
+          "runtime_sample": 69.64,
+          "status": 234.7
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 502.784407,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "canonical_decline",
+        "language": "vi",
+        "machine_ms": 209.22,
+        "mode": "symlink",
+        "outcome": "cancelled",
+        "previous": false,
+        "prompt": "Đặt shell.sound.panels thành true",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1321,
+        "provider_subprocesses": 2,
+        "reason": "confirmation_declined",
+        "setting": "shell.sound.panels",
+        "target": true,
+        "timings_ms": {
+          "cancel": 65.285,
+          "confirmation": 64.652,
+          "preview": 143.89
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      }
+    ],
+    "reads": {
+      "copy": {
+        "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+        "count": 50,
+        "isolated_verified_runtime_ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "legacy_versions": [
+          1,
+          2,
+          3
+        ],
+        "pages": [
+          24,
+          24,
+          2
+        ],
+        "production_preview": "qualification_disabled",
+        "v5_runtime_ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "source": {
+        "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+        "count": 50,
+        "isolated_verified_runtime_ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "legacy_versions": [
+          1,
+          2,
+          3
+        ],
+        "pages": [
+          24,
+          24,
+          2
+        ],
+        "production_preview": "qualification_disabled",
+        "v5_runtime_ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "symlink": {
+        "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+        "count": 50,
+        "isolated_verified_runtime_ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "legacy_versions": [
+          1,
+          2,
+          3
+        ],
+        "pages": [
+          24,
+          24,
+          2
+        ],
+        "production_preview": "qualification_disabled",
+        "v5_runtime_ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      }
+    },
+    "recovery": [
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1289.447017,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": null,
+        "ipc_subprocesses": 3,
+        "kind": "lost_response",
+        "language": "en",
+        "machine_ms": null,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.system to false",
+        "provider_request_bytes": 217,
+        "provider_response_bytes": 924,
+        "provider_subprocesses": 1,
+        "reason": "independent_readback",
+        "setting": "shell.sound.system",
+        "status_recovery_without_rewrite": true,
+        "target": false,
+        "timings_ms": null,
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "channel": "hikai",
+        "elapsed_ms": 1275.231355,
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "independently_verified": true,
+        "inference_requests": null,
+        "ipc_subprocesses": 3,
+        "kind": "lost_response",
+        "language": "en",
+        "machine_ms": null,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.sound.panels to false",
+        "provider_request_bytes": 217,
+        "provider_response_bytes": 924,
+        "provider_subprocesses": 1,
+        "reason": "independent_readback",
+        "setting": "shell.sound.panels",
+        "status_recovery_without_rewrite": true,
+        "target": false,
+        "timings_ms": null,
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      }
+    ]
+  },
+  "checkpoint": "V6-S3.3a.1",
+  "compatibility": [
+    {
+      "client": "old",
+      "extended_result": 4,
+      "extended_runtime_verified_without_session": false,
+      "legacy_v1_v2": "pass",
+      "owner": "old",
+      "v4_reads": 50,
+      "v4_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d"
+    },
+    {
+      "client": "old",
+      "extended_result": 4,
+      "extended_runtime_verified_without_session": false,
+      "legacy_v1_v2": "pass",
+      "owner": "new",
+      "v4_reads": 50,
+      "v4_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d"
+    },
+    {
+      "client": "new",
+      "extended_result": "runtime_extension_unavailable",
+      "extended_runtime_verified_without_session": false,
+      "legacy_v1_v2": "pass",
+      "owner": "old",
+      "v4_reads": 50,
+      "v4_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d"
+    },
+    {
+      "client": "new",
+      "extended_result": 5,
+      "extended_runtime_verified_without_session": false,
+      "legacy_v1_v2": "pass",
+      "owner": "new",
+      "v4_reads": 50,
+      "v4_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d"
+    }
+  ],
+  "created_utc": "2026-12-15T07:14:17.462742+00:00",
+  "disposition": "GO",
+  "entry": {
+    "agent": {
+      "busy": false,
+      "cliInstalled": true,
+      "messageCount": 0,
+      "open": false,
+      "phase": "ready",
+      "ready": true,
+      "serverHealthy": false
+    },
+    "controller_and_qml_links": {
+      ".config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml",
+      ".config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml",
+      ".config/quickshell/hakuspace/services/AgentService.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+      ".config/quickshell/hakuspace/services/ShellSettingsStore.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      ".config/quickshell/hakuspace/shell.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/shell.qml",
+      ".local/bin/hikai_settings_ctl.py": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py"
+    },
+    "dangling": 16,
+    "desktop": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "desktop_settings": {
+      "gsettings": {
+        "color-scheme": "'prefer-dark'",
+        "cursor-size": "24",
+        "cursor-theme": "'Haku-Dark'",
+        "gtk-theme": "'Hikaide'",
+        "icon-theme": "'Hikaide-Symbols'"
+      },
+      "gtk_css_targets": {
+        ".config/gtk-4.0/gtk-dark.css": "/home/hakuimaku/.themes/Hikaide/gtk-4.0/gtk-dark.css",
+        ".config/gtk-4.0/gtk.css": "/home/hakuimaku/.themes/Hikaide/gtk-4.0/gtk.css"
+      },
+      "idle_policy": {
+        "configuredEnabled": true,
+        "customInhibited": true,
+        "displayPoweredOff": false,
+        "enabled": true,
+        "manual_inhibitor": true,
+        "owner": true,
+        "ready": true
+      },
+      "managed_file_contents": {
+        ".config/environment.d/90-hakuspace-cursor.conf": {
+          "bytes": 40,
+          "mode": "0644",
+          "sha256": "8eec43cdfb79e174c737a3e7591049db80a129d25ff3fdaa3af3662416043684"
+        },
+        ".config/gtk-3.0/settings.ini": {
+          "bytes": 516,
+          "mode": "0644",
+          "sha256": "fed9218e331221dca7d494fddcfb8854973c700c8fd4973e13a5df5ebaf8b681"
+        },
+        ".config/gtk-4.0/settings.ini": {
+          "bytes": 247,
+          "mode": "0644",
+          "sha256": "075ec59b7304803a61afffac62b908c8121e0b69e7ce2878e59c1249642660de"
+        },
+        ".local/state/hakuspace/theme/kitty-mode.conf": {
+          "bytes": 0,
+          "mode": "0600",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "historical_sha256": {
+      "benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+      "benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+      "benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+      "benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+      "benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+      "benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+      "benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+      "benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+      "benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+      "benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a",
+      "benchmark_results/v6/s3.2/manifest.json": "a8363a20704d8868f92dbafa32c9108dffa6875f448e62812a66168cda5701c0",
+      "benchmark_results/v6/s3.2/negative_and_discovery.json": "39fbc17281bddbee72d39aac412a232785563482cbc0719089c6b2f2d415ffe6",
+      "benchmark_results/v6/s3.2/pilot_comparison.json": "37364204974d435212d756e5df518f5c31150ebba8f1fb62cd531894c7eedfdf",
+      "benchmark_results/v6/s3.2/protected_baseline.json": "b3a139360453b15c01b9c3ed8ecb47c1242ba8b7cf0910773ca596da0fa58255",
+      "benchmark_results/v6/s3.2/raw_results.jsonl": "6c74e21e65eaeaf44e8fe0aeb86fbdb2e77585ffbb9dde259abde9c6d9226b23",
+      "benchmark_results/v6/s3.2/reproduce.md": "d0bfe5fb59d6330c91e928bc849054daf5a84c80788dcd5c747ad7e213afcd26",
+      "benchmark_results/v6/s3.2/summary.json": "b0a7d5c5c78ed7e590540746c3285b12b48bc9be0e933ef9b04bd9105fd62a12",
+      "benchmark_results/v6/s3.3a/manifest.json": "93e27e9210d2452ca8b908d700523b50ab9c71b8300b7591c11e8ab72876ea04",
+      "benchmark_results/v6/s3.3a/negative_and_recovery.json": "3ee36256eed05d6c37d62553b41afa80a99c381a1a016156b72552b415425742",
+      "benchmark_results/v6/s3.3a/raw_results.jsonl": "009e29573c25f29f9451bd879a6ce64f5c0256ef09610d9285b34934d04d97ce",
+      "benchmark_results/v6/s3.3a/reproduce.md": "4e5060cc139f0bbefa8d32c879679e538b066c0a998333a7294b1840f4cf7f66",
+      "benchmark_results/v6/s3.3a/runtime.json": "dd54f00b1d979a15ed0778b6c8796e03b98e76f69981b29a5b982c069e049d27",
+      "benchmark_results/v6/s3.3a/summary.json": "e9d6e8a0ab59c029d61ad49625e55ca99c0da3d610fefecfdf12f2dcc24859be",
+      "benchmark_results/v6/s3.3a/verification.json": "a6f2f43fb5042f53d34507bd563992b75500b3d841ec27f6beab8eddc23156c8",
+      "docs/integration/v6/baseline-results.md": "301728a729f0f68786e5bf1a17dfa8e7e7699878011d79db80fe9baff2f77cd8",
+      "docs/integration/v6/core-inventory.json": "0dc5364f241e77ad088242a75dbdbc5a4c5dbde31f070f57298715e8c81e36a0",
+      "docs/integration/v6/implementation-plan.md": "2d2daf7746d910d33f3aad9ad7d8fa512e6e3895b16c2c687d8183fa52e092c3",
+      "docs/integration/v6/integration-audit.md": "39a653b2813eb1e565e980df4b78661abac68524303d2bfb2f05a6692633110b",
+      "docs/integration/v6/integration-contract.md": "b3253edd2eac79e2dc5a4a97df7967e2265427f4a2bd64d1321d36a07b64f70f",
+      "docs/integration/v6/m1-report.md": "2585af857fb586cb898269cd882ce592d39eb0f802c86595fb1f14e5f0b30326",
+      "docs/integration/v6/m1.1-qualification-matrix.md": "aa7dfdb6852d848c8242a10f7268f9991f09ddb4b5578504cf64ca1ddc0fef37",
+      "docs/integration/v6/m1.1-report.md": "8a9f0e885ac285049850f4ddcc884e758b5e0ff152d0abed07374af5d16300a0",
+      "docs/integration/v6/qualification-matrix.md": "a0a31888c2d881e99a60a0bab9bb53f893fadf4a538cea0ab8184525eeb014cb",
+      "docs/integration/v6/report.md": "a5760ed0eb5e6d6702ee5f2deb59776c5299f0021b346dbea163afaf60f74b67",
+      "docs/integration/v6/s1-capability-inventory.json": "f5534f78f0dce17ad9aa826cc350356e724e5b6f4a4f82954c237f5c1279f64a",
+      "docs/integration/v6/s1-qualification-matrix.md": "2bf3133040c5f1e603f2d75b17500dd966589528a03f5fc5c8c228d776082ee5",
+      "docs/integration/v6/s1-report.md": "71836d8369047f1f20db3f505aa68b78bfee443fdf279905241b6ae02b68b6ec",
+      "docs/integration/v6/s2.1-qualification-matrix.md": "12f2d781cf5866cc6b84b2818d05743835422ab73851641276a18720852942d5",
+      "docs/integration/v6/s2.1-report.md": "a490259a5d1fcb756f479f83846b58b9b453ebf7b10a8bd2e55191b2a495502d",
+      "docs/integration/v6/s2.1-runtime-contract.md": "9aed6c0dc86598b0e32f183355bc13b30a6ee81c40a9751d62e57fc98377bff4",
+      "docs/integration/v6/s2.2-mutation-contract.md": "53a2065ff38c8e3da8fa255a5d5c3e79fefbfd675a5e42ebad071471cd695ae1",
+      "docs/integration/v6/s2.2-mutation-design.md": "98928227db871b80992674f035fca227d4301010f2af3ff1891e52b83cfa64b9",
+      "docs/integration/v6/s2.2-qualification-matrix.md": "fd7aa19e6393d824567a374177783bf889ca360d665b0aa86d1325d402211385",
+      "docs/integration/v6/s2.2-report.md": "77d1c5ada097c60cdbf5580a1be8b5f277122dfe8788cba5bbe88665dafb5722",
+      "docs/integration/v6/s2.3-confirmation-contract.md": "0e3b4f4078edcc683ee14f283b5cc3cdceed33ffa0397974a894113aa1418dc0",
+      "docs/integration/v6/s2.3-qualification-matrix.md": "301202e4bd74fe27d759ffae673a4095cbf6f4c347a33826a39370e8d8bb499e",
+      "docs/integration/v6/s2.3-report.md": "482cc5d9c967b28580a2ce3da7630817b16d307273dd22e711b1fdf2c2dc3c43",
+      "docs/integration/v6/s2.3-worker-trust.md": "cb411af492852b6a35d9ea2653d9d2e09d54e8d1f32856a6439dcb8f39b1afc4",
+      "docs/integration/v6/s3.1-capability-matrix.json": "3e487de85717d97421191cc416a8592052fe7076ab185cb48f8e8e434680e401",
+      "docs/integration/v6/s3.1-protocol-design.md": "09e17a5ee4fa34b29df137abf1b00175d4adf98582f6e6dc46659528763e270f",
+      "docs/integration/v6/s3.1-qualification-matrix.md": "ee57091d7ddb70e6c58680cc041b6d8b95609a480f4c2fa933c1508072f58072",
+      "docs/integration/v6/s3.1-report.md": "a99ed50c1d80fa4f9229a3f7995f043b4a7677a8e1998fca5b441391d968702a",
+      "docs/integration/v6/s3.1-settings-inventory.json": "ec86993d7c39049bde6815257fb8570bc392f9b05a91730e636420383c44c084",
+      "docs/integration/v6/s3.1-trust-review.md": "77f4287929b13515efa905f7154d57d1ce2fc1d8e8dd49563e01e8e79cfea7eb",
+      "docs/integration/v6/s3.2-capability-inventory.json": "9c767691b8ea61b3ae122923524ad28fa6885d76eb0e94a8edc88d2ec104deef",
+      "docs/integration/v6/s3.2-hakuspace.patch": "3d868a4caf13a6356b88ffb7717bcfb03c3f74de77d6faa02199dd54439c55a0",
+      "docs/integration/v6/s3.2-implementation-plan.md": "e9ccff0bc4f498f1386da70206b5057d04cf1237463ccbdbb8e1475601bc6e6d",
+      "docs/integration/v6/s3.2-protocol-contract.md": "35181792ef6bd6f627ee0019fc312ac8907ba843dcad885506271107ab2fa6f9",
+      "docs/integration/v6/s3.2-qualification-matrix.md": "9839b36c9f7b45df65ded40d6671362e629835a48423fcc3146b5a7d1ff21911",
+      "docs/integration/v6/s3.2-report.md": "729e909e959a26716d76ded7ebf2476687c6167cd4530a5ff32e4a0fed862d46",
+      "docs/integration/v6/s3.2-schema-parity.md": "298a1a7c29d960fd72c41c5a81fc2d81cb6b97ad848e3ed5e838eda424e31daa",
+      "docs/integration/v6/s3.2a-publication-evidence.json": "a99c2bc3275b3966b8adb63814b20d1a247c090c673b3344b3a0fd99cf502756",
+      "docs/integration/v6/s3.2a-qualification-matrix.md": "53e4ad3817b8671c285a70d9065fb31408f9bdd4fc43fbe5e5165c0e8adfae23",
+      "docs/integration/v6/s3.2a-report.md": "f9b354a7aa3bfd6481421d435e6a3f42397b94e6f73cd748c6a0e9df6d2d0a6e",
+      "docs/integration/v6/s3.3a-capability-inventory.json": "226c6b20f1e300d37668d4ad54a0206f801567dfaf7a15a948f0deecf5e97985",
+      "docs/integration/v6/s3.3a-hakuspace.patch": "afa12087f310c3939ca16c50cdbe66c4d4612d5ea2b8e73d7e4b14ae3b97896e",
+      "docs/integration/v6/s3.3a-mutation-contract.md": "d67d2a6e3faf169915f65511ceb938bcee61b4cebc8e8e1e8abaed2ea5c2bab4",
+      "docs/integration/v6/s3.3a-qualification-matrix.md": "9508209f22ff517001f0d16a1c70219a2852e457b2a173a090ddb5ecec50a6f9",
+      "docs/integration/v6/s3.3a-report.md": "5895879514977626107ef7858062281056eee60509b08f91a487f37f40070967",
+      "docs/integration/v6/s3.3a-runtime-contract.md": "215a36d66b56cf87daa7460fbeeeb4bbff7c8c30493c291467f107a147e83d21",
+      "docs/integration/v6/settings-inventory.json": "fb27c32a642e8c543d52e7d4c0a4c49ccad084e773cf6641fd0011ee946efa8a"
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": null,
+      ".hakuspace-settings-owner.json": null,
+      ".hakuspace-settings.json": null
+    },
+    "legacy_read_sha256": "c9ff1e25a4a26715c0e4d0c4a17344c5bcad2ef0ad5087baaba1bee2157dac1f",
+    "link_count": 541,
+    "link_sha256": "7519060b98114d717d87b28aa0211ab77612983fc0a6999dd85856e05595a80f",
+    "observations": [
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "nonce_correlation": true,
+        "row_count": 3,
+        "version": 1
+      }
+    ],
+    "preferences": [
+      66310,
+      3146673,
+      1979,
+      1797316594285796251,
+      "10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102"
+    ],
+    "processes": {
+      "controllers": [],
+      "qs_children": [
+        {
+          "pid": 330241,
+          "role": "idle_session_watch.py",
+          "start_ticks": "1346394"
+        },
+        {
+          "pid": 595867,
+          "role": "cava",
+          "start_ticks": "7514984"
+        }
+      ],
+      "sound_daemon": [],
+      "tensey_requests": []
+    },
+    "production_journals": {
+      "settings-mutation-fixture": false,
+      "settings-mutation-qualification": false
+    },
+    "production_mutation_ipc_registered": false,
+    "repos": {
+      "haku": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "f00c9700ff0570006c0a945402f74d52aa5f557a"
+      },
+      "installed": {
+        "branch": "main",
+        "clean": true,
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "73e3d2c77c1caa19f8291d63aafd5a683d332e1f"
+      }
+    },
+    "source_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "31f42a5e29a689e0d5743519e64177bc0f1108e2f568c1668f936ac144e687d9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "aed3e753312e8de85c04b363f449e3d2a75ddeec4aae30571abd649148259ef8"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 101308,
+        "mode": "0755",
+        "sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6263,
+        "mode": "0644",
+        "sha256": "518f7265183f049b896da126ede120ab9e0bc654953e5197dec0de1e356ce56c"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 2752,
+        "mode": "0644",
+        "sha256": "57aaa767f038ad530ce2953ff927beff4de64a97889fab92462b963aa57849d8"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48628,
+        "mode": "0644",
+        "sha256": "f446e8a61ef3c88c0db49430c6e16ad02cafde44df07dd994efa8e64b1646607"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18836,
+        "mode": "0644",
+        "sha256": "66ca86d1f494fbe1098133c53f1599f3b7c2a00bfc98b6b81b24dd7fdc9dc576"
+      },
+      "tests/test_settings_sound_expansion.py": null
+    },
+    "store": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "conflicted": false,
+      "dirty": false,
+      "invalid": false,
+      "loading": false,
+      "pending": false,
+      "ready": true,
+      "revision": "sha256:10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102",
+      "saving": false,
+      "shell": "hikai",
+      "sound": {
+        "available": true,
+        "daemon": "stopped",
+        "enabled": false,
+        "master": false,
+        "master_draft": false
+      },
+      "source": "persisted"
+    },
+    "time": "2026-12-15T07:05:50.456631+00:00"
+  },
+  "exit_before_tensey_evidence_commit": {
+    "agent": {
+      "busy": false,
+      "cliInstalled": false,
+      "messageCount": 0,
+      "open": false,
+      "phase": "idle",
+      "ready": false,
+      "serverHealthy": false
+    },
+    "controller_and_qml_links": {
+      ".config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml",
+      ".config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml",
+      ".config/quickshell/hakuspace/services/AgentService.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+      ".config/quickshell/hakuspace/services/ShellSettingsStore.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      ".config/quickshell/hakuspace/shell.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/shell.qml",
+      ".local/bin/hikai_settings_ctl.py": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py"
+    },
+    "dangling": 16,
+    "desktop": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "desktop_settings": {
+      "gsettings": {
+        "color-scheme": "'prefer-dark'",
+        "cursor-size": "24",
+        "cursor-theme": "'Haku-Dark'",
+        "gtk-theme": "'Hikaide'",
+        "icon-theme": "'Hikaide-Symbols'"
+      },
+      "gtk_css_targets": {
+        ".config/gtk-4.0/gtk-dark.css": "/home/hakuimaku/.themes/Hikaide/gtk-4.0/gtk-dark.css",
+        ".config/gtk-4.0/gtk.css": "/home/hakuimaku/.themes/Hikaide/gtk-4.0/gtk.css"
+      },
+      "idle_policy": {
+        "configuredEnabled": true,
+        "customInhibited": true,
+        "displayPoweredOff": false,
+        "enabled": true,
+        "manual_inhibitor": true,
+        "owner": true,
+        "ready": true
+      },
+      "managed_file_contents": {
+        ".config/environment.d/90-hakuspace-cursor.conf": {
+          "bytes": 40,
+          "mode": "0644",
+          "sha256": "8eec43cdfb79e174c737a3e7591049db80a129d25ff3fdaa3af3662416043684"
+        },
+        ".config/gtk-3.0/settings.ini": {
+          "bytes": 516,
+          "mode": "0644",
+          "sha256": "fed9218e331221dca7d494fddcfb8854973c700c8fd4973e13a5df5ebaf8b681"
+        },
+        ".config/gtk-4.0/settings.ini": {
+          "bytes": 247,
+          "mode": "0644",
+          "sha256": "075ec59b7304803a61afffac62b908c8121e0b69e7ce2878e59c1249642660de"
+        },
+        ".local/state/hakuspace/theme/kitty-mode.conf": {
+          "bytes": 0,
+          "mode": "0600",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "historical_sha256": {
+      "benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+      "benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+      "benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+      "benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+      "benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+      "benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+      "benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+      "benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+      "benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+      "benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a",
+      "benchmark_results/v6/s3.2/manifest.json": "a8363a20704d8868f92dbafa32c9108dffa6875f448e62812a66168cda5701c0",
+      "benchmark_results/v6/s3.2/negative_and_discovery.json": "39fbc17281bddbee72d39aac412a232785563482cbc0719089c6b2f2d415ffe6",
+      "benchmark_results/v6/s3.2/pilot_comparison.json": "37364204974d435212d756e5df518f5c31150ebba8f1fb62cd531894c7eedfdf",
+      "benchmark_results/v6/s3.2/protected_baseline.json": "b3a139360453b15c01b9c3ed8ecb47c1242ba8b7cf0910773ca596da0fa58255",
+      "benchmark_results/v6/s3.2/raw_results.jsonl": "6c74e21e65eaeaf44e8fe0aeb86fbdb2e77585ffbb9dde259abde9c6d9226b23",
+      "benchmark_results/v6/s3.2/reproduce.md": "d0bfe5fb59d6330c91e928bc849054daf5a84c80788dcd5c747ad7e213afcd26",
+      "benchmark_results/v6/s3.2/summary.json": "b0a7d5c5c78ed7e590540746c3285b12b48bc9be0e933ef9b04bd9105fd62a12",
+      "benchmark_results/v6/s3.3a/manifest.json": "93e27e9210d2452ca8b908d700523b50ab9c71b8300b7591c11e8ab72876ea04",
+      "benchmark_results/v6/s3.3a/negative_and_recovery.json": "3ee36256eed05d6c37d62553b41afa80a99c381a1a016156b72552b415425742",
+      "benchmark_results/v6/s3.3a/raw_results.jsonl": "009e29573c25f29f9451bd879a6ce64f5c0256ef09610d9285b34934d04d97ce",
+      "benchmark_results/v6/s3.3a/reproduce.md": "4e5060cc139f0bbefa8d32c879679e538b066c0a998333a7294b1840f4cf7f66",
+      "benchmark_results/v6/s3.3a/runtime.json": "dd54f00b1d979a15ed0778b6c8796e03b98e76f69981b29a5b982c069e049d27",
+      "benchmark_results/v6/s3.3a/summary.json": "e9d6e8a0ab59c029d61ad49625e55ca99c0da3d610fefecfdf12f2dcc24859be",
+      "benchmark_results/v6/s3.3a/verification.json": "a6f2f43fb5042f53d34507bd563992b75500b3d841ec27f6beab8eddc23156c8",
+      "docs/integration/v6/baseline-results.md": "301728a729f0f68786e5bf1a17dfa8e7e7699878011d79db80fe9baff2f77cd8",
+      "docs/integration/v6/core-inventory.json": "0dc5364f241e77ad088242a75dbdbc5a4c5dbde31f070f57298715e8c81e36a0",
+      "docs/integration/v6/implementation-plan.md": "2d2daf7746d910d33f3aad9ad7d8fa512e6e3895b16c2c687d8183fa52e092c3",
+      "docs/integration/v6/integration-audit.md": "39a653b2813eb1e565e980df4b78661abac68524303d2bfb2f05a6692633110b",
+      "docs/integration/v6/integration-contract.md": "b3253edd2eac79e2dc5a4a97df7967e2265427f4a2bd64d1321d36a07b64f70f",
+      "docs/integration/v6/m1-report.md": "2585af857fb586cb898269cd882ce592d39eb0f802c86595fb1f14e5f0b30326",
+      "docs/integration/v6/m1.1-qualification-matrix.md": "aa7dfdb6852d848c8242a10f7268f9991f09ddb4b5578504cf64ca1ddc0fef37",
+      "docs/integration/v6/m1.1-report.md": "8a9f0e885ac285049850f4ddcc884e758b5e0ff152d0abed07374af5d16300a0",
+      "docs/integration/v6/qualification-matrix.md": "a0a31888c2d881e99a60a0bab9bb53f893fadf4a538cea0ab8184525eeb014cb",
+      "docs/integration/v6/report.md": "a5760ed0eb5e6d6702ee5f2deb59776c5299f0021b346dbea163afaf60f74b67",
+      "docs/integration/v6/s1-capability-inventory.json": "f5534f78f0dce17ad9aa826cc350356e724e5b6f4a4f82954c237f5c1279f64a",
+      "docs/integration/v6/s1-qualification-matrix.md": "2bf3133040c5f1e603f2d75b17500dd966589528a03f5fc5c8c228d776082ee5",
+      "docs/integration/v6/s1-report.md": "71836d8369047f1f20db3f505aa68b78bfee443fdf279905241b6ae02b68b6ec",
+      "docs/integration/v6/s2.1-qualification-matrix.md": "12f2d781cf5866cc6b84b2818d05743835422ab73851641276a18720852942d5",
+      "docs/integration/v6/s2.1-report.md": "a490259a5d1fcb756f479f83846b58b9b453ebf7b10a8bd2e55191b2a495502d",
+      "docs/integration/v6/s2.1-runtime-contract.md": "9aed6c0dc86598b0e32f183355bc13b30a6ee81c40a9751d62e57fc98377bff4",
+      "docs/integration/v6/s2.2-mutation-contract.md": "53a2065ff38c8e3da8fa255a5d5c3e79fefbfd675a5e42ebad071471cd695ae1",
+      "docs/integration/v6/s2.2-mutation-design.md": "98928227db871b80992674f035fca227d4301010f2af3ff1891e52b83cfa64b9",
+      "docs/integration/v6/s2.2-qualification-matrix.md": "fd7aa19e6393d824567a374177783bf889ca360d665b0aa86d1325d402211385",
+      "docs/integration/v6/s2.2-report.md": "77d1c5ada097c60cdbf5580a1be8b5f277122dfe8788cba5bbe88665dafb5722",
+      "docs/integration/v6/s2.3-confirmation-contract.md": "0e3b4f4078edcc683ee14f283b5cc3cdceed33ffa0397974a894113aa1418dc0",
+      "docs/integration/v6/s2.3-qualification-matrix.md": "301202e4bd74fe27d759ffae673a4095cbf6f4c347a33826a39370e8d8bb499e",
+      "docs/integration/v6/s2.3-report.md": "482cc5d9c967b28580a2ce3da7630817b16d307273dd22e711b1fdf2c2dc3c43",
+      "docs/integration/v6/s2.3-worker-trust.md": "cb411af492852b6a35d9ea2653d9d2e09d54e8d1f32856a6439dcb8f39b1afc4",
+      "docs/integration/v6/s3.1-capability-matrix.json": "3e487de85717d97421191cc416a8592052fe7076ab185cb48f8e8e434680e401",
+      "docs/integration/v6/s3.1-protocol-design.md": "09e17a5ee4fa34b29df137abf1b00175d4adf98582f6e6dc46659528763e270f",
+      "docs/integration/v6/s3.1-qualification-matrix.md": "ee57091d7ddb70e6c58680cc041b6d8b95609a480f4c2fa933c1508072f58072",
+      "docs/integration/v6/s3.1-report.md": "a99ed50c1d80fa4f9229a3f7995f043b4a7677a8e1998fca5b441391d968702a",
+      "docs/integration/v6/s3.1-settings-inventory.json": "ec86993d7c39049bde6815257fb8570bc392f9b05a91730e636420383c44c084",
+      "docs/integration/v6/s3.1-trust-review.md": "77f4287929b13515efa905f7154d57d1ce2fc1d8e8dd49563e01e8e79cfea7eb",
+      "docs/integration/v6/s3.2-capability-inventory.json": "9c767691b8ea61b3ae122923524ad28fa6885d76eb0e94a8edc88d2ec104deef",
+      "docs/integration/v6/s3.2-hakuspace.patch": "3d868a4caf13a6356b88ffb7717bcfb03c3f74de77d6faa02199dd54439c55a0",
+      "docs/integration/v6/s3.2-implementation-plan.md": "e9ccff0bc4f498f1386da70206b5057d04cf1237463ccbdbb8e1475601bc6e6d",
+      "docs/integration/v6/s3.2-protocol-contract.md": "35181792ef6bd6f627ee0019fc312ac8907ba843dcad885506271107ab2fa6f9",
+      "docs/integration/v6/s3.2-qualification-matrix.md": "9839b36c9f7b45df65ded40d6671362e629835a48423fcc3146b5a7d1ff21911",
+      "docs/integration/v6/s3.2-report.md": "729e909e959a26716d76ded7ebf2476687c6167cd4530a5ff32e4a0fed862d46",
+      "docs/integration/v6/s3.2-schema-parity.md": "298a1a7c29d960fd72c41c5a81fc2d81cb6b97ad848e3ed5e838eda424e31daa",
+      "docs/integration/v6/s3.2a-publication-evidence.json": "a99c2bc3275b3966b8adb63814b20d1a247c090c673b3344b3a0fd99cf502756",
+      "docs/integration/v6/s3.2a-qualification-matrix.md": "53e4ad3817b8671c285a70d9065fb31408f9bdd4fc43fbe5e5165c0e8adfae23",
+      "docs/integration/v6/s3.2a-report.md": "f9b354a7aa3bfd6481421d435e6a3f42397b94e6f73cd748c6a0e9df6d2d0a6e",
+      "docs/integration/v6/s3.3a-capability-inventory.json": "226c6b20f1e300d37668d4ad54a0206f801567dfaf7a15a948f0deecf5e97985",
+      "docs/integration/v6/s3.3a-hakuspace.patch": "afa12087f310c3939ca16c50cdbe66c4d4612d5ea2b8e73d7e4b14ae3b97896e",
+      "docs/integration/v6/s3.3a-mutation-contract.md": "d67d2a6e3faf169915f65511ceb938bcee61b4cebc8e8e1e8abaed2ea5c2bab4",
+      "docs/integration/v6/s3.3a-qualification-matrix.md": "9508209f22ff517001f0d16a1c70219a2852e457b2a173a090ddb5ecec50a6f9",
+      "docs/integration/v6/s3.3a-report.md": "5895879514977626107ef7858062281056eee60509b08f91a487f37f40070967",
+      "docs/integration/v6/s3.3a-runtime-contract.md": "215a36d66b56cf87daa7460fbeeeb4bbff7c8c30493c291467f107a147e83d21",
+      "docs/integration/v6/settings-inventory.json": "fb27c32a642e8c543d52e7d4c0a4c49ccad084e773cf6641fd0011ee946efa8a"
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": null,
+      ".hakuspace-settings-owner.json": null,
+      ".hakuspace-settings.json": null
+    },
+    "legacy_read_sha256": "c9ff1e25a4a26715c0e4d0c4a17344c5bcad2ef0ad5087baaba1bee2157dac1f",
+    "link_count": 541,
+    "link_sha256": "7519060b98114d717d87b28aa0211ab77612983fc0a6999dd85856e05595a80f",
+    "observations": [
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "nonce_correlation": true,
+        "row_count": 3,
+        "version": 1
+      },
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "nonce_correlation": true,
+        "row_count": 5,
+        "version": 2
+      }
+    ],
+    "preferences": [
+      66310,
+      3146673,
+      1979,
+      1797316594285796251,
+      "10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102"
+    ],
+    "processes": {
+      "controllers": [],
+      "qs_children": [
+        {
+          "pid": 601305,
+          "role": "idle_session_watch.py",
+          "start_ticks": "7566646"
+        },
+        {
+          "pid": 601306,
+          "role": "cava",
+          "start_ticks": "7566647"
+        }
+      ],
+      "sound_daemon": [],
+      "tensey_requests": []
+    },
+    "production_journals": {
+      "settings-mutation-fixture": false,
+      "settings-mutation-qualification": false
+    },
+    "production_mutation_ipc_registered": false,
+    "repos": {
+      "haku": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "df81df69a97e774f7c9aa915c0c5398ffa07bc4c"
+      },
+      "installed": {
+        "branch": "main",
+        "clean": true,
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "clean": false,
+        "head": "73e3d2c77c1caa19f8291d63aafd5a683d332e1f"
+      }
+    },
+    "source_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "c581d9018f9d52650ee55ade00ee1116bec4d559c3865439fdf4be0d22e0b479"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "b507ef2e528ffb5c7da47c150280b904fe96667cb74e4b394b983ee1c3c17d1e"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 102905,
+        "mode": "0755",
+        "sha256": "de00e8040190f8b7b764226908c1b3aa6a231fb29d74289bb50e5933bfbd7da3"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6292,
+        "mode": "0644",
+        "sha256": "7963a27080c8a8d2bb14034fdd1de30988ca48b2ea2d1965824c891c40f6a644"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 3122,
+        "mode": "0644",
+        "sha256": "0bd7b93a23040ad76287ac71707e0df6b8cc103a4c70dcbe63022027d960080a"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48642,
+        "mode": "0644",
+        "sha256": "acca3e17925db70c1f87b3673b323dba0b5981b52710f4f7ff220253a31aaf15"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18979,
+        "mode": "0644",
+        "sha256": "3cbf4f84caadebb274d0b2885f25888553535441b8c367a8e0a7004f1c7b0178"
+      },
+      "tests/test_settings_sound_expansion.py": {
+        "bytes": 15310,
+        "mode": "0644",
+        "sha256": "f8319abd841155bbd8cb85631cb9a78106b7ef99435f1a7f21e152c3b80bdde7"
+      }
+    },
+    "store": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "conflicted": false,
+      "dirty": false,
+      "invalid": false,
+      "loading": false,
+      "pending": false,
+      "ready": true,
+      "revision": "sha256:10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102",
+      "saving": false,
+      "shell": "hikai",
+      "sound": {
+        "available": true,
+        "daemon": "stopped",
+        "enabled": false,
+        "master": false,
+        "master_draft": false
+      },
+      "source": "persisted"
+    },
+    "time": "2026-12-15T07:14:17.386023+00:00"
+  },
+  "full_historical_document_hashes_compared": 71,
+  "installed_agent_doctor": {
+    "agent_chat_store_unchanged": true,
+    "backend_ready": true,
+    "doctor_ok": true,
+    "inference_requested": false,
+    "installed_clean": true,
+    "installed_git_head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+    "preference_identity_preserved": true,
+    "server_healthy": false
+  },
+  "installed_tensey_rollout": "NO-GO",
+  "isolated_rehearsal": {
+    "five_row_nonce_and_revision": true,
+    "forward_loaded_by": "shell reload",
+    "injected_failure_restored_exact_files": true,
+    "preserved_private_preferences": true,
+    "recovery_loaded_by": "shell reload",
+    "same_pid": true
+  },
+  "loaded_runtime": {
+    "active_hyprland_v5_policy": [
+      {
+        "effective": {
+          "reason": "sound_disabled",
+          "status": "inactive"
+        },
+        "id": "shell.sound.volume"
+      },
+      {
+        "effective": {
+          "reason": "sound_disabled",
+          "status": "inactive"
+        },
+        "id": "shell.sound.controls"
+      },
+      {
+        "effective": {
+          "reason": "sound_disabled",
+          "status": "inactive"
+        },
+        "id": "shell.sound.hover"
+      },
+      {
+        "effective": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "id": "shell.sound.system"
+      },
+      {
+        "effective": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "id": "shell.sound.panels"
+      }
+    ],
+    "loaded_by": "shell reload",
+    "log_reload_markers": [
+      "  INFO: Reloading configuration...",
+      "  INFO: Configuration Loaded"
+    ],
+    "new_controller_or_reload_errors": [],
+    "preferences_fingerprint_preserved": true,
+    "reported_auxiliary_process_roles_after": [
+      {
+        "pid": 601305,
+        "role": "idle_session_watch.py",
+        "start_ticks": "7566646"
+      },
+      {
+        "pid": 601306,
+        "role": "cava",
+        "start_ticks": "7566647"
+      }
+    ],
+    "reported_auxiliary_process_roles_before": [
+      {
+        "pid": 330241,
+        "role": "idle_session_watch.py",
+        "start_ticks": "1346394"
+      },
+      {
+        "pid": 595867,
+        "role": "cava",
+        "start_ticks": "7514984"
+      }
+    ],
+    "same_desktop_appearance_values": true,
+    "same_pid": true,
+    "verified_source": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "c581d9018f9d52650ee55ade00ee1116bec4d559c3865439fdf4be0d22e0b479"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "b507ef2e528ffb5c7da47c150280b904fe96667cb74e4b394b983ee1c3c17d1e"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 102905,
+        "mode": "0755",
+        "sha256": "de00e8040190f8b7b764226908c1b3aa6a231fb29d74289bb50e5933bfbd7da3"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6292,
+        "mode": "0644",
+        "sha256": "7963a27080c8a8d2bb14034fdd1de30988ca48b2ea2d1965824c891c40f6a644"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 3122,
+        "mode": "0644",
+        "sha256": "0bd7b93a23040ad76287ac71707e0df6b8cc103a4c70dcbe63022027d960080a"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48642,
+        "mode": "0644",
+        "sha256": "acca3e17925db70c1f87b3673b323dba0b5981b52710f4f7ff220253a31aaf15"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18979,
+        "mode": "0644",
+        "sha256": "3cbf4f84caadebb274d0b2885f25888553535441b8c367a8e0a7004f1c7b0178"
+      },
+      "tests/test_settings_sound_expansion.py": {
+        "bytes": 15310,
+        "mode": "0644",
+        "sha256": "f8319abd841155bbd8cb85631cb9a78106b7ef99435f1a7f21e152c3b80bdde7"
+      }
+    },
+    "versioned_observations": [
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "nonce_correlation": true,
+        "row_count": 3,
+        "version": 1
+      },
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "nonce_correlation": true,
+        "row_count": 5,
+        "version": 2
+      }
+    ]
+  },
+  "post_publication": {
+    "agent": {
+      "busy": false,
+      "cliInstalled": false,
+      "messageCount": 0,
+      "open": false,
+      "phase": "idle",
+      "ready": false,
+      "serverHealthy": false
+    },
+    "controller_and_qml_links": {
+      ".config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml",
+      ".config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml",
+      ".config/quickshell/hakuspace/services/AgentService.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+      ".config/quickshell/hakuspace/services/ShellSettingsStore.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      ".config/quickshell/hakuspace/shell.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/shell.qml",
+      ".local/bin/hikai_settings_ctl.py": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py"
+    },
+    "dangling": 16,
+    "desktop": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "desktop_settings": {
+      "gsettings": {
+        "color-scheme": "'prefer-dark'",
+        "cursor-size": "24",
+        "cursor-theme": "'Haku-Dark'",
+        "gtk-theme": "'Hikaide'",
+        "icon-theme": "'Hikaide-Symbols'"
+      },
+      "gtk_css_targets": {
+        ".config/gtk-4.0/gtk-dark.css": "/home/hakuimaku/.themes/Hikaide/gtk-4.0/gtk-dark.css",
+        ".config/gtk-4.0/gtk.css": "/home/hakuimaku/.themes/Hikaide/gtk-4.0/gtk.css"
+      },
+      "idle_policy": {
+        "configuredEnabled": true,
+        "customInhibited": true,
+        "displayPoweredOff": false,
+        "enabled": true,
+        "manual_inhibitor": true,
+        "owner": true,
+        "ready": true
+      },
+      "managed_file_contents": {
+        ".config/environment.d/90-hakuspace-cursor.conf": {
+          "bytes": 40,
+          "mode": "0644",
+          "sha256": "8eec43cdfb79e174c737a3e7591049db80a129d25ff3fdaa3af3662416043684"
+        },
+        ".config/gtk-3.0/settings.ini": {
+          "bytes": 516,
+          "mode": "0644",
+          "sha256": "fed9218e331221dca7d494fddcfb8854973c700c8fd4973e13a5df5ebaf8b681"
+        },
+        ".config/gtk-4.0/settings.ini": {
+          "bytes": 247,
+          "mode": "0644",
+          "sha256": "075ec59b7304803a61afffac62b908c8121e0b69e7ce2878e59c1249642660de"
+        },
+        ".local/state/hakuspace/theme/kitty-mode.conf": {
+          "bytes": 0,
+          "mode": "0600",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "historical_sha256": {
+      "benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+      "benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+      "benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+      "benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+      "benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+      "benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+      "benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+      "benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+      "benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+      "benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a",
+      "benchmark_results/v6/s3.2/manifest.json": "a8363a20704d8868f92dbafa32c9108dffa6875f448e62812a66168cda5701c0",
+      "benchmark_results/v6/s3.2/negative_and_discovery.json": "39fbc17281bddbee72d39aac412a232785563482cbc0719089c6b2f2d415ffe6",
+      "benchmark_results/v6/s3.2/pilot_comparison.json": "37364204974d435212d756e5df518f5c31150ebba8f1fb62cd531894c7eedfdf",
+      "benchmark_results/v6/s3.2/protected_baseline.json": "b3a139360453b15c01b9c3ed8ecb47c1242ba8b7cf0910773ca596da0fa58255",
+      "benchmark_results/v6/s3.2/raw_results.jsonl": "6c74e21e65eaeaf44e8fe0aeb86fbdb2e77585ffbb9dde259abde9c6d9226b23",
+      "benchmark_results/v6/s3.2/reproduce.md": "d0bfe5fb59d6330c91e928bc849054daf5a84c80788dcd5c747ad7e213afcd26",
+      "benchmark_results/v6/s3.2/summary.json": "b0a7d5c5c78ed7e590540746c3285b12b48bc9be0e933ef9b04bd9105fd62a12",
+      "benchmark_results/v6/s3.3a/manifest.json": "93e27e9210d2452ca8b908d700523b50ab9c71b8300b7591c11e8ab72876ea04",
+      "benchmark_results/v6/s3.3a/negative_and_recovery.json": "3ee36256eed05d6c37d62553b41afa80a99c381a1a016156b72552b415425742",
+      "benchmark_results/v6/s3.3a/raw_results.jsonl": "009e29573c25f29f9451bd879a6ce64f5c0256ef09610d9285b34934d04d97ce",
+      "benchmark_results/v6/s3.3a/reproduce.md": "4e5060cc139f0bbefa8d32c879679e538b066c0a998333a7294b1840f4cf7f66",
+      "benchmark_results/v6/s3.3a/runtime.json": "dd54f00b1d979a15ed0778b6c8796e03b98e76f69981b29a5b982c069e049d27",
+      "benchmark_results/v6/s3.3a/summary.json": "e9d6e8a0ab59c029d61ad49625e55ca99c0da3d610fefecfdf12f2dcc24859be",
+      "benchmark_results/v6/s3.3a/verification.json": "a6f2f43fb5042f53d34507bd563992b75500b3d841ec27f6beab8eddc23156c8",
+      "docs/integration/v6/baseline-results.md": "301728a729f0f68786e5bf1a17dfa8e7e7699878011d79db80fe9baff2f77cd8",
+      "docs/integration/v6/core-inventory.json": "0dc5364f241e77ad088242a75dbdbc5a4c5dbde31f070f57298715e8c81e36a0",
+      "docs/integration/v6/implementation-plan.md": "2d2daf7746d910d33f3aad9ad7d8fa512e6e3895b16c2c687d8183fa52e092c3",
+      "docs/integration/v6/integration-audit.md": "39a653b2813eb1e565e980df4b78661abac68524303d2bfb2f05a6692633110b",
+      "docs/integration/v6/integration-contract.md": "b3253edd2eac79e2dc5a4a97df7967e2265427f4a2bd64d1321d36a07b64f70f",
+      "docs/integration/v6/m1-report.md": "2585af857fb586cb898269cd882ce592d39eb0f802c86595fb1f14e5f0b30326",
+      "docs/integration/v6/m1.1-qualification-matrix.md": "aa7dfdb6852d848c8242a10f7268f9991f09ddb4b5578504cf64ca1ddc0fef37",
+      "docs/integration/v6/m1.1-report.md": "8a9f0e885ac285049850f4ddcc884e758b5e0ff152d0abed07374af5d16300a0",
+      "docs/integration/v6/qualification-matrix.md": "a0a31888c2d881e99a60a0bab9bb53f893fadf4a538cea0ab8184525eeb014cb",
+      "docs/integration/v6/report.md": "a5760ed0eb5e6d6702ee5f2deb59776c5299f0021b346dbea163afaf60f74b67",
+      "docs/integration/v6/s1-capability-inventory.json": "f5534f78f0dce17ad9aa826cc350356e724e5b6f4a4f82954c237f5c1279f64a",
+      "docs/integration/v6/s1-qualification-matrix.md": "2bf3133040c5f1e603f2d75b17500dd966589528a03f5fc5c8c228d776082ee5",
+      "docs/integration/v6/s1-report.md": "71836d8369047f1f20db3f505aa68b78bfee443fdf279905241b6ae02b68b6ec",
+      "docs/integration/v6/s2.1-qualification-matrix.md": "12f2d781cf5866cc6b84b2818d05743835422ab73851641276a18720852942d5",
+      "docs/integration/v6/s2.1-report.md": "a490259a5d1fcb756f479f83846b58b9b453ebf7b10a8bd2e55191b2a495502d",
+      "docs/integration/v6/s2.1-runtime-contract.md": "9aed6c0dc86598b0e32f183355bc13b30a6ee81c40a9751d62e57fc98377bff4",
+      "docs/integration/v6/s2.2-mutation-contract.md": "53a2065ff38c8e3da8fa255a5d5c3e79fefbfd675a5e42ebad071471cd695ae1",
+      "docs/integration/v6/s2.2-mutation-design.md": "98928227db871b80992674f035fca227d4301010f2af3ff1891e52b83cfa64b9",
+      "docs/integration/v6/s2.2-qualification-matrix.md": "fd7aa19e6393d824567a374177783bf889ca360d665b0aa86d1325d402211385",
+      "docs/integration/v6/s2.2-report.md": "77d1c5ada097c60cdbf5580a1be8b5f277122dfe8788cba5bbe88665dafb5722",
+      "docs/integration/v6/s2.3-confirmation-contract.md": "0e3b4f4078edcc683ee14f283b5cc3cdceed33ffa0397974a894113aa1418dc0",
+      "docs/integration/v6/s2.3-qualification-matrix.md": "301202e4bd74fe27d759ffae673a4095cbf6f4c347a33826a39370e8d8bb499e",
+      "docs/integration/v6/s2.3-report.md": "482cc5d9c967b28580a2ce3da7630817b16d307273dd22e711b1fdf2c2dc3c43",
+      "docs/integration/v6/s2.3-worker-trust.md": "cb411af492852b6a35d9ea2653d9d2e09d54e8d1f32856a6439dcb8f39b1afc4",
+      "docs/integration/v6/s3.1-capability-matrix.json": "3e487de85717d97421191cc416a8592052fe7076ab185cb48f8e8e434680e401",
+      "docs/integration/v6/s3.1-protocol-design.md": "09e17a5ee4fa34b29df137abf1b00175d4adf98582f6e6dc46659528763e270f",
+      "docs/integration/v6/s3.1-qualification-matrix.md": "ee57091d7ddb70e6c58680cc041b6d8b95609a480f4c2fa933c1508072f58072",
+      "docs/integration/v6/s3.1-report.md": "a99ed50c1d80fa4f9229a3f7995f043b4a7677a8e1998fca5b441391d968702a",
+      "docs/integration/v6/s3.1-settings-inventory.json": "ec86993d7c39049bde6815257fb8570bc392f9b05a91730e636420383c44c084",
+      "docs/integration/v6/s3.1-trust-review.md": "77f4287929b13515efa905f7154d57d1ce2fc1d8e8dd49563e01e8e79cfea7eb",
+      "docs/integration/v6/s3.2-capability-inventory.json": "9c767691b8ea61b3ae122923524ad28fa6885d76eb0e94a8edc88d2ec104deef",
+      "docs/integration/v6/s3.2-hakuspace.patch": "3d868a4caf13a6356b88ffb7717bcfb03c3f74de77d6faa02199dd54439c55a0",
+      "docs/integration/v6/s3.2-implementation-plan.md": "e9ccff0bc4f498f1386da70206b5057d04cf1237463ccbdbb8e1475601bc6e6d",
+      "docs/integration/v6/s3.2-protocol-contract.md": "35181792ef6bd6f627ee0019fc312ac8907ba843dcad885506271107ab2fa6f9",
+      "docs/integration/v6/s3.2-qualification-matrix.md": "9839b36c9f7b45df65ded40d6671362e629835a48423fcc3146b5a7d1ff21911",
+      "docs/integration/v6/s3.2-report.md": "729e909e959a26716d76ded7ebf2476687c6167cd4530a5ff32e4a0fed862d46",
+      "docs/integration/v6/s3.2-schema-parity.md": "298a1a7c29d960fd72c41c5a81fc2d81cb6b97ad848e3ed5e838eda424e31daa",
+      "docs/integration/v6/s3.2a-publication-evidence.json": "a99c2bc3275b3966b8adb63814b20d1a247c090c673b3344b3a0fd99cf502756",
+      "docs/integration/v6/s3.2a-qualification-matrix.md": "53e4ad3817b8671c285a70d9065fb31408f9bdd4fc43fbe5e5165c0e8adfae23",
+      "docs/integration/v6/s3.2a-report.md": "f9b354a7aa3bfd6481421d435e6a3f42397b94e6f73cd748c6a0e9df6d2d0a6e",
+      "docs/integration/v6/s3.3a-capability-inventory.json": "226c6b20f1e300d37668d4ad54a0206f801567dfaf7a15a948f0deecf5e97985",
+      "docs/integration/v6/s3.3a-hakuspace.patch": "afa12087f310c3939ca16c50cdbe66c4d4612d5ea2b8e73d7e4b14ae3b97896e",
+      "docs/integration/v6/s3.3a-mutation-contract.md": "d67d2a6e3faf169915f65511ceb938bcee61b4cebc8e8e1e8abaed2ea5c2bab4",
+      "docs/integration/v6/s3.3a-qualification-matrix.md": "9508209f22ff517001f0d16a1c70219a2852e457b2a173a090ddb5ecec50a6f9",
+      "docs/integration/v6/s3.3a-report.md": "5895879514977626107ef7858062281056eee60509b08f91a487f37f40070967",
+      "docs/integration/v6/s3.3a-runtime-contract.md": "215a36d66b56cf87daa7460fbeeeb4bbff7c8c30493c291467f107a147e83d21",
+      "docs/integration/v6/settings-inventory.json": "fb27c32a642e8c543d52e7d4c0a4c49ccad084e773cf6641fd0011ee946efa8a"
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": null,
+      ".hakuspace-settings-owner.json": null,
+      ".hakuspace-settings.json": null
+    },
+    "legacy_read_sha256": "c9ff1e25a4a26715c0e4d0c4a17344c5bcad2ef0ad5087baaba1bee2157dac1f",
+    "link_count": 541,
+    "link_sha256": "7519060b98114d717d87b28aa0211ab77612983fc0a6999dd85856e05595a80f",
+    "observations": [
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "nonce_correlation": true,
+        "row_count": 3,
+        "version": 1
+      },
+      {
+        "identity_correlation": true,
+        "ids": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "nonce_correlation": true,
+        "row_count": 5,
+        "version": 2
+      }
+    ],
+    "preferences": [
+      66310,
+      3146673,
+      1979,
+      1797316594285796251,
+      "10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102"
+    ],
+    "processes": {
+      "controllers": [],
+      "qs_children": [
+        {
+          "pid": 601305,
+          "role": "idle_session_watch.py",
+          "start_ticks": "7566646"
+        },
+        {
+          "pid": 601306,
+          "role": "cava",
+          "start_ticks": "7566647"
+        }
+      ],
+      "sound_daemon": [],
+      "tensey_requests": []
+    },
+    "production_journals": {
+      "settings-mutation-fixture": false,
+      "settings-mutation-qualification": false
+    },
+    "production_mutation_ipc_registered": false,
+    "repos": {
+      "haku": {
+        "branch": "integration/v6",
+        "clean": false,
+        "head": "f00c9700ff0570006c0a945402f74d52aa5f557a"
+      },
+      "installed": {
+        "branch": "main",
+        "clean": true,
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "73e3d2c77c1caa19f8291d63aafd5a683d332e1f"
+      }
+    },
+    "source_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "c581d9018f9d52650ee55ade00ee1116bec4d559c3865439fdf4be0d22e0b479"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "b507ef2e528ffb5c7da47c150280b904fe96667cb74e4b394b983ee1c3c17d1e"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 102905,
+        "mode": "0755",
+        "sha256": "de00e8040190f8b7b764226908c1b3aa6a231fb29d74289bb50e5933bfbd7da3"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6292,
+        "mode": "0644",
+        "sha256": "7963a27080c8a8d2bb14034fdd1de30988ca48b2ea2d1965824c891c40f6a644"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 3122,
+        "mode": "0644",
+        "sha256": "0bd7b93a23040ad76287ac71707e0df6b8cc103a4c70dcbe63022027d960080a"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48642,
+        "mode": "0644",
+        "sha256": "acca3e17925db70c1f87b3673b323dba0b5981b52710f4f7ff220253a31aaf15"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18979,
+        "mode": "0644",
+        "sha256": "3cbf4f84caadebb274d0b2885f25888553535441b8c367a8e0a7004f1c7b0178"
+      },
+      "tests/test_settings_sound_expansion.py": {
+        "bytes": 15310,
+        "mode": "0644",
+        "sha256": "f8319abd841155bbd8cb85631cb9a78106b7ef99435f1a7f21e152c3b80bdde7"
+      }
+    },
+    "store": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "conflicted": false,
+      "dirty": false,
+      "invalid": false,
+      "loading": false,
+      "pending": false,
+      "ready": true,
+      "revision": "sha256:10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102",
+      "saving": false,
+      "shell": "hikai",
+      "sound": {
+        "available": true,
+        "daemon": "stopped",
+        "enabled": false,
+        "master": false,
+        "master_draft": false
+      },
+      "source": "persisted"
+    },
+    "time": "2026-12-15T07:07:07.791118+00:00"
+  },
+  "preference_attribution": "The operator-selected preference fingerprint at S3.3a.1 entry was used as the baseline.",
+  "production_agent_mutation": "NO-GO",
+  "propagated_evidence": {
+    "original_additional": 28,
+    "original_exact": 48,
+    "original_legacy_controls": 6,
+    "original_natural": 48
+  },
+  "publication": {
+    "failure": null,
+    "files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "c581d9018f9d52650ee55ade00ee1116bec4d559c3865439fdf4be0d22e0b479"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "b507ef2e528ffb5c7da47c150280b904fe96667cb74e4b394b983ee1c3c17d1e"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 102905,
+        "mode": "0755",
+        "sha256": "de00e8040190f8b7b764226908c1b3aa6a231fb29d74289bb50e5933bfbd7da3"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6292,
+        "mode": "0644",
+        "sha256": "7963a27080c8a8d2bb14034fdd1de30988ca48b2ea2d1965824c891c40f6a644"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 3122,
+        "mode": "0644",
+        "sha256": "0bd7b93a23040ad76287ac71707e0df6b8cc103a4c70dcbe63022027d960080a"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48642,
+        "mode": "0644",
+        "sha256": "acca3e17925db70c1f87b3673b323dba0b5981b52710f4f7ff220253a31aaf15"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 18979,
+        "mode": "0644",
+        "sha256": "3cbf4f84caadebb274d0b2885f25888553535441b8c367a8e0a7004f1c7b0178"
+      },
+      "tests/test_settings_sound_expansion.py": {
+        "bytes": 15310,
+        "mode": "0644",
+        "sha256": "f8319abd841155bbd8cb85631cb9a78106b7ef99435f1a7f21e152c3b80bdde7"
+      }
+    },
+    "order": [
+      "src/core/.hakuspace-settings-owner.json",
+      "src/core/.hakuspace-settings.json",
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml",
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml",
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      "tests/test_settings_sound_expansion.py",
+      "src/core/hikai/hikai_settings_ctl.py"
+    ],
+    "paused_ms": 19.58,
+    "pid": 1500,
+    "success": true,
+    "temporary_process_restart": false,
+    "watchdog": {
+      "error": null,
+      "monotonic_resumed_ns": 20917295914792,
+      "result": "published"
+    }
+  },
+  "regressions": {
+    "canonical_smoke": {
+      "log_sha256": "bfaf4c157a903d190daa1cde74598f7229ef86a8cd80d0200d824474d5929308",
+      "marker": "24 confirmation cases and 2 recoveries",
+      "result": "pass"
+    },
+    "hakuspace": {
+      "log_sha256": "77216c8c51b69a639ec0ab343dfa6f83a09f547f0652192d0b3fe4563682780b",
+      "passed": 51,
+      "run": 51,
+      "skipped": 0
+    },
+    "historical_inventory": {
+      "log_sha256": "4899bcae8dfabb8c2f78bd679625e8fefebe0e7ee8d4172a48a890bd26e65910",
+      "reproduced": true
+    },
+    "leftbar_contract": {
+      "log_sha256": "09e7b3aec569ba6f3b3d1e4fc8709f9b47d40391ea9812784c09447d558324f6",
+      "passed": 7,
+      "run": 7,
+      "skipped": 0
+    },
+    "leftbar_runtime": {
+      "log_sha256": "ab91d1609dcea00ff04ecc33f48ccaf0f217e63eabc0c401ccb883f6fc359ac3",
+      "marker": "Leftbar runtime checks passed",
+      "result": "pass"
+    },
+    "new_client_old_native": {
+      "log_sha256": "c430fc705b0fc882426ceb65767ad1fbdc874ec3aaa89d9e924de1dbc53dfa86",
+      "passed": 1,
+      "run": 1,
+      "skipped": 0
+    },
+    "offline312": {
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+      "passed": 28,
+      "total": 28
+    },
+    "offline314": {
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+      "passed": 28,
+      "total": 28
+    },
+    "old_client_new_native": {
+      "log_sha256": "bb8ca3cde4f8fae94ee23bbc82b1545c05d7ce13a5adaee76be5844146d1e0a1",
+      "passed": 1,
+      "run": 1,
+      "skipped": 0
+    },
+    "standalone_314": {
+      "log_sha256": "548c7ff34c59d293840de3d7c7d997a009c4a02ec7ca65491f11a736a7ecd9e2",
+      "passed": 261,
+      "run": 279,
+      "skipped": 18
+    },
+    "tensey_312": {
+      "log_sha256": "6a9ca29705959a10632db5e9ba27efe778d2d8de40e43492bc349bb8053b675d",
+      "passed": 279,
+      "run": 279,
+      "skipped": 0
+    },
+    "tensey_314": {
+      "log_sha256": "d0797859182492a701dd3ab8fc4a4af97888875baf4278a227ad7f489b96d4ed",
+      "passed": 279,
+      "run": 279,
+      "skipped": 0
+    },
+    "tray": {
+      "log_sha256": "e0723db5c0fe82d9b18a8fd2a7ba2773994ff3026c66408c1c30ae62d17967e9",
+      "marker": "Hikai Tray reload checks passed",
+      "result": "pass"
+    }
+  },
+  "s3.3b": "GO for the engineering baseline under a separately scoped task.",
+  "settings_rollback": "NO-GO",
+  "tensey_evidence_revision": "The signed commit containing this file. Obtain it with git log -1 --format=%H -- docs/integration/v6/s3.3a.1-publication-evidence.json."
+}
