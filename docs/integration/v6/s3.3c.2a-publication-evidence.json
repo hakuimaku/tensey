@@ -1,0 +1,334 @@
+{
+  "authorization": {
+    "patch_sha256": "b59223ad1bdc5037f798e5ed51f29ff6af8210da0c8fbd9f8fe883d7b6952193",
+    "preference_baseline_confirmed": true,
+    "preference_sha256": "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214",
+    "publication_and_reload_authorized": true
+  },
+  "candidate": {
+    "controller": {
+      "bytes": 121365,
+      "mode": "0o755",
+      "new": false,
+      "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17"
+    },
+    "new_symlinks": 0,
+    "patch_sha256": "b59223ad1bdc5037f798e5ed51f29ff6af8210da0c8fbd9f8fe883d7b6952193",
+    "patched_file_count": 15,
+    "worker_bootstrap": {
+      "bytes": 1708,
+      "sha256": "64c31dbb53d9821058f0079fb597302c6f01734381786e45e28a8bf6437e45c9"
+    }
+  },
+  "capabilities": {
+    "action_layer_animation": "v4_read_only",
+    "isolated_mutations": 14,
+    "production_mutations": 0,
+    "runtime_observations": 14,
+    "scalar_preferences": 50
+  },
+  "checkpoint": "V6-S3.3c.2a",
+  "deployment": {
+    "controller_receipts_matched": true,
+    "dangling_links": [
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/nav.close.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/nav.open.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/nav.select.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/panel.close.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/panel.open.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/sidebar.tool.close.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/assets/sounds/obsidian/sidebar.tool.open.wav",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/CenterPromptOverlay.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/actionmenu/pages/ThemeRofiPage.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/agent/AgyTerminal.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/dashboard/DashboardMetricGauge.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/dashboard/DashboardMonitorCard.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/dashboard/DashboardStorageRow.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/settings/SettingsUndoPopup.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/sidebar/SidebarQuickActions.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/components/taskmanager/TaskManagerMiniMetric.qml",
+      "/home/hakuimaku/.config/quickshell/hakuspace/services/sound/SoundEffectEngine.qml"
+    ],
+    "entry_links": 544,
+    "exit_links": 544,
+    "link_inventory_sha256": "71f29cb8b7797b20c6aca9e0664bab1605a92dd480ee689b9bdbe1c31bd9a2a5"
+  },
+  "dispositions": {
+    "action_layer_animation": "NO-GO",
+    "canonical_publication": "GO",
+    "installed_tensey_rollout": "NO-GO",
+    "production_mutation": "NO-GO",
+    "s33c3_readiness": "GO",
+    "settings_rollback": "NO-GO"
+  },
+  "git": {
+    "entry": {
+      "haku": {
+        "branch": "integration/v6",
+        "head": "df70e6617ed33add2defba83fd43365c993514bb",
+        "signature": "G",
+        "status": ""
+      },
+      "installed": {
+        "branch": "main",
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+        "signature": "G",
+        "status": ""
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "head": "46ed87dacf1cb1b7de653eb67210fead9ae7a608",
+        "signature": "G",
+        "status": ""
+      }
+    },
+    "tensey_exit": "Signed commit containing this evidence",
+    "verified_hakuspace_exit": {
+      "branch": "integration/v6",
+      "head": "0d3031c1586b47918068fcafe39c8a8ac82cac37",
+      "signature": "G",
+      "status": ""
+    },
+    "verified_tensey_implementation": "e315439e631b6e7f3a81e6fc82d2a526083aca0a",
+    "verified_tensey_qualification": "46ed87dacf1cb1b7de653eb67210fead9ae7a608"
+  },
+  "loaded_runtime": {
+    "hyprland_authoritative_boundary": {
+      "chrome": {
+        "shell.dock.showDevices": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.dock.showTrash": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.topbar.clock": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.topbar.windowTitle": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        }
+      },
+      "geometry": {
+        "shell.appearance.baseRadius": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.roundedScreen.radius": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        }
+      },
+      "visual-effects": {
+        "shell.chrome.hakuMenuTabStyle": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.dock.hoverLift": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.dock.hoverScale": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        }
+      }
+    },
+    "mounted_hosts": {
+      "eDP-1": [
+        "top"
+      ]
+    },
+    "quiescence_ms": 18.065,
+    "raw_visual_ipc": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "compositor_ready": true,
+      "conflicted": false,
+      "dirty": false,
+      "instance": "o51ed51qt",
+      "invalid": false,
+      "loading": false,
+      "nonce": "9a7642533d3944b898bc4a9c6fe8edbb",
+      "pending": false,
+      "pid": 1500,
+      "provider": "hakuspace.hikai.visual-effects",
+      "ready": true,
+      "revision": "sha256:55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214",
+      "sampled_ms": 1797330395013,
+      "saving": false,
+      "settings": [
+        {
+          "conflict": false,
+          "consumer": [],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.dock.hoverLift",
+          "value": 14
+        },
+        {
+          "conflict": false,
+          "consumer": [],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.dock.hoverScale",
+          "value": 0
+        },
+        {
+          "conflict": false,
+          "consumer": [],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.chrome.hakuMenuTabStyle",
+          "value": "pill"
+        }
+      ],
+      "shell": "hikai",
+      "shell_id": "ee7005ac6931464343c782fb967320d1",
+      "source": "persisted",
+      "stable": true,
+      "version": 1,
+      "wayland": true
+    },
+    "reload": {
+      "log_sha256": "aadbdb9a784d0f4b574ed15d253a7d691fdc77e59eae385bfbc3e918696e491e",
+      "mechanism": "shell reload",
+      "new_qml_load_errors": 0,
+      "reload_markers": 1,
+      "successful_load_markers": 1
+    },
+    "same_pid": 1500,
+    "visual_consumers": {
+      "shell.chrome.hakuMenuTabStyle": {
+        "consumer_count": 0,
+        "hosts": [],
+        "value": "pill"
+      },
+      "shell.dock.hoverLift": {
+        "consumer_count": 0,
+        "hosts": [],
+        "value": 14
+      },
+      "shell.dock.hoverScale": {
+        "consumer_count": 0,
+        "hosts": [],
+        "value": 0
+      }
+    },
+    "watchdog": {
+      "error": null,
+      "outcome": "published",
+      "resumed_ns": 32910740009104
+    }
+  },
+  "local_date": "2026-12-15",
+  "protected": {
+    "installed_agent_doctor": {
+      "exit": 0,
+      "installed_models": 3,
+      "issue_codes": [],
+      "ready": true,
+      "server_binary_exists": true
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+      "signature": "G",
+      "status": ""
+    },
+    "preference": [
+      66310,
+      3145974,
+      1978,
+      1797328890969386533,
+      "0o600",
+      "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214"
+    ],
+    "production_journals": false,
+    "production_owner_registered": false,
+    "s33c2_artifact_hashes_sha256": "096a28651fc3f654f7ed54e8e1ebea34ff9c7a7b3cfcce53f35f4fcca2527142"
+  },
+  "regressions": {
+    "prior_first_attempt_source_recovery": {
+      "restored_cleanly_on_same_pid": true,
+      "triggered_by": "verifier KeyError before commit"
+    },
+    "reused_s33c2_suite": {
+      "haku": {
+        "exit": 0,
+        "sha256": "bd90a112e1826bb632a08dd4c2ed5e7f24d12c51367452fc4e6171331b756364",
+        "tests": 62
+      },
+      "leftbar-contract": {
+        "exit": 0,
+        "sha256": "2d3b12ca0e7fede2b38a94c3a796758f7b2ffc527b6d7107f2bc2b9d30a3a647",
+        "tests": 7
+      },
+      "leftbar-reservations": {
+        "exit": 0,
+        "sha256": "f7c25cd65a5631e6902100261267ec6a36528c279ea139b3bb5815ceca367458"
+      },
+      "leftbar-runtime": {
+        "exit": 0,
+        "sha256": "d1ee85278e8584a9eac4a1b9acfd37da83e38f8861ba8f7819c0e923c8c7c715"
+      },
+      "new-client-old-native": {
+        "exit": 0,
+        "sha256": "4a4566c74a22e01d85987cf1e339c078f0dc2ac93ff4087e3dbe807162b45e1b",
+        "tests": 1
+      },
+      "offline312": {
+        "evaluations": "28/28",
+        "exit": 0,
+        "sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1"
+      },
+      "offline314": {
+        "evaluations": "28/28",
+        "exit": 0,
+        "sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1"
+      },
+      "old-client-new-native": {
+        "exit": 0,
+        "sha256": "b9cf1afc39498fadd7c95dba3c51cfc808f14fb352f8e0ce83c8a5c5b90c46d8",
+        "tests": 1
+      },
+      "paired312": {
+        "exit": 0,
+        "sha256": "1582d2eab957b316a182e73b0918fc8111f2599b5160443ac223515735d282d9",
+        "tests": 288
+      },
+      "paired314": {
+        "exit": 0,
+        "sha256": "6941531c42d7fbd53ee5b0d1378e7c9ed6afe6e9d451edf448f75cce481736e7",
+        "tests": 288
+      },
+      "standalone": {
+        "exit": 0,
+        "sha256": "c9ab6766171fcbbeef6d102170fd19457ff937839d42b4def2f0dbb1f7076142",
+        "skipped": 18,
+        "tests": 288
+      },
+      "tray": {
+        "exit": 0,
+        "sha256": "f5ca5e48daf049385b712d8ce08fbdbbcfef9b589ea1b9b84438bece7ecb5ff4"
+      }
+    },
+    "targeted_publication_checks": {
+      "haku_targeted": {
+        "exit": 0,
+        "log_sha256": "f70ca3922bee8896b5e9fdd5d59090de4e8f5aa6a82765d5589f29e7abba52c2"
+      },
+      "tensey312_targeted": {
+        "exit": 0,
+        "log_sha256": "a98d846a5763559fb97fb7a065dc4ec501fa40dab7854596f7c41003d8d30a43"
+      },
+      "tensey314_targeted": {
+        "exit": 0,
+        "log_sha256": "62f846378d8461c9004f8bda5b772a05a2068f059d30e23b886039bc73169cf5"
+      }
+    }
+  }
+}
