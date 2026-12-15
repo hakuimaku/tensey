@@ -1,0 +1,124 @@
+{
+  "authorization": {
+    "broad_deployment_authorized": false,
+    "patch_sha256": "63145897665e3c0b543087d36435609ff183f379ff45e2f2b5a135d79ec9d9eb",
+    "quickshell_reload_authorized": false,
+    "source_only_publication_authorized": true
+  },
+  "baseline": {
+    "hakuspace_entry": {
+      "branch": "integration/v6",
+      "head": "cc05ae6b386af3b9af2e84084a005ab96d3ec774",
+      "signature": "G"
+    },
+    "hakuspace_published": {
+      "branch": "integration/v6",
+      "head": "8455b860bfe4a74b56b154e5a818862a0a35bedf",
+      "signature": "G"
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "e53080032a3a6b81526faf05472ef1e343214a76",
+      "signature": "G"
+    }
+  },
+  "capabilities": {
+    "agent_deferred_reads": 7,
+    "agent_qualified_reads": 6,
+    "general_qualified_reads": 9,
+    "isolated_mutations": 14,
+    "production_mutations": 0,
+    "qualified_preference_reads": 77,
+    "runtime_observations": 14,
+    "shell_scalar_reads": 50,
+    "theme_qualified_reads": 2,
+    "wallpaper_qualified_reads": 10
+  },
+  "checkpoint": "V6-S3.5a.1",
+  "closes": [
+    "V6-S3.5a",
+    "V6-S3.5a.1"
+  ],
+  "configured_vs_effective_notes": {
+    "agent_env_model_3b": "Controller default '3b' (legacy alias for 'balanced' in hikai_agent_ctl.py LEGACY_MODEL_SELECTORS) reflects configured/default .env preference only, not Tensey's runtime 'balanced' resolution or active running inference model; effective stays 'unverified'.",
+    "agent_env_threads_0": "Sentinel 0 represents configured auto-detect in .env (TENSEY_THREADS omitted); at runtime tensey/config.py get_default_threads() resolves min(cap, max(1, detect_physical_cores())) while rejecting explicit TENSEY_THREADS=0; effective stays 'unverified'."
+  },
+  "controllers": {
+    "agent": {
+      "attestation_file": "src/core/.hakuspace-settings-providers.json",
+      "bytes": 18573,
+      "controller": "hikai/hikai_agent_settings_ctl.py",
+      "limit_bytes": 131072,
+      "provider": "hakuspace.hikai.agent",
+      "sha256": "b7486f7c330bac42afa645faa7b303032879e35bb4a179d5802f7c89e2cfefe9"
+    },
+    "core_metadata_entries": 133
+  },
+  "dispositions": {
+    "canonical_source_publication": "GO",
+    "installed_deployment_qualification": "UNDEPLOYED (P2 installed receipt blocker preserved; ~/.local/bin untouched)",
+    "installed_tensey_rollout": "NO-GO",
+    "production_mutation": "NO-GO",
+    "s3_5b_readiness": "GO",
+    "settings_rollback": "NO-GO"
+  },
+  "local_date": "2026-12-15",
+  "patch": {
+    "file_count": 5,
+    "insertions": 693,
+    "deletions": 0,
+    "path": "docs/integration/v6/s3.5a-hakuspace.patch",
+    "sha256": "63145897665e3c0b543087d36435609ff183f379ff45e2f2b5a135d79ec9d9eb"
+  },
+  "protected_desktop": {
+    "hikai_shell_json_sha256": "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214",
+    "hikai_wallpaper_json_sha256": "44a4be9e2ba0275948089c438e7b356f22a1074e24f8ba4a78d94804b70cb902",
+    "setting_sh_sha256": "fe664ecda4c1d34b3deeeb1975ae6b499796949ba2f82e07c1ca2de6d2424c92",
+    "tensey_env_sha256": "fff2f5ecb245d9cb247c5fdee994b57b2f6481f06dc5c222e21a8f61d2270dd9",
+    "theme_appearance_env_sha256": "7eb3b2c30c1cc17edea73e468c12abeb4f5a2ff506ed5313e9b917699df18569"
+  },
+  "verification": {
+    "installed_bin_probe": {
+      "agent_get_status": "provider_unattested",
+      "bin_dir": "/home/hakuimaku/.local/bin"
+    },
+    "post_publication_source_checks": {
+      "cpython_3_12_12": {
+        "agent_live_source": "migrated_in_memory",
+        "capabilities_ids": 77,
+        "mixed_5_provider_status": "ok",
+        "providers": [
+          "hakuspace.hikai.shell",
+          "hakuspace.general.settings",
+          "hakuspace.theme.settings",
+          "hakuspace.hikai.wallpaper",
+          "hakuspace.hikai.agent"
+        ],
+        "test_hakuspace_agent": "6 passed",
+        "test_settings_agent": "4 passed"
+      },
+      "cpython_3_14_10": {
+        "agent_live_source": "migrated_in_memory",
+        "capabilities_ids": 77,
+        "mixed_5_provider_status": "ok",
+        "providers": [
+          "hakuspace.hikai.shell",
+          "hakuspace.general.settings",
+          "hakuspace.theme.settings",
+          "hakuspace.hikai.wallpaper",
+          "hakuspace.hikai.agent"
+        ],
+        "test_hakuspace_agent": "6 passed",
+        "test_settings_agent": "4 passed"
+      }
+    },
+    "reused_s35a_evidence": {
+      "cpython_3_12_12": "30 passed (HakuSpace clone) + 59 passed (Tensey paired)",
+      "cpython_3_14_10": "30 passed (HakuSpace clone) + 59 passed (Tensey paired)"
+    }
+  }
+}
