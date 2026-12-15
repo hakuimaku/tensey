@@ -496,10 +496,11 @@ def encoded(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hakuspace-root", type=Path, required=True)
+    parser.add_argument("--tensey-root", type=Path, default=ROOT)
     parser.add_argument("--write", action="store_true", help="Regenerate both Tensey audit snapshots")
     args = parser.parse_args(argv)
     try:
-        inventory, matrix = build(args.hakuspace_root.resolve(strict=True))
+        inventory, matrix = build(args.hakuspace_root.resolve(strict=True), args.tensey_root.resolve(strict=True))
         for suffix, value in (("settings-inventory", inventory), ("capability-matrix", matrix)):
             path = ROOT / DOCS / f"s3.1-{suffix}.json"
             data = encoded(value)

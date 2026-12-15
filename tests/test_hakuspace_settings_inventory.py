@@ -1,6 +1,8 @@
 import ast
 import os
 from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -29,14 +31,19 @@ class StaticCatalogTests(unittest.TestCase):
 class PairedCatalogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.haku = Path(os.environ["HAKUSPACE_TEST_ROOT"])
-        cls.inventory, cls.matrix = build(cls.haku)
+        area = Path(cls.enterClassContext(TemporaryDirectory(prefix="tensey-s31-")))
+        cls.haku = historical_source(area, "haku", "HAKUSPACE_S31_SNAPSHOT",
+                                     os.environ.get("HAKUSPACE_HISTORY_ROOT", os.environ["HAKUSPACE_TEST_ROOT"]),
+                                     "fb0055814b410237a6d2771ffaedc8c852803a8c")
+        cls.tensey = historical_source(area, "tensey", "TENSEY_S31_SNAPSHOT", ROOT,
+                                       "0dc94167d27e2466367d922590028fcf48640b70")
+        cls.inventory, cls.matrix = build(cls.haku, cls.tensey)
 
     def test_deterministic_source_reconciliation_and_all_dispositions(self):
         names = ("settings-inventory", "capability-matrix")
         for name, value in zip(names, (self.inventory, self.matrix), strict=True):
             self.assertEqual(encoded(value), (ROOT / DOCS / f"s3.1-{name}.json").read_bytes())
-        self.assertEqual(build(self.haku), (self.inventory, self.matrix))
+        self.assertEqual(build(self.haku, self.tensey), (self.inventory, self.matrix))
         summary = self.inventory["summary"]
         self.assertEqual(summary["providers"], {"shell": 51, "general": 17, "wallpaper": 11, "agent": 13,
                                                 "runtime-state": 8, "theme": 2})
@@ -75,7 +82,7 @@ class PairedCatalogTests(unittest.TestCase):
         blocked_path = self.haku / "src/core/hikai/hikai_settings_ctl.py"
         with patch.object(Path, "is_file", lambda path: path != blocked_path and original(path)):
             with self.assertRaisesRegex(ValueError, "Missing controller"):
-                build(self.haku)
+                build(self.haku, self.tensey)
 
     def test_new_catalog_entry_requires_explicit_reconciliation(self):
         source = (self.haku / CATALOG).read_bytes()
@@ -84,4 +91,16 @@ class PairedCatalogTests(unittest.TestCase):
         original = audit.read
         with patch.object(audit, "read", lambda path: changed if path == self.haku / CATALOG else original(path)):
             with self.assertRaisesRegex(ValueError, "requires reconciliation"):
-                build(self.haku)
+                build(self.haku, self.tensey)
+
+
+def historical_source(area, name, environment_key, repo, revision):
+    if root := os.environ.get(environment_key):
+        return Path(root).resolve(strict=True)
+    destination = area / name
+    destination.mkdir()
+    archive = area / (name + ".tar")
+    subprocess.run(["git", "archive", "--output", str(archive), revision], cwd=repo, check=True, timeout=60)
+    subprocess.run(["tar", "-xf", str(archive), "-C", str(destination)], check=True, timeout=60)
+    archive.unlink()
+    return destination

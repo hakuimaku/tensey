@@ -1373,7 +1373,7 @@ class AgentRunner:
                         prefetch=True,
                     )
                     if settings is not None and (not settings.synthesize or raw_output["status"] != "ok"):
-                        answer = _bound_documentation(render_settings(raw_output, settings), self.max_tool_output_chars)
+                        answer = render_settings(raw_output, settings, self.max_tool_output_chars)
                         return AgentResult(prompt, phase.value, routed_names, 0, answer, tool_calls,
                                            self._build_meta(run_start, progress.timings))
                     if haku_query and pf_tool == "hakuspace_info":

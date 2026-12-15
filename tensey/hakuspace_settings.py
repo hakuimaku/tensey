@@ -40,6 +40,8 @@ MAX_ATTESTATION = 4096
 MAX_REQUEST = 2048
 MAX_RESPONSE = 16384
 MAX_IDS = 10
+MAX_RENDER_ROWS = 8
+MAX_OBSERVATION_BYTES = 1400
 TIMEOUT = 2.0
 OPERATIONS = ("capabilities", "describe", "get")
 SETTING_ID = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*){1,4}", re.ASCII)
@@ -457,29 +459,38 @@ def validate_response(raw, request):
     return response
 
 
-def query_settings(op, ids=None, *, source_root=None, bin_dir=None, metrics=None, protocol=RUNTIME_PROTOCOL):
-    """Only accept the fixed three read operations and bounded stable IDs."""
+def valid_read_request(op, ids):
     if op not in OPERATIONS:
-        return {"status": "read_only", "op": None}
+        return "read_only"
     if op == "capabilities":
-        if ids is not None:
-            return {"status": "invalid_setting_ids", "op": op}
+        return "invalid_setting_ids" if ids is not None else None
     elif (not isinstance(ids, (tuple, list)) or not 1 <= len(ids) <= MAX_IDS
           or not all(valid_id(i) for i in ids) or len(set(ids)) != len(ids)):
-        return {"status": "invalid_setting_ids", "op": op}
+        return "invalid_setting_ids"
+    return None
+
+
+def legacy_settings(controller, op, ids, metrics, protocol=RUNTIME_PROTOCOL):
     request = {"version": protocol, "request_id": uuid4().hex, "op": op}
     if ids is not None:
         request["ids"] = list(ids)
+    payload = json.dumps(request, separators=(",", ":")).encode("ascii")
+    response = validate_response(run_provider(controller, payload, metrics), request)
+    if protocol == RUNTIME_PROTOCOL and response["version"] == PROTOCOL and response["status"] == "unsupported_protocol":
+        request["version"] = PROTOCOL
+        payload = json.dumps(request, separators=(",", ":")).encode("ascii")
+        response = validate_response(run_provider(controller, payload, metrics), request)
+    return response
+
+
+def query_settings(op, ids=None, *, source_root=None, bin_dir=None, metrics=None, protocol=RUNTIME_PROTOCOL):
+    """Only accept the fixed three legacy read operations and bounded stable IDs."""
+    if status := valid_read_request(op, ids):
+        return {"status": status, "op": op if op in OPERATIONS else None}
     try:
         check_deadline()
         controller, mode = select_controller(source_root, bin_dir)
-        payload = json.dumps(request, separators=(",", ":")).encode("ascii")
-        response = validate_response(run_provider(controller, payload, metrics), request)
-        if protocol == RUNTIME_PROTOCOL and response["version"] == PROTOCOL and response["status"] == "unsupported_protocol":
-            request["version"] = PROTOCOL
-            payload = json.dumps(request, separators=(",", ":")).encode("ascii")
-            response = validate_response(run_provider(controller, payload, metrics), request)
-        return {**response, "mode": mode}
+        return {**legacy_settings(controller, op, ids, metrics, protocol), "mode": mode}
     except ProviderError as error:
         return {"status": str(error), "op": op}
     except FileNotFoundError:
@@ -523,6 +534,8 @@ SHELL_WORDS = re.compile(r"\b(?:hikai|hakuspace|haku space)\b")
 DISCOVERY = re.compile(r"\b(?:list|discover|capabilities|supported settings|available settings|what settings|"
                        r"which settings|liet ke|danh sach|ho tro|co nhung)\b")
 VOWELS_VI = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấ-ự]", re.IGNORECASE)
+ALIAS_QUERY = re.compile(r"(?:(describe|mô tả) +)?(?:(?:Hikai|HakuSpace) +)?"
+                         r"(?:settings?|cài đặt|tùy chọn) *: *([^\r\n]{1,120})", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -533,10 +546,18 @@ class SettingsIntent:
     status: str | None = None
     vietnamese: bool = False
     synthesize: bool = False
+    alias: str | None = None
 
     @property
     def arguments(self):
-        return {"op": self.op, **({"ids": list(self.ids)} if self.ids else {})}
+        args = {"op": self.op}
+        if self.ids:
+            args["ids"] = list(self.ids)
+        if self.alias is not None:
+            args["alias"] = self.alias
+        if self.view == "effective":
+            args["runtime"] = True
+        return args
 
 
 def resolve_intent(prompt):
@@ -546,7 +567,7 @@ def resolve_intent(prompt):
     scoped = bool(SHELL_WORDS.search(text))
     has_settings = bool(SETTINGS_WORDS.search(text))
     vietnamese = bool(VOWELS_VI.search(sample))
-    framed = ":" in sample and normalized(sample.split(":", 1)[0]) in {"setting", "settings", "cai dat", "tuy chon"}
+    alias_query = ALIAS_QUERY.fullmatch(sample.strip())
     aliases = [
         (len(phrase), match.start(), match.end(), key)
         for key, phrases in ALIASES.items() for phrase in phrases
@@ -554,11 +575,12 @@ def resolve_intent(prompt):
     ]
     has_distinction = bool(re.search(r"\b(?:volume|visibility|navigation|am luong|thanh trang thai|"
                                      r"su hien thi|dieu huong|autohide|dock|taskbar)\b", text))
-    if not (exact or framed or scoped and (has_settings or aliases or has_distinction)):
+    if not (exact or alias_query or scoped and (has_settings or aliases or has_distinction)):
         return None
     if len(prompt) > len(sample):
         return SettingsIntent("get", status="query_too_large", vietnamese=vietnamese)
     mutation_text = re.sub(r"\bcai dat\b", "settings", text)
+    mutation_text = re.sub(r"\bdang ap dung\b", "runtime", mutation_text)
     imperative = bool(re.search(r"^(?:please\s+|hay\s+|lam on\s+)?(?:set|change|adjust|increase|decrease|"
                                r"toggle|enable|disable|reset|restore|apply|write|turn|make|dat|tang|giam|bat|tat|"
                                r"chinh|doi|cap nhat)\b", mutation_text) or re.search(
@@ -582,6 +604,10 @@ def resolve_intent(prompt):
     if not ids:
         if DISCOVERY.search(text) or text in {"hikai settings", "hakuspace settings", "settings", "cai dat hikai"}:
             return SettingsIntent("capabilities", view="capabilities", vietnamese=vietnamese)
+        if alias_query:
+            description, label = alias_query.groups()
+            op, view = ("describe", "description") if description else ("get", "current")
+            return SettingsIntent(op, view=view, vietnamese=vietnamese, alias=label.strip())
         if re.search(r"\b(?:volume|am luong|visibility|hien thi)\b", text):
             return SettingsIntent("get", status="ambiguous_setting", vietnamese=vietnamese)
         return SettingsIntent("get", status="unsupported_setting", vietnamese=vietnamese)
@@ -643,12 +669,14 @@ RUNTIME_LABELS = {
 def render_value(row, lang):
     state = row["preference"]
     unit = row["unit"] or ""
-    line = json.dumps(state["value"]) + unit + f" ({SOURCE_LABELS[state['source']][lang]})"
-    if row["dependency"]["status"] == "inactive":
+    line = json.dumps(state["value"]) + display_unit(unit) + f" ({SOURCE_LABELS[state['source']][lang]})"
+    if row.get("dependency", {}).get("status") == "inactive":
         line += ", điều kiện hiệu ứng âm thanh không thỏa" if lang else ", sound-effects dependency inactive"
+    elif any(item["status"] == "inactive" for item in row.get("dependency_status", [])):
+        line += " · điều kiện phụ thuộc chưa thỏa" if lang else " · preference dependency inactive"
     observed = row.get("observed")
     if observed is not None:
-        line += (" · runtime quan sát được " if lang else " · observed runtime ") + json.dumps(observed["value"]) + unit
+        line += (" · runtime quan sát được " if lang else " · observed runtime ") + json.dumps(observed["value"]) + display_unit(unit)
     effective = row["effective"]
     reason = RUNTIME_LABELS.get(effective["reason"])
     if reason is not None:
@@ -658,32 +686,44 @@ def render_value(row, lang):
     return line + (" · runtime chưa xác minh" if lang else " · effective runtime unverified")
 
 
-def render_settings(output, intent):
+def display_unit(unit):
+    return unit if unit in ("", "%") else " " + unit
+
+
+def render_settings(output, intent, max_chars=MAX_OBSERVATION_BYTES):
     status = output["status"]
     lang = intent.vietnamese
     if status != "ok":
+        if status == "ambiguous_setting" and output.get("candidates"):
+            label = "Hãy chọn mã cài đặt" if lang else "Choose a setting ID"
+            return bounded_settings_lines([label, *output["candidates"]], False, lang, max_chars)
         if status in MESSAGES:
             return MESSAGES[status][lang]
         return (f"Không thể đọc Cài đặt Hikai ({status})." if lang else f"Hikai Settings read unavailable ({status}).")
     if intent.op == "capabilities":
         title = "Cài đặt Hikai hỗ trợ đọc" if lang else "Readable Hikai settings"
-        return title + "\n" + "\n".join(output["ids"])
+        ids = output["ids"]
+        return bounded_settings_lines([title, *ids[:MAX_RENDER_ROWS]], len(ids) > MAX_RENDER_ROWS or output.get("truncated"),
+                                      lang, max_chars)
     lines = []
-    for row in output["settings"]:
+    for row in output["settings"][:MAX_RENDER_ROWS]:
         prefix = row["id"] + " — "
         if intent.op == "describe":
             if intent.view == "default":
                 line = ("Mặc định " if lang else "Default ") + json.dumps(row["default"])
                 if row["unit"]:
-                    line += row["unit"]
+                    line += display_unit(row["unit"])
             elif intent.view == "constraints":
                 rules = row["constraints"]
                 if row["type"] == "integer":
-                    line = f"{rules['minimum']}–{rules['maximum']}{row['unit'] or ''}"
+                    line = f"{rules['minimum']}–{rules['maximum']}{display_unit(row['unit'] or '')}"
                     if row["ui_step"] is not None:
                         line += (f", bước UI {row['ui_step']}" if lang else f", UI step {row['ui_step']}")
-                    if rules["step"] is None:
+                    quantum = rules.get("quantum", rules.get("step"))
+                    if quantum in (None, 1):
                         line += ", mọi số nguyên trong khoảng" if lang else ", any integer in range"
+                    else:
+                        line += f", bội số của {quantum}" if lang else f", multiples of {quantum}"
                 elif row["type"] == "enum":
                     line = ", ".join(rules["values"])
                 else:
@@ -693,20 +733,35 @@ def render_settings(output, intent):
         else:
             line = render_value(row, lang)
         lines.append(prefix + line)
-    return "\n".join(lines)
+    return bounded_settings_lines(lines, len(output["settings"]) > MAX_RENDER_ROWS, lang, max_chars)
+
+
+def bounded_settings_lines(lines, truncated, lang, budget):
+    note = "Đã rút gọn kết quả." if lang else "Result truncated."
+    budget = max(0, budget)
+    while lines and len("\n".join([*lines, note] if truncated else lines)) > budget:
+        lines.pop()
+        truncated = True
+    return "\n".join([*lines, note] if truncated else lines)[:budget]
 
 
 def compact_settings(output, max_chars):
-    evidence = {"provider": output.get("provider"), "status": output["status"], "settings": [], "truncated": False}
+    budget = min(max_chars, MAX_OBSERVATION_BYTES)
+    rows = output.get("settings", [])
+    evidence = {"provider": output.get("provider"), "status": output["status"], "settings": [],
+                "truncated": bool(output.get("truncated")) or len(rows) > MAX_RENDER_ROWS}
 
     def serialize():
         return json.dumps(evidence, ensure_ascii=False, separators=(",", ":"))
 
-    for row in output.get("settings", []):
+    if len(serialize().encode("utf-8")) > budget:
+        return "{}" if budget >= 2 else ""
+    for row in rows[:MAX_RENDER_ROWS]:
         relevant = ("id", "type", "description", "default", "constraints", "unit", "ui_step", "dependencies"
-                    ) if output.get("op") == "describe" else ("id", "type", "unit", "preference", "dependency", "effective", "observed")
+                    ) if output.get("op") == "describe" else ("id", "type", "unit", "preference", "dependency",
+                                                              "dependency_status", "effective", "observed")
         evidence["settings"].append({name: row[name] for name in relevant if name in row and row[name] is not None})
-        if len(serialize()) > max_chars:
+        if len(serialize().encode("utf-8")) > budget:
             evidence["settings"].pop()
             evidence["truncated"] = True
             break

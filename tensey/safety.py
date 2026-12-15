@@ -14,7 +14,8 @@ from typing import TYPE_CHECKING, Any, Callable
 from tensey.rules import SYSTEM_ROOT_PATHS, evaluate_command_risk, extract_primary_binary
 from tensey.deadline import ACTIVE_AGENT, cap_timeout, check_deadline
 from tensey.hakuspace_knowledge import HakuSpaceKnowledge, SCRIPT
-from tensey.hakuspace_settings import MAX_IDS, OPERATIONS, query_settings
+from tensey.hakuspace_settings import MAX_IDS, OPERATIONS
+from tensey.hakuspace_v4 import query_agent_settings
 
 if TYPE_CHECKING:
     from tensey.config import TenseyConfig
@@ -504,7 +505,7 @@ def build_default_registry(
     _ro_tool(
         "hakuspace_settings", "Read qualified Hikai Settings capabilities, definitions, or preferences.",
         "Đọc danh sách, định nghĩa hoặc giá trị Cài đặt Hikai đã xác minh.",
-        partial(query_settings, source_root=config.hakuspace_source if config else None,
+        partial(query_agent_settings, source_root=config.hakuspace_source if config else None,
                 bin_dir=config.hakuspace_bin if config else None),
         {"op": {"type": "string", "enum": list(OPERATIONS)},
          "ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_IDS}},
