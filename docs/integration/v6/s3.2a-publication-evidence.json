@@ -1,0 +1,513 @@
+{
+  "authorization": {
+    "desktop_restart_authorized": false,
+    "maintenance": "Cho phép tạm dừng rồi tiếp tục đúng tiến trình Quickshell, tôi sẽ tránh các thao tác liên quan trong cửa sổ publication",
+    "publication": "Cấp quyền publication đúng patch và phục hồi bốn tệp gốc khi cần",
+    "record": "Explicit operator selections in the S3.2a conversation",
+    "recovery_scope": "Restore only the pre-publication source for these four paths if required",
+    "scope": [
+      "docs/core/settings-schema.md",
+      "src/core/.hakuspace-settings-owner.json",
+      "src/core/.hakuspace-settings.json",
+      "src/core/hikai/hikai_settings_ctl.py"
+    ]
+  },
+  "candidate": {
+    "core_metadata_count": 131,
+    "original": {
+      "docs/core/settings-schema.md": null,
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "41c95110c95f471828050a39d68cc24376d268397bf18689557f3541665e57c9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "f5bff9a2d8708799e7c56082a525d674e7094ca00c13b57ba3d757b97581f57c"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 86213,
+        "mode": "0755",
+        "sha256": "749a9646bea1b44002c1b845aceec605a112f7e42b8115c47d0915567d9f4d53"
+      }
+    },
+    "patch_sha256": "3d868a4caf13a6356b88ffb7717bcfb03c3f74de77d6faa02199dd54439c55a0",
+    "qualified_candidate": {
+      "docs/core/settings-schema.md": {
+        "bytes": 1832,
+        "mode": "0644",
+        "sha256": "05b7cafe1bc05445cc6361f946f421970c50ad16b6a673bfde0a3f3b6d664c1f"
+      },
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "31f42a5e29a689e0d5743519e64177bc0f1108e2f568c1668f936ac144e687d9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "aed3e753312e8de85c04b363f449e3d2a75ddeec4aae30571abd649148259ef8"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 101308,
+        "mode": "0755",
+        "sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae"
+      }
+    },
+    "syntax_and_source_attestation": "pass"
+  },
+  "canonical_smoke": {
+    "modes": {
+      "copy": {
+        "catalog_ids": 50,
+        "controller_hash": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae",
+        "legacy_ids_checked_per_version": 10,
+        "malformed_response_rejected": true,
+        "page_sizes": [
+          24,
+          24,
+          2
+        ],
+        "tested_v4_ids": [
+          "shell.idle.dimTimeout",
+          "shell.sound.volume",
+          "shell.appearance.colorMode"
+        ],
+        "v3_production_preview": "experiment_disabled",
+        "v4_preview": "unsupported_operation",
+        "write_capabilities": false
+      },
+      "source": {
+        "catalog_ids": 50,
+        "controller_hash": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae",
+        "legacy_ids_checked_per_version": 10,
+        "malformed_response_rejected": true,
+        "page_sizes": [
+          24,
+          24,
+          2
+        ],
+        "tested_v4_ids": [
+          "shell.idle.dimTimeout",
+          "shell.sound.volume",
+          "shell.appearance.colorMode"
+        ],
+        "v3_production_preview": "experiment_disabled",
+        "v4_preview": "unsupported_operation",
+        "write_capabilities": false
+      },
+      "symlink": {
+        "catalog_ids": 50,
+        "controller_hash": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae",
+        "legacy_ids_checked_per_version": 10,
+        "malformed_response_rejected": true,
+        "page_sizes": [
+          24,
+          24,
+          2
+        ],
+        "tested_v4_ids": [
+          "shell.idle.dimTimeout",
+          "shell.sound.volume",
+          "shell.appearance.colorMode"
+        ],
+        "v3_production_preview": "experiment_disabled",
+        "v4_preview": "unsupported_operation",
+        "write_capabilities": false
+      }
+    },
+    "source_only_checks": [
+      "syntax cp312",
+      "syntax cp314",
+      "metadata registry and both source receipts",
+      "candidate bytes",
+      "S3.2 Tensey source and raw manifest hashes"
+    ]
+  },
+  "checkpoint": "V6-S3.2a",
+  "disposition": "GO for canonical integration",
+  "doctor": {
+    "baseline_reason": "Missing installed .hakuspace-core.json and pre-existing link/configuration findings",
+    "isolated_modes": {
+      "copy": {
+        "core_count": 131,
+        "log_sha256": "1a230ea4d8a2876546c620bf770e5a8a64c2089087c6482cc81326f79c29c333",
+        "metadata_phase": "pass"
+      },
+      "symlink": {
+        "core_count": 131,
+        "log_sha256": "238f18755a1557d13129762d9b4838a4460aac84de4a2c454809e7d149fc9c69",
+        "metadata_phase": "pass"
+      }
+    },
+    "live_diagnostics_equivalent": true,
+    "live_result_after": 1,
+    "live_result_before": 1
+  },
+  "entry": {
+    "active_controller_target": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py",
+    "captured_at": "2026-12-15T06:12:46.940895+00:00",
+    "dangling_links": 16,
+    "desktop": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "historical_artifacts": {
+      "/mnt/Data/dev/tensey/benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a"
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": null,
+      ".hakuspace-settings-owner.json": null,
+      ".hakuspace-settings.json": null
+    },
+    "legacy_ui_read": {
+      "ok": true,
+      "sha256": "41588ae93dfa1256437fce187993aecedbe26cb2d9a74a0ea11c4e102836b5fe"
+    },
+    "link_count": 541,
+    "link_identities_sha256": "7519060b98114d717d87b28aa0211ab77612983fc0a6999dd85856e05595a80f",
+    "preferences": {
+      "bytes": 1979,
+      "device": 66310,
+      "inode": 3146673,
+      "mode": "0600",
+      "mtime_ns": 1797307995597323310,
+      "sha256": "3754417f810f49cd7ce9c40c82cba0ae94c2005b97afa7c8041f102becd2561e"
+    },
+    "quickshell_diagnostics": {
+      "controller": 0,
+      "daemon_failure": 0,
+      "settings_qml": 4
+    },
+    "real_mutation_journal_paths_present": {
+      "settings-mutation-fixture": false,
+      "settings-mutation-qualification": false
+    },
+    "repos": {
+      "haku": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "fb0055814b410237a6d2771ffaedc8c852803a8c"
+      },
+      "installed_tensey": {
+        "branch": "main",
+        "clean": true,
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "47bac224b5a911d1a5b40b73cdd276f2c7b632a7"
+      }
+    },
+    "settings_processes": {
+      "controllers_and_sealed_workers": [],
+      "quickshell_children": [
+        {
+          "pid": 330241,
+          "program": "python3",
+          "start_ticks": "1346394"
+        }
+      ],
+      "sound_daemon_pids": []
+    },
+    "settings_store": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "conflicted": false,
+      "dirty": false,
+      "invalid": false,
+      "loading": false,
+      "mutation_ipc_unregistered": true,
+      "pending": false,
+      "ready": true,
+      "revision": "sha256:3754417f810f49cd7ce9c40c82cba0ae94c2005b97afa7c8041f102becd2561e",
+      "saving": false,
+      "sound_daemon_state": "stopped",
+      "source": "persisted"
+    },
+    "source": {
+      "docs/core/settings-schema.md": null,
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "41c95110c95f471828050a39d68cc24376d268397bf18689557f3541665e57c9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "f5bff9a2d8708799e7c56082a525d674e7094ca00c13b57ba3d757b97581f57c"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 86213,
+        "mode": "0755",
+        "sha256": "749a9646bea1b44002c1b845aceec605a112f7e42b8115c47d0915567d9f4d53"
+      }
+    }
+  },
+  "exit": {
+    "active_controller_target": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py",
+    "captured_at": "2026-12-15T06:18:14.313450+00:00",
+    "dangling_links": 16,
+    "desktop": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "historical_artifacts": {
+      "/mnt/Data/dev/tensey/benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+      "/mnt/Data/dev/tensey/benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a"
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": null,
+      ".hakuspace-settings-owner.json": null,
+      ".hakuspace-settings.json": null
+    },
+    "legacy_ui_read": {
+      "ok": true,
+      "sha256": "41588ae93dfa1256437fce187993aecedbe26cb2d9a74a0ea11c4e102836b5fe"
+    },
+    "link_count": 541,
+    "link_identities_sha256": "7519060b98114d717d87b28aa0211ab77612983fc0a6999dd85856e05595a80f",
+    "preferences": {
+      "bytes": 1979,
+      "device": 66310,
+      "inode": 3146673,
+      "mode": "0600",
+      "mtime_ns": 1797307995597323310,
+      "sha256": "3754417f810f49cd7ce9c40c82cba0ae94c2005b97afa7c8041f102becd2561e"
+    },
+    "quickshell_diagnostics": {
+      "controller": 0,
+      "daemon_failure": 0,
+      "settings_qml": 4
+    },
+    "real_mutation_journal_paths_present": {
+      "settings-mutation-fixture": false,
+      "settings-mutation-qualification": false
+    },
+    "repos": {
+      "haku": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "f00c9700ff0570006c0a945402f74d52aa5f557a"
+      },
+      "installed_tensey": {
+        "branch": "main",
+        "clean": true,
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "clean": true,
+        "head": "47bac224b5a911d1a5b40b73cdd276f2c7b632a7"
+      }
+    },
+    "settings_processes": {
+      "controllers_and_sealed_workers": [],
+      "quickshell_children": [
+        {
+          "pid": 330241,
+          "program": "python3",
+          "start_ticks": "1346394"
+        }
+      ],
+      "sound_daemon_pids": []
+    },
+    "settings_store": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "conflicted": false,
+      "dirty": false,
+      "invalid": false,
+      "loading": false,
+      "mutation_ipc_unregistered": true,
+      "pending": false,
+      "ready": true,
+      "revision": "sha256:3754417f810f49cd7ce9c40c82cba0ae94c2005b97afa7c8041f102becd2561e",
+      "saving": false,
+      "sound_daemon_state": "stopped",
+      "source": "persisted"
+    },
+    "source": {
+      "docs/core/settings-schema.md": {
+        "bytes": 1832,
+        "mode": "0644",
+        "sha256": "05b7cafe1bc05445cc6361f946f421970c50ad16b6a673bfde0a3f3b6d664c1f"
+      },
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "31f42a5e29a689e0d5743519e64177bc0f1108e2f568c1668f936ac144e687d9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "aed3e753312e8de85c04b363f449e3d2a75ddeec4aae30571abd649148259ef8"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 101308,
+        "mode": "0755",
+        "sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae"
+      }
+    }
+  },
+  "installed_tensey_rollout": "NO-GO for this checkpoint",
+  "production_mutation": "NO-GO",
+  "protected_state_checks": {
+    "active_controller_target": "matches entry",
+    "dangling_links": "matches entry",
+    "desktop": "matches entry",
+    "historical_artifacts": "matches entry",
+    "installed_receipts": "matches entry",
+    "legacy_ui_read": "matches entry",
+    "link_count": "matches entry",
+    "link_identities_sha256": "matches entry",
+    "preferences": "matches entry",
+    "quickshell_diagnostics": "matches entry",
+    "real_mutation_journal_paths_present": "matches entry",
+    "settings_processes": "matches entry",
+    "settings_store": "matches entry"
+  },
+  "publication": {
+    "after_file_records": {
+      "docs/core/settings-schema.md": {
+        "bytes": 1832,
+        "mode": "0644",
+        "sha256": "05b7cafe1bc05445cc6361f946f421970c50ad16b6a673bfde0a3f3b6d664c1f"
+      },
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0644",
+        "sha256": "31f42a5e29a689e0d5743519e64177bc0f1108e2f568c1668f936ac144e687d9"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0644",
+        "sha256": "aed3e753312e8de85c04b363f449e3d2a75ddeec4aae30571abd649148259ef8"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 101308,
+        "mode": "0755",
+        "sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae"
+      }
+    },
+    "after_publication_captured_at": "2026-12-15T06:14:31.499325+00:00",
+    "execution_boundary": "Paused the verified Quickshell PID and checked no controller or sealed worker was active immediately before and after replacement. Operator kept other calls idle.",
+    "generation_boundary": "Per-file replacements with controller last. Source and owner attestations verify full executable bytes. Cooperating attestations reject mismatches.",
+    "pause_duration_ms": 13.026,
+    "per_file_atomic_renames": true,
+    "quickshell_pid": 1500,
+    "recovery_rehearsal": "Injected post-replacement failure recovered exact source files and resumed the disposable process",
+    "recovery_used": false,
+    "restart": false,
+    "success": true,
+    "watchdog": "published"
+  },
+  "regression": {
+    "hakuspace_3.14.10": {
+      "log_sha256": "d6571b6f261b9a6eafe6ead2706a9c655d6f88e766da1e9ec0ef23aeb96351fb",
+      "passed": 45,
+      "result": "pass",
+      "run": 45,
+      "skipped": 0
+    },
+    "leftbar_contract": {
+      "log_sha256": "62aa329f3e9e5ea531764213e2d960ed5398f4aebdca161f7304189993ffdfd4",
+      "passed": 7,
+      "result": "pass",
+      "run": 7,
+      "skipped": 0
+    },
+    "leftbar_runtime": {
+      "log_sha256": "944e19bb5fe5c316a3ee0cccccb53636be6e5509cc67b59397044fffb5345798",
+      "result": "pass",
+      "success_marker": "Leftbar runtime checks passed"
+    },
+    "tensey_3.12.12_offline": {
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+      "passed": 28,
+      "result": "pass",
+      "total": 28
+    },
+    "tensey_3.12.12_paired": {
+      "log_sha256": "ada49a87a45cc57717043270d257a63c8f486b8f4c433c976cd5cebf1a930ef5",
+      "passed": 274,
+      "result": "pass",
+      "run": 274,
+      "skipped": 0
+    },
+    "tensey_3.14.10_offline": {
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+      "passed": 28,
+      "result": "pass",
+      "total": 28
+    },
+    "tensey_3.14.10_paired": {
+      "log_sha256": "4e5d00bc8cd10ae6cd623ca3efa37f3529a0303f632f2d576e7f2fa1b22443f4",
+      "passed": 274,
+      "result": "pass",
+      "run": 274,
+      "skipped": 0
+    },
+    "tensey_3.14.10_standalone": {
+      "log_sha256": "33a2f54080b17126a16ffdd2dbc886f67bcf441ed28cca6bcf34476420ac0a49",
+      "passed": 256,
+      "result": "pass",
+      "run": 274,
+      "skipped": 18
+    },
+    "tray_baseline_serial": {
+      "log_sha256": "21ef50dc4c354ebaef63b7a70bceacdd6e9a491f5b9cfb79e0cdf023a904003e",
+      "result": "pass",
+      "success_marker": "Hikai Tray reload checks passed"
+    },
+    "tray_canonical_serial": {
+      "log_sha256": "1e5c096cbb313defadefa83facdcf716bd98998f107157f23ed1c3f362000900",
+      "result": "pass",
+      "success_marker": "Hikai Tray reload checks passed"
+    },
+    "tray_earlier_attempts": {
+      "condition": "parallel qualification",
+      "exit_codes": [
+        124,
+        124
+      ],
+      "resolution": "sequential baseline and canonical runs passed with a private session bus"
+    }
+  },
+  "rollback": "NO-GO",
+  "s3.3": "Canonical engineering baseline ready. S3.3 requires separate scope and authorization.",
+  "signature_checks": {
+    "hakuspace_94f6f224": "verified",
+    "hakuspace_entry": "verified",
+    "hakuspace_exit": "verified",
+    "identify_tensey_evidence_revision": "git log -1 --format=%H -- docs/integration/v6/s3.2a-publication-evidence.json",
+    "tensey_entry": "verified",
+    "tensey_evidence_revision": "the signed commit containing this evidence on integration/v6",
+    "tensey_s3.2_implementation": "verified"
+  }
+}
