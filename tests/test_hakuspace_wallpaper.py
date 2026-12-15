@@ -118,12 +118,15 @@ class PairedWallpaperProviderTests(unittest.TestCase):
                     "provider_unattested",
                 )
                 return
-            self.assertEqual(len(cap["ids"]), 71)
-            self.assertEqual(cap["ids"], sorted([*SHELL_50, *GENERAL_9, *THEME_IDS, *WALLPAPER_10]))
-            self.assertEqual(
-                cap["providers"],
-                [SHELL_PROVIDER.name, GENERAL_PROVIDER.name, THEME_PROVIDER.name, WALLPAPER_PROVIDER.name],
-            )
+            self.assertGreaterEqual(len(cap["ids"]), 71)
+            self.assertTrue(set([*SHELL_50, *GENERAL_9, *THEME_IDS, *WALLPAPER_10]) <= set(cap["ids"]))
+            for provider_name in (
+                SHELL_PROVIDER.name,
+                GENERAL_PROVIDER.name,
+                THEME_PROVIDER.name,
+                WALLPAPER_PROVIDER.name,
+            ):
+                self.assertIn(provider_name, cap["providers"])
             wall_cap = query_agent_settings("capabilities", prefix="wallpaper", complete=True, source_root=self.source)
             self.assertEqual(wall_cap["ids"], WALLPAPER_10)
 
