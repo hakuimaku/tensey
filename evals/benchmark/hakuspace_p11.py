@@ -353,6 +353,7 @@ def run_pilot(
             state_file=runtime_dir / "server-state.json",
             log_file=runtime_dir / "llama-server.log",
             hakuspace_source=str(HAKUSPACE_SOURCE),
+            hakuspace_settings_llm_assist=True,
         )
 
         avail_before, total_ram = read_memory_mb()

@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from evals.benchmark.hakuspace_p11 import aggregate_memory, verify_tool_backed_accuracy
+from evals.benchmark.hakuspace_s1 import NoInference
 from tensey.agent import AgentRunner, route_tools
 from tensey.config import load_config
 from tensey.deadline import AgentInterruption
@@ -256,7 +257,7 @@ class GroundedAssistA13Tests(unittest.TestCase):
         with TemporaryDirectory(prefix="tensey-a13-eval-") as area:
             home = Path(area)
             config = replace(load_config(model="fast", level="low", env_file=Path("/nonexistent")),
-                             hakuspace_source=str(SOURCE))
+                             hakuspace_source=str(SOURCE), hakuspace_settings_llm_assist=True)
             registry = build_default_registry(config)
             read_only_tools = registry.list_tools(ExecutionPhase.READ_ONLY)
 
@@ -372,7 +373,7 @@ class GroundedAssistA13Tests(unittest.TestCase):
         with TemporaryDirectory(prefix="tensey-a13-fresh-") as area:
             home = Path(area)
             config = replace(load_config(model="fast", level="low", env_file=Path("/nonexistent")),
-                             hakuspace_source=str(SOURCE))
+                             hakuspace_source=str(SOURCE), hakuspace_settings_llm_assist=True)
             registry = build_default_registry(config)
             prompt = "Does HakuSpace currently prevent the screen from sleeping while idle?"
             proposal = _proposal("read", "get", ["runtime.idle.keepAwake"], "current")
@@ -462,6 +463,37 @@ class GroundedAssistA13Tests(unittest.TestCase):
         self.assertFalse(verify_tool_backed_accuracy(
             "Nhiệt độ là 4000 K (đã lưu, chưa xác minh runtime).", int_default, "get",
         ))
+
+    def test_llm_assist_disabled_by_default_returns_deterministic_without_inference(self):
+        default_cfg = load_config(model="fast", level="low", env_file=Path("/nonexistent"))
+        self.assertFalse(default_cfg.hakuspace_settings_llm_assist)
+        with patch.dict(os.environ, {"TENSEY_EXPERIMENTAL_HAKUSPACE_SETTINGS_ASSIST": "1"}):
+            opt_in_cfg = load_config(model="fast", level="low", env_file=Path("/nonexistent"))
+            self.assertTrue(opt_in_cfg.hakuspace_settings_llm_assist)
+
+        with TemporaryDirectory(prefix="tensey-p12-default-off-") as area:
+            home = Path(area)
+            config = replace(default_cfg, hakuspace_source=str(SOURCE))
+            registry = build_default_registry(config)
+            runner = AgentRunner(config, registry, NoInference())
+            cases = (
+                ("Does HakuSpace currently prevent the screen from sleeping while idle?", "Specify"),
+                ("Trong cấu hình Hikai, thiết lập số nhân xử lý cho trợ lý cục bộ có ý nghĩa gì?", "ngoài phạm vi"),
+                ("On HakuSpace, check my welcome popup option and whether background playback loops automatically.", "Specify"),
+                ("Tùy chọn bo góc nào của Hikai cho biết độ cong hiện tại?", "ngoài phạm vi"),
+            )
+            with (
+                patch.dict(os.environ, {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config")}),
+                patch.object(AgentRunner, "_require_safe_hardware", side_effect=AssertionError("unexpected hardware check")),
+            ):
+                for prompt, expected_substr in cases:
+                    with self.subTest(prompt=prompt):
+                        res = runner.run(prompt)
+                        self.assertEqual(res.routed_tools, ["hakuspace_settings"])
+                        self.assertEqual(res.steps_taken, 0)
+                        self.assertEqual(res.tool_calls, [])
+                        self.assertIn(expected_substr, res.answer)
+            self.assertEqual(list(home.iterdir()), [])
 
 
 if __name__ == "__main__":

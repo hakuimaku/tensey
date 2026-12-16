@@ -155,6 +155,7 @@ class TenseyConfig:
     open_tools: bool = False
     hakuspace_source: str | None = None
     hakuspace_bin: str | None = None
+    hakuspace_settings_llm_assist: bool = False
 
     @property
     def base_url(self) -> str:
@@ -292,4 +293,10 @@ def load_config(
         in ("1", "true", "on", "yes"),
         hakuspace_source=_env_get("TENSEY_HAKUSPACE_SOURCE", None, file_env) or None,
         hakuspace_bin=_env_get("TENSEY_HAKUSPACE_BIN", None, file_env) or None,
+        hakuspace_settings_llm_assist=(
+            (_env_get("TENSEY_EXPERIMENTAL_HAKUSPACE_SETTINGS_ASSIST", "off", file_env) or "off")
+            .strip()
+            .lower()
+            in ("1", "true", "on", "yes")
+        ),
     )

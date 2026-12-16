@@ -1371,6 +1371,7 @@ class AgentRunner:
             return AgentResult(prompt, phase.value, ["hakuspace_settings"], 0,
                                "Hikai Settings mutation is read-only in this session.", [],
                                self._build_meta(run_start, progress.timings))
+        raw_settings = settings
         assist_settings = (
             routed_names == ["hakuspace_settings"]
             and needs_llm_settings_assist(request_text, settings)
@@ -1448,6 +1449,23 @@ class AgentRunner:
         )
 
         if assist_settings:
+            if not self.config.hakuspace_settings_llm_assist:
+                fallback_status = (
+                    "unsupported_setting"
+                    if raw_settings is not None and raw_settings.status == "unsupported_setting"
+                    else "ambiguous_setting"
+                )
+                fallback_intent = SettingsIntent("get", view="current", vietnamese=vietnamese)
+                answer = render_settings({"status": fallback_status}, fallback_intent, self.max_tool_output_chars)
+                return AgentResult(
+                    prompt,
+                    phase.value,
+                    routed_names,
+                    0,
+                    answer,
+                    [],
+                    self._build_meta(run_start, progress.timings),
+                )
             return self._run_settings_assist(
                 prompt,
                 request_text,
