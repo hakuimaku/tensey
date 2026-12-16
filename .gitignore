@@ -23,6 +23,7 @@ htmlcov/
 *.log
 *.pid
 storage/
+temp/
 
 # Editor / OS
 .vscode/
