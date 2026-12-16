@@ -614,6 +614,24 @@ class SettingsIntent:
         return args
 
 
+def is_settings_mutation(sample, text):
+    mutation_text = re.sub(r"\bcai dat\b", "settings", text)
+    mutation_text = re.sub(r"\bdang ap dung\b", "runtime", mutation_text)
+    mutation_text = re.sub(r"\bchinh sach\b", "policy", mutation_text)
+    mutation_text = re.sub(r"\btat ca\b", "all", mutation_text)
+    mutation_text = re.sub(
+        r"\b(?:(?:co\s+)?dang\s+(?:bat|tat|dat)(?:\s+(?:khong|ko|chua|hay\s+(?:tat|bat)))?|co\s+(?:bat|tat)\s+(?:khong|ko|chua))\b",
+        " ",
+        mutation_text,
+    )
+    imperative = bool(re.search(r"^(?:please\s+|hay\s+|lam on\s+)?(?:set|change|adjust|increase|decrease|"
+                                r"toggle|enable|disable|reset|restore|apply|write|turn|make|dat|tang|giam|bat|tat|"
+                                r"chinh|doi|cap nhat)\b", mutation_text) or re.search(
+                                    r"\b(?:please|hay) (?:show trash|hien thung rac|hien thiet bi|de)\b", mutation_text,
+                                ))
+    return imperative or bool(MUTATION.search(mutation_text)) or ("=" in sample)
+
+
 def resolve_intent(prompt):
     sample = prompt[:2048]
     text = normalized(SCRIPT.sub(" ", sample))
@@ -635,23 +653,7 @@ def resolve_intent(prompt):
         return None
     if len(prompt) > len(sample):
         return SettingsIntent("get", status="query_too_large", vietnamese=vietnamese)
-    mutation_text = re.sub(r"\bcai dat\b", "settings", text)
-    mutation_text = re.sub(r"\bdang ap dung\b", "runtime", mutation_text)
-    mutation_text = re.sub(r"\bchinh sach\b", "policy", mutation_text)
-    mutation_text = re.sub(r"\btat ca\b", "all", mutation_text)
-    mutation_text = re.sub(
-        r"\b(?:(?:co\s+)?dang\s+(?:bat|tat|dat)(?:\s+(?:khong|ko|chua|hay\s+(?:tat|bat)))?|co\s+(?:bat|tat)\s+(?:khong|ko|chua))\b",
-        " ",
-        mutation_text,
-    )
-    imperative = bool(re.search(r"^(?:please\s+|hay\s+|lam on\s+)?(?:set|change|adjust|increase|decrease|"
-                               r"toggle|enable|disable|reset|restore|apply|write|turn|make|dat|tang|giam|bat|tat|"
-                               r"chinh|doi|cap nhat)\b", mutation_text) or re.search(
-                                   r"\b(?:please|hay) (?:show trash|hien thung rac|hien thiet bi|de)\b", mutation_text,
-                               ))
-    if imperative or MUTATION.search(mutation_text):
-        return SettingsIntent("get", status="read_only", vietnamese=vietnamese)
-    if "=" in sample:
+    if is_settings_mutation(sample, text):
         return SettingsIntent("get", status="read_only", vietnamese=vietnamese)
     if not exact and re.search(r"\b(?:system (?:audio |output )?volume|am luong he thong|dock(?:bar)? visibility|"
                                r"window manager configuration|hien thi dock|cau hinh trinh quan ly cua so)\b", text):

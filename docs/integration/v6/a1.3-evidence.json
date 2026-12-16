@@ -1,0 +1,50 @@
+{
+  "baseline": {
+    "hakuspace": {
+      "branch": "integration/v6",
+      "head": "143daf8a509b13442140a5156951687f73656a27",
+      "modified": false
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "5eb445f53fc05b33b9b9b26a34e51b691d180e66",
+      "signature": "G"
+    }
+  },
+  "capabilities_preserved": {
+    "isolated_mutation_targets": 14,
+    "production_mutations": 0,
+    "qualified_reads": 84,
+    "runtime_observations": 14
+  },
+  "checkpoint": "V6-A1.3",
+  "eval_24": {
+    "categories": {
+      "ambiguous_clarify_no_read": 3,
+      "blocked_invalid_hallucinated_unsupported": 6,
+      "complex_mixed_provider_reads": 4,
+      "complex_single_provider_reads": 8,
+      "guards_mutation_tamper_hardware_deadline_budget": 3
+    },
+    "passed": 24,
+    "real_model_qualification_deferred_to": "P1",
+    "total": 24
+  },
+  "local_date": "2026-12-16",
+  "tests": {
+    "cpython_3_12_12": {
+      "agent_home_tmp": "35 passed (tests/test_agent.py)",
+      "paired_hakuspace_4_modules": "24 passed (assist_a1_3, routing_a1_2 60/60, settings, v4)",
+      "targeted_12_modules": "82 passed, 33 skipped (assist_a1_3, routing_a1_2, settings, v4, capability_cache, general, theme, wallpaper, agent, runtime_state, knowledge, persona_and_tools)"
+    },
+    "cpython_3_14_10": {
+      "agent_home_tmp": "35 passed (tests/test_agent.py)",
+      "paired_hakuspace_4_modules": "24 passed (assist_a1_3, routing_a1_2 60/60, settings, v4)",
+      "targeted_12_modules": "82 passed, 33 skipped (assist_a1_3, routing_a1_2, settings, v4, capability_cache, general, theme, wallpaper, agent, runtime_state, knowledge, persona_and_tools)"
+    }
+  }
+}
