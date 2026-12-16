@@ -28,6 +28,8 @@ WALLPAPER_PROVIDER_NAME = "hakuspace.hikai.wallpaper"
 WALLPAPER_CONTROLLER_PATH = "hikai/hikai_wallpaper_settings_ctl.py"
 AGENT_PROVIDER_NAME = "hakuspace.hikai.agent"
 AGENT_CONTROLLER_PATH = "hikai/hikai_agent_settings_ctl.py"
+RUNTIME_PROVIDER_NAME = "hakuspace.hikai.runtime"
+RUNTIME_CONTROLLER_PATH = "hikai/hikai_runtime_state_ctl.py"
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,7 @@ class ProviderSpec:
     allow_unbounded_max: bool
     legacy_fallback: bool
     allow_bounded_string: bool = False
+    allow_unverified_namespace_deps: bool = False
 
 
 SHELL_PROVIDER = ProviderSpec(
@@ -113,13 +116,29 @@ AGENT_PROVIDER = ProviderSpec(
     allow_bounded_string=True,
 )
 
-NON_SHELL_PROVIDERS = (GENERAL_PROVIDER, THEME_PROVIDER, WALLPAPER_PROVIDER, AGENT_PROVIDER)
+RUNTIME_PROVIDER = ProviderSpec(
+    name=RUNTIME_PROVIDER_NAME,
+    namespace="runtime",
+    controller_path=RUNTIME_CONTROLLER_PATH,
+    preference_schema=1,
+    availability={"status": "supported", "shells": ["hikai"], "compositors": ["hyprland", "niri", "mango"]},
+    attestation=PROVIDERS_ATTESTATION,
+    bundled_attestation=True,
+    storage_key_mode="state_file",
+    allow_unbounded_max=False,
+    legacy_fallback=False,
+    allow_bounded_string=False,
+    allow_unverified_namespace_deps=True,
+)
+
+NON_SHELL_PROVIDERS = (GENERAL_PROVIDER, THEME_PROVIDER, WALLPAPER_PROVIDER, AGENT_PROVIDER, RUNTIME_PROVIDER)
 PROVIDERS_BY_NAMESPACE = {
     SHELL_PROVIDER.namespace: SHELL_PROVIDER,
     GENERAL_PROVIDER.namespace: GENERAL_PROVIDER,
     THEME_PROVIDER.namespace: THEME_PROVIDER,
     WALLPAPER_PROVIDER.namespace: WALLPAPER_PROVIDER,
     AGENT_PROVIDER.namespace: AGENT_PROVIDER,
+    RUNTIME_PROVIDER.namespace: RUNTIME_PROVIDER,
 }
 
 

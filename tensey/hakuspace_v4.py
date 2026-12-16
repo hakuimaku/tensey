@@ -36,6 +36,7 @@ UNVERIFIED = {"status": "unverified", "reason": "no_authoritative_runtime_observ
 AVAILABILITY = {"status": "supported", "shells": ["hikai"], "compositors": ["hyprland", "niri", "mango"]}
 CATALOG_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]{0,95}", re.ASCII)
 UPPER_ENV = re.compile(r"[A-Z][A-Z0-9_]{0,63}", re.ASCII)
+STATE_FILE_KEY = re.compile(r"\[[a-z]+\]\.[a-z0-9][a-z0-9.-]*", re.ASCII)
 
 
 def require(ok):
@@ -132,6 +133,8 @@ def validate_scalar(row, setting, source, provider=SHELL_PROVIDER):
         valid_storage = row["storage_key"] == row["catalog_id"]
     elif provider.storage_key_mode == "upper_env":
         valid_storage = type(row["storage_key"]) is str and UPPER_ENV.fullmatch(row["storage_key"]) is not None
+    elif provider.storage_key_mode == "state_file":
+        valid_storage = type(row["storage_key"]) is str and STATE_FILE_KEY.fullmatch(row["storage_key"]) is not None
     else:
         valid_storage = row["storage_key"] == setting.partition(".")[2]
     require(row["id"] == setting and valid_storage
@@ -163,9 +166,20 @@ def validate_scalar(row, setting, source, provider=SHELL_PROVIDER):
     for state, declared in zip(states, row["dependencies"], strict=True):
         require(object_with(state, "id status evidence") and state["id"] == declared["id"])
         in_namespace = state["id"].startswith(provider.namespace + ".")
-        expected = ("satisfied", "inactive") if in_namespace else ("unverified",)
-        evidence = "preference_snapshot" if in_namespace else "runtime_not_observed"
-        require(state["status"] in expected and state["evidence"] == evidence)
+        if in_namespace and not provider.allow_unverified_namespace_deps:
+            expected = ("satisfied", "inactive")
+            evidence = ("preference_snapshot",)
+        elif in_namespace and provider.allow_unverified_namespace_deps:
+            expected = ("satisfied", "inactive", "unverified")
+            evidence = ("preference_snapshot", "runtime_not_observed")
+        else:
+            expected = ("unverified",)
+            evidence = ("runtime_not_observed",)
+        require(state["status"] in expected and state["evidence"] in evidence)
+        if state["status"] == "unverified":
+            require(state["evidence"] == "runtime_not_observed")
+        else:
+            require(state["evidence"] == "preference_snapshot")
 
 
 def validate_page(reply, request, catalog_size, provider=SHELL_PROVIDER):

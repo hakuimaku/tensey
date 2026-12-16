@@ -639,18 +639,19 @@ def resolve_intent(prompt):
     if not exact and len(ids) > 1 and not (re.search(r"[,;]", sample)
                                            or re.search(r"\b(?:and|with|compare|va|cung|so sanh)\b", text)):
         return SettingsIntent("get", status="ambiguous_setting", vietnamese=vietnamese)
-    if re.search(r"\b(?:default|mac dinh)\b", text):
+    intent_text = normalized(SCRIPT.sub(" ", SETTING_MENTION.sub(" ", sample)))
+    if re.search(r"\b(?:default|mac dinh)\b", intent_text):
         op, view = "describe", "default"
     elif re.search(r"\b(?:range|allowed|valid values|constraints|minimum|maximum|within|"
-                   r"khoang|pham vi|gioi han|hop le|cho phep)\b", text):
+                   r"khoang|pham vi|gioi han|hop le|cho phep)\b", intent_text):
         op, view = "describe", "constraints"
-    elif runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|dang hoat dong)\b", text):
+    elif runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|dang hoat dong)\b", intent_text):
         op, view = "get", "effective"
-    elif re.search(r"\b(?:describe|description|meaning|what does|mo ta|nghia la|dung de lam gi)\b", text):
+    elif re.search(r"\b(?:describe|description|meaning|what does|mo ta|nghia la|dung de lam gi)\b", intent_text):
         op, view = "describe", "description"
     else:
         op, view = "get", "current"
-    synthesize = len(ids) > 1 and bool(re.search(r"\b(?:compare and explain|so sanh va giai thich)\b", text))
+    synthesize = len(ids) > 1 and bool(re.search(r"\b(?:compare and explain|so sanh va giai thich)\b", intent_text))
     return SettingsIntent(op, ids, view, vietnamese=vietnamese, synthesize=synthesize)
 
 
