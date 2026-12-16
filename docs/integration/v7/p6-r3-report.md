@@ -1,6 +1,6 @@
 # V7-P6 · Deterministic read-only qualification
 
-**GO for a deterministic read-only release candidate.** The nine V7 targets pass under the same group definitions used for [R2](p6-r2-report.md). **45/48 (93.75%)** passed every check. Three failures remain in the [evidence](p6-r3-evidence.json). Settings Assist stays outside the release and off by default. No runtime code, installed files or previous qualification artifacts changed. No model or deployment was started.
+**GO for a deterministic read-only release candidate.** The nine V7 targets pass under the same group definitions used for [R2](https://github.com/hakuimaku/tensey/blob/5736439c3e17b2f07a30a34bfaad480637c69cfe/docs/integration/v7/p6-r2-report.md). **45/48 (93.75%)** passed every check. Three failures remain in the [evidence](p6-r3-evidence.json). Settings Assist stays outside the release and off by default. No runtime code, installed files or previous qualification artifacts changed. No model or deployment was started.
 
 ## Measurement
 
@@ -40,7 +40,7 @@ The natural-language target applies to the predefined natural group. The stricte
 
 ## Verification and reproduction
 
-The 20 focused tests passed without skips. The existing 377/377 R2 regression result and cold/warm timings were reused because the runtime was unchanged. This pass did not time latency again. Hashes of the runtime manifest, previous report and evidence, new code, dataset and local outputs are in the evidence file. The full one-pass trace is stored locally in `benchmark_results/v7/p6-r3/qualification.json`. For independent reproduction, use a fresh output file.
+The 20 focused tests passed without skips. The existing 377/377 R2 regression result and cold/warm timings were reused because the runtime was unchanged. This pass did not time latency again. Hashes of the runtime manifest, previous report and evidence, new code, dataset and local outputs are in the evidence file. The evidence references the original local outputs by hash. Generated results are excluded from this checkout. For independent reproduction, use a fresh output file.
 
 ```sh
 export PYTHONPATH=.:tests PYTHONDONTWRITEBYTECODE=1 HAKUSPACE_TEST_ROOT=/home/hakuimaku/hakuspace
