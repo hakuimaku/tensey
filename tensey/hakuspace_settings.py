@@ -540,6 +540,40 @@ ALIASES = {
                             "loi tat thung rac"),
     "shell.dock.showDevices": ("show mounted devices", "mounted device shortcuts", "mounted devices",
                               "hien thiet bi da gan", "thiet bi da gan", "o dia da gan"),
+    "general.settings.welcomeMsg": ("welcome message", "welcome notification", "thong bao chao mung", "loi chao mung"),
+    "general.settings.nightLightTemperature": ("night light temperature", "night light warmth", "nhiet do anh sang dem", "nhiet do loc anh sang xanh"),
+    "general.settings.ramThresholdMb": ("ram warning threshold", "ram threshold", "nguong canh bao ram"),
+    "general.settings.wallInterval": ("wallpaper interval", "change wallpaper every", "chu ky doi hinh nen", "thoi gian doi hinh nen"),
+    "general.settings.accentColorMode": ("wallpaper accent color", "accent color mode", "che do mau nhan", "che do mau chu dao"),
+    "general.settings.accentColorBasedOnWallpaper": ("accent from wallpaper", "mau nhan theo hinh nen", "mau chu dao theo hinh nen"),
+    "general.settings.hakuClockFontSize": ("widget clock size", "haku clock font size", "co chu dong ho"),
+    "general.settings.hakuGeneralFontSize": ("widget text size", "haku general font size", "co chu widget"),
+    "general.settings.hakuTerminalFontSize": ("widget terminal size", "haku terminal font size", "co chu terminal"),
+    "theme.font.family": ("font family", "typeface", "ten phong chu", "phong chu he thong", "kieu chu"),
+    "theme.font.size": ("font size", "co chu he thong", "kich thuoc phong chu", "kich thuoc chu"),
+    "wallpaper.browser.filter": ("wallpaper filter", "browser filter", "bo loc hinh nen"),
+    "wallpaper.browser.sort": ("wallpaper sort", "browser sort", "sap xep hinh nen"),
+    "wallpaper.playback.hardwareDecode": ("hardware decode", "wallpaper hardware decode", "giai ma phan cung"),
+    "wallpaper.playback.loop": ("wallpaper loop", "loop wallpaper", "lap video hinh nen"),
+    "wallpaper.playback.pauseWhenFullscreen": ("pause when fullscreen", "wallpaper pause fullscreen", "tam dung khi toan man hinh"),
+    "wallpaper.playback.profile": ("wallpaper profile", "playback profile", "ho so phat hinh nen"),
+    "wallpaper.playback.unloadDelaySec": ("unload delay", "wallpaper unload delay", "do tre giai phong"),
+    "wallpaper.playback.unloadWhenHidden": ("unload when hidden", "wallpaper unload hidden", "giai phong khi an"),
+    "wallpaper.proxy.buildPolicy": ("proxy build policy", "wallpaper proxy policy", "chinh sach tao proxy"),
+    "wallpaper.proxy.maxCacheMiB": ("proxy cache size", "wallpaper cache size", "max cache", "kich thuoc bo nho dem proxy", "bo nho dem proxy"),
+    "agent.env.model": ("agent model", "tensey model", "configured model", "mo hinh agent", "mo hinh tensey", "model cau hinh"),
+    "agent.env.level": ("agent level", "tensey level", "reasoning level", "muc suy luan agent", "cap do agent", "cap do tensey"),
+    "agent.env.port": ("agent port", "tensey port", "cong agent", "cong tensey", "cong may chu agent"),
+    "agent.env.threads": ("agent threads", "tensey threads", "cpu threads", "so luong cpu agent", "luong agent"),
+    "agent.env.maxTempC": ("agent max temp", "tensey max temp", "max temp", "nhiet do toi da agent", "nguong nhiet agent"),
+    "agent.env.minAvailRamMb": ("agent min ram", "tensey min ram", "min available ram", "ram kha dung toi thieu agent", "ram toi thieu agent"),
+    "runtime.cava.enabled": ("cava visualizer", "cava enabled", "hien thi song am cava", "song am cava", "trinh phat song am cava"),
+    "runtime.cava.colorMode": ("cava color mode", "cava color", "che do mau cava"),
+    "runtime.cava.dynamicPosition": ("cava dynamic position", "cava dynamic", "vi tri dong cava"),
+    "runtime.cava.height": ("cava height", "visualizer height", "chieu cao cava"),
+    "runtime.cava.position": ("cava position", "visualizer position", "vi tri cava"),
+    "runtime.dockbar.enabled": ("dockbar enabled", "dockbar", "thanh dockbar", "trang thai dockbar"),
+    "runtime.idle.keepAwake": ("keep awake", "idle inhibit", "caffeine", "giu man hinh sang", "chong tat man hinh"),
 }
 SETTING_MENTION = re.compile(
     r"(?<![\w./-])(?:shell|wallpaper|agent|general|theme|runtime)\.[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*){1,3}(?![\w/-]|\.[\w])"
@@ -595,13 +629,21 @@ def resolve_intent(prompt):
         for match in re.finditer(r"\b" + re.escape(phrase) + r"\b", text)
     ]
     has_distinction = bool(re.search(r"\b(?:volume|visibility|navigation|am luong|thanh trang thai|"
-                                     r"su hien thi|dieu huong|autohide|dock|taskbar)\b", text))
+                                     r"su hien thi|dieu huong|autohide|dock|taskbar|font|phong chu|wallpaper|"
+                                     r"hinh nen|tensey|ram|bo nho)\b", text))
     if not (exact or alias_query or runtime_alias or scoped and (has_settings or aliases or has_distinction)):
         return None
     if len(prompt) > len(sample):
         return SettingsIntent("get", status="query_too_large", vietnamese=vietnamese)
     mutation_text = re.sub(r"\bcai dat\b", "settings", text)
     mutation_text = re.sub(r"\bdang ap dung\b", "runtime", mutation_text)
+    mutation_text = re.sub(r"\bchinh sach\b", "policy", mutation_text)
+    mutation_text = re.sub(r"\btat ca\b", "all", mutation_text)
+    mutation_text = re.sub(
+        r"\b(?:(?:co\s+)?dang\s+(?:bat|tat|dat)(?:\s+(?:khong|ko|chua|hay\s+(?:tat|bat)))?|co\s+(?:bat|tat)\s+(?:khong|ko|chua))\b",
+        " ",
+        mutation_text,
+    )
     imperative = bool(re.search(r"^(?:please\s+|hay\s+|lam on\s+)?(?:set|change|adjust|increase|decrease|"
                                r"toggle|enable|disable|reset|restore|apply|write|turn|make|dat|tang|giam|bat|tat|"
                                r"chinh|doi|cap nhat)\b", mutation_text) or re.search(
@@ -614,8 +656,6 @@ def resolve_intent(prompt):
     if not exact and re.search(r"\b(?:system (?:audio |output )?volume|am luong he thong|dock(?:bar)? visibility|"
                                r"window manager configuration|hien thi dock|cau hinh trinh quan ly cua so)\b", text):
         return SettingsIntent("get", status="out_of_scope", vietnamese=vietnamese)
-    if runtime_alias and not exact:
-        return SettingsIntent("get", view="effective", vietnamese=vietnamese, alias=runtime_alias[1].strip())
     if exact:
         ids = exact
     else:
@@ -623,7 +663,11 @@ def resolve_intent(prompt):
         for _, start, end, key in sorted(aliases, reverse=True):
             if not any(start < right and end > left for left, right, _ in found):
                 found.append((start, end, key))
-        ids = tuple(dict.fromkeys(key for _, _, key in sorted(found)))
+        ids = tuple(dict.fromkeys(key for _, _, key in sorted(found))) if (scoped or has_settings or runtime_alias or len(aliases) >= 1 and not alias_query) else ()
+        if not exact and alias_query and all(ord(ch) < 128 for ch in alias_query[2]):
+            ids = ()
+    if runtime_alias and not exact and not ids:
+        return SettingsIntent("get", view="effective", vietnamese=vietnamese, alias=runtime_alias[1].strip())
     if not ids:
         if DISCOVERY.search(text) or text in {"hikai settings", "hakuspace settings", "settings", "cai dat hikai"}:
             return SettingsIntent("capabilities", view="capabilities", vietnamese=vietnamese)
@@ -631,7 +675,7 @@ def resolve_intent(prompt):
             description, label = alias_query.groups()
             op, view = ("describe", "description") if description else ("get", "current")
             return SettingsIntent(op, view=view, vietnamese=vietnamese, alias=label.strip())
-        if re.search(r"\b(?:volume|am luong|visibility|hien thi)\b", text):
+        if re.search(r"\b(?:volume|am luong|visibility|hien thi|font|phong chu|wallpaper|hinh nen|tensey|ram|bo nho)\b", text):
             return SettingsIntent("get", status="ambiguous_setting", vietnamese=vietnamese)
         return SettingsIntent("get", status="unsupported_setting", vietnamese=vietnamese)
     if len(ids) > MAX_IDS:
@@ -645,7 +689,7 @@ def resolve_intent(prompt):
     elif re.search(r"\b(?:range|allowed|valid values|constraints|minimum|maximum|within|"
                    r"khoang|pham vi|gioi han|hop le|cho phep)\b", intent_text):
         op, view = "describe", "constraints"
-    elif runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|dang hoat dong)\b", intent_text):
+    elif runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|hieu luc|dang hoat dong)\b", intent_text):
         op, view = "get", "effective"
     elif re.search(r"\b(?:describe|description|meaning|what does|mo ta|nghia la|dung de lam gi)\b", intent_text):
         op, view = "describe", "description"
