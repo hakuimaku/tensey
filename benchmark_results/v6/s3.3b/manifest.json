@@ -1,0 +1,130 @@
+{
+  "artifact_sha256": {
+    "raw_results.jsonl": "eb8d3111281ed35cb7921665713476294d4e2cf6fba22ee8b4b7c4e50bc5eaeb",
+    "reproduce.md": "2a2299330434dde43e9ccb32524d0909ce289af4bcac35f9ad3b6aba3a0ff02a",
+    "summary.json": "49688e17ae7fb9064389cb2e2966e43aba70d38f9da93c44347a96c70ae3de23",
+    "verification.json": "b33e14f43d5eb6c75049bb8664e281b919b38716119f7a0464afb4a7e3bbe837"
+  },
+  "automated_confirmation": true,
+  "checkpoint": "V6-S3.3b",
+  "compositor_fixture": "niri 26.04 (8ed0da4)",
+  "controller_size": 113021,
+  "controller_size_limit": 131072,
+  "full_live_inference_benchmark": false,
+  "geometry_target_count": 2,
+  "hakuspace_entry": "df81df69a97e774f7c9aa915c0c5398ffa07bc4c",
+  "human_reaction_counted": false,
+  "patch": {
+    "patch_sha256": "a58c8e37e0ee815ffb1b563825131943610d28744bdef41307dc0833a679bb7f",
+    "reapplied_exact_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "b4e565fc0e19fcab38aa81fa24e1691d4ace0e68eaf67d0c5e0482ff74109c66"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "d2894762ad544b5e40d6478ce747e8bbaa5ce8d789ef7e4fff14ca6d00cee1e1"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 113021,
+        "mode": "0o755",
+        "new": false,
+        "sha256": "06ea148eb8b6c40d7b7ac82beeb808b540c5ee639a1a3ea9c1fe7771ef1b51b1"
+      },
+      "src/home/.config/quickshell/hakuspace/components/RoundedScreen.qml": {
+        "bytes": 7637,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "41b54198e7ab0543961fe1927b91826a818fdd91a7067c5d2cc92a7ce28b6236"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6842,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "f57291378b5c743909ae9493216b3064effcbd3ccbc2b26e49940578c7c4cb20"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 5131,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "807f5cb233e810e48c39e3a469b39a3f53a6813732add4524e6054c404538061"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48990,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "f3243ad68303902549db309ae6174288203cb891e213d840011e086646ef1454"
+      },
+      "src/home/.config/quickshell/hakuspace/services/GeometrySettingsState.qml": {
+        "bytes": 2126,
+        "mode": "0o644",
+        "new": true,
+        "sha256": "cafc6bb70c5fedd2cb2da0d6ad1f74e733be497165c50743133c50bfbf2f556f"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 19508,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "90ac2adcdd066f48d6eb0353a1b09748badcb6466d0b8ce2df15982a4dfa0c88"
+      },
+      "src/home/.config/quickshell/hakuspace/services/qmldir": {
+        "bytes": 2601,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "46d01c3a5bdfdc078e0c00361396c61b8653f0df541d942b0f9fb615d769c633"
+      },
+      "tests/settings_runtime_fixture.qml": {
+        "bytes": 1680,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "4c60dbf2887df2deb3d5b841f1f3e3ee181d7b39bc31c08f83b7e34e7dcfed07"
+      },
+      "tests/test_settings_geometry.py": {
+        "bytes": 8690,
+        "mode": "0o644",
+        "new": true,
+        "sha256": "e27a3b1fb2ca9b54b6d01c1181d00cd1ad5eac3e685a6aecb3cba9d5f2fcb253"
+      },
+      "tests/test_settings_owner.py": {
+        "bytes": 8981,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "ccd5b82aafc31b40c32befc0f99eb97104c4f2d94f26ca716ac4df4c1a3b3bd1"
+      },
+      "tests/test_settings_runtime.py": {
+        "bytes": 18943,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "1339da3976f5dd11361cd509ddbc4c10cec0b8d2ead5340d94250f2d7078c294"
+      }
+    }
+  },
+  "platform": "Linux-7.3.8-arch1-1-x86_64-with-glibc2.44",
+  "python": "3.14.10",
+  "qualified_on": "2026-12-15T14:45:01+07:00",
+  "tensey_entry": "69c4624a9b1c3334fa2ab2a263f147a246d0250b",
+  "tensey_implementation": "597428d3989866cd4bebece04406283d37f2c47f",
+  "tensey_sha256": {
+    "evals/benchmark/hakuspace_s33b.py": "f3748fb7e64559055f4fffb52c1dde4660331f2bab1c04cd938cdd68e2b2d172",
+    "tensey/cli.py": "74d6fd3960506785e91daebd5367ef1d7830b02c99af89148e8a2e0b2c549a93",
+    "tensey/hakuspace_geometry.py": "514e2c6de2b0093ae6533193cfc0917d7d32aeb1f07af9b203ea49eeca90c1fa",
+    "tensey/hakuspace_intent.py": "b63c47f790898df20a84f8dc38e07d6b25d19a607ab6869550f28fbafbf8395c",
+    "tensey/hakuspace_mutation.py": "ac4e99952183794958acfa5769da844fe423055c487b69fe57e37245b2560880",
+    "tensey/hakuspace_settings.py": "48106b94c04d354e1be52f03f75043f13370a4a7f068d7f11f2e5342ea8a3af5",
+    "tensey/hakuspace_v4.py": "bb52c2fa35c4e8d81157aefaaf47a9d13ec7d748ee6a84e0411bdc518e2c117b"
+  },
+  "worker_bootstrap": {
+    "candidate": {
+      "bytes": 1708,
+      "sha256": "64c31dbb53d9821058f0079fb597302c6f01734381786e45e28a8bf6437e45c9"
+    },
+    "original": {
+      "bytes": 1708,
+      "sha256": "64c31dbb53d9821058f0079fb597302c6f01734381786e45e28a8bf6437e45c9"
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "baseline": {
+    "hakuspace_canonical": {
+      "branch": "integration/v6",
+      "head": "4ef4e1d5b2b355a36eec4a9bc7b6f473c9e90dd3",
+      "modified": false,
+      "signature": "G"
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "31eb2ca29b4cf1e3da3dc30fe792e9ec65bcbadd",
+      "signature": "G"
+    }
+  },
+  "candidate_locations": {
+    "isolated_hakuspace_clone": "/tmp/hakuspace-s34c",
+    "reproducible_patch": "docs/integration/v6/s3.4c-hakuspace.patch"
+  },
+  "capabilities": {
+    "general_qualified_reads": 9,
+    "isolated_mutations": 14,
+    "production_mutations": 0,
+    "qualified_preference_reads": 71,
+    "runtime_observations": 14,
+    "shell_scalar_reads": 50,
+    "theme_qualified_reads": 2,
+    "wallpaper_deferred_reads": 1,
+    "wallpaper_qualified_reads": 10
+  },
+  "checkpoint": "V6-S3.4c",
+  "controllers": {
+    "core_metadata_entries": 132,
+    "wallpaper": {
+      "attestation_file": "src/core/.hakuspace-settings-providers.json",
+      "bytes": 21888,
+      "controller": "hikai/hikai_wallpaper_settings_ctl.py",
+      "limit_bytes": 131072,
+      "provider": "hakuspace.hikai.wallpaper",
+      "self_contained_memfd": true,
+      "sha256": "1f6319aafcd22f824954eb3eb22c6bb8906d6bb3e4e7be575b4e9ba0d7732f7c"
+    }
+  },
+  "deferred_settings": [
+    {
+      "id": "wallpaper.browser.showMetadata",
+      "reason": "no_verified_runtime_consumer"
+    }
+  ],
+  "dispositions": {
+    "broad_deployment": "NO-GO",
+    "canonical_source_publication": "PENDING_AUTHORIZATION",
+    "installed_tensey_rollout": "NO-GO",
+    "isolated_qualification": "GO",
+    "p2_installed_receipt_blocker": "PRESERVED",
+    "production_mutation": "NO-GO",
+    "quickshell_reload": "NO-GO",
+    "settings_rollback": "NO-GO"
+  },
+  "local_date": "2026-12-15",
+  "patch": {
+    "file_count": 5,
+    "insertions": 688,
+    "deletions": 23,
+    "path": "docs/integration/v6/s3.4c-hakuspace.patch",
+    "sha256": "0a99806950166f5b56403fe37ff1b76e0564549d3901dd16bfacf49d6bef27c0"
+  },
+  "protected_desktop": {
+    "hikai_shell_json_sha256": "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214",
+    "hikai_wallpaper_json_sha256": "44a4be9e2ba0275948089c438e7b356f22a1074e24f8ba4a78d94804b70cb902",
+    "setting_sh_sha256": "fe664ecda4c1d34b3deeeb1975ae6b499796949ba2f82e07c1ca2de6d2424c92",
+    "theme_appearance_env_sha256": "7eb3b2c30c1cc17edea73e468c12abeb4f5a2ff506ed5313e9b917699df18569"
+  },
+  "verification": {
+    "cpython_3_12_12": {
+      "hakuspace_clone": "26 passed (test_settings_wallpaper, test_settings_theme, test_settings_general, test_core_metadata, test_settings_protocol)",
+      "tensey_paired": "53 passed (test_hakuspace_wallpaper 6, theme 6, general 6, v4 12, settings 9, knowledge 14)",
+      "tensey_pre_s34c_compat": "3 passed, 3 skipped (canonical 4ef4e1d5 read-only)"
+    },
+    "cpython_3_14_10": {
+      "hakuspace_clone": "26 passed (test_settings_wallpaper, test_settings_theme, test_settings_general, test_core_metadata, test_settings_protocol)",
+      "tensey_paired": "53 passed (test_hakuspace_wallpaper 6, theme 6, general 6, v4 12, settings 9, knowledge 14)",
+      "tensey_pre_s34c_compat": "3 passed, 3 skipped (canonical 4ef4e1d5 read-only)"
+    },
+    "live_probe_isolated_clone": {
+      "capabilities_ids": 71,
+      "providers": [
+        "hakuspace.hikai.shell",
+        "hakuspace.general.settings",
+        "hakuspace.theme.settings",
+        "hakuspace.hikai.wallpaper"
+      ],
+      "wallpaper_revision": "sha256:44a4be9e2ba0275948089c438e7b356f22a1074e24f8ba4a78d94804b70cb902",
+      "wallpaper_source": "persisted"
+    }
+  }
+}

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from tensey.models import supports_expanded_agent_context
+from tensey.hakuspace_knowledge import HakuSpaceKnowledge, MAX_QUERY, SLUG, lookup, script_query
 
 
 CONTEXT_DIR = Path(__file__).resolve().parent / "context"
@@ -148,8 +149,18 @@ def query_hakuspace_info(
     *,
     hakuspace_file: Path = HAKUSPACE_FILE,
     max_chars: int = 1600,
+    knowledge: HakuSpaceKnowledge | None = None,
 ) -> dict[str, Any]:
-    """Return curated HakuSpace knowledge matching `topic` without scanning the filesystem."""
+    """Use owned script metadata for catalog queries and curated context for portable topics."""
+    request = topic or "overview"
+    local = None
+    term = request.strip().lower()
+    if script_query(request) or (SLUG.fullmatch(term) and term not in {*_TOPIC_ALIASES, "all", "index", "hakuspace"}):
+        reader = knowledge if knowledge is not None else HakuSpaceKnowledge()
+        local = lookup(reader.index, request)
+        if local["status"] != "provider_absent":
+            return {"found": local["found"], "topic": request[:MAX_QUERY], "matched_topics": [],
+                    "available_topics": [], "source": local["source"], "knowledge": local}
     sections = load_hakuspace_sections(hakuspace_file=hakuspace_file)
     available = list(sections.keys())
     if not sections:
@@ -159,9 +170,10 @@ def query_hakuspace_info(
             "matched_topics": [],
             "available_topics": [],
             "content": "",
+            "source": "packaged_hakuspace_context",
         }
 
-    raw_query = (topic or "").strip().lower()
+    raw_query = request[:MAX_QUERY].strip().lower()
     matched: list[str] = []
 
     if not raw_query or raw_query in ("all", "index", "overview", "hakuspace"):
@@ -194,8 +206,10 @@ def query_hakuspace_info(
 
     return {
         "found": True,
-        "topic": topic or "overview",
+        "topic": request[:MAX_QUERY],
         "matched_topics": selected,
         "available_topics": available,
         "content": content,
+        "source": "packaged_hakuspace_context",
+        **({"local_status": local["status"]} if local is not None else {}),
     }

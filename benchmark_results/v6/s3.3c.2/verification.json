@@ -1,0 +1,1728 @@
+{
+  "action_evidence_counts": {
+    "default": 5,
+    "reduced": 5
+  },
+  "action_evidence_sha256": "7070a956bf5ab34933136595508754bddae887d6a5c4b9d8c1190e4307e7b548",
+  "attestation": {
+    "denials": [
+      {
+        "actual": "provider_unattested",
+        "case": "missing_receipt",
+        "correct": true,
+        "expected": "provider_unattested",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "stale_digest",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "invalid_attestation",
+        "case": "wrong_role_receipt",
+        "correct": true,
+        "expected": "invalid_attestation",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_controller_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_receipt_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "modified_controller",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "redirected_controller",
+        "case": "redirected_controller",
+        "correct": true,
+        "expected": "redirected_controller",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      }
+    ],
+    "doctor": {
+      "copy": {
+        "exit": 1,
+        "log_sha256": "fcfde3ab671eeb768c480270d17d3f4f5145ac985ca1c57523234c921579ab07",
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      },
+      "symlink": {
+        "exit": 1,
+        "log_sha256": "cf48b6542dc09345a6809e0cc8f9f8df65dad10a023abd4c1d1790bac7230d9e",
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      }
+    },
+    "runtime_capabilities": {
+      "copy": {
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "legacy": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "visual": [
+          "shell.dock.hoverLift",
+          "shell.dock.hoverScale",
+          "shell.chrome.hakuMenuTabStyle"
+        ]
+      },
+      "source": {
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "legacy": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "visual": [
+          "shell.dock.hoverLift",
+          "shell.dock.hoverScale",
+          "shell.chrome.hakuMenuTabStyle"
+        ]
+      },
+      "symlink": {
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "legacy": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "visual": [
+          "shell.dock.hoverLift",
+          "shell.dock.hoverScale",
+          "shell.chrome.hakuMenuTabStyle"
+        ]
+      }
+    }
+  },
+  "checkpoint": "V6-S3.3c.2",
+  "compatibility": [
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "old",
+      "controller": "old",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.12.12"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "old",
+      "controller": "new",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.12.12"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "new",
+      "controller": "old",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "domain_info": "unsupported_operation",
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.12.12"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "new",
+      "controller": "new",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "domain_info": [
+        "shell.dock.hoverLift",
+        "shell.dock.hoverScale",
+        "shell.chrome.hakuMenuTabStyle"
+      ],
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.12.12"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "old",
+      "controller": "old",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.14.10"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "old",
+      "controller": "new",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.14.10"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "new",
+      "controller": "old",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "domain_info": "unsupported_operation",
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.14.10"
+    },
+    {
+      "capabilities": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+      "client": "new",
+      "controller": "new",
+      "discover": {
+        "chrome": [
+          "shell.topbar.clock",
+          "shell.topbar.windowTitle",
+          "shell.dock.showTrash",
+          "shell.dock.showDevices"
+        ],
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "domain_info": [
+        "shell.dock.hoverLift",
+        "shell.dock.hoverScale",
+        "shell.chrome.hakuMenuTabStyle"
+      ],
+      "legacy_sha256": "3b77063a6d104dfcf6b26cc5d5ceb1340d793e642de3cb321ef747819c026600",
+      "page_counts": [
+        24,
+        24,
+        2
+      ],
+      "python": "3.14.10"
+    }
+  ],
+  "diagnostic_iterations": {
+    "action_reduced_motion": "The prior Action Layer still animates with reduced motion requested. Action Layer authority was removed from the qualification candidate.",
+    "journal_read_lock": "Guarded non-cancel qualification operation lookup in mutation_response with mutation_lock to prevent unlocked journal_read racing worker os.replace.",
+    "legacy_geometry_mock": "Restored legacy internal default after the paired suite exposed an overly strict dictionary access. Wire validation still rejects missing domain maps.",
+    "native_focus": "The isolated fixture required an in-window pointer event before native confirmation when Niri had not focused the Agent window."
+  },
+  "dock_cases": [
+    {
+      "headroom": 4,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverLift",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 49,
+      "mask_width": 193,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 37,
+      "pointer_width": 40,
+      "pointer_y": 0,
+      "scale": 0,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 0,
+      "viewport_height": 41,
+      "viewport_width": 89
+    },
+    {
+      "headroom": 4,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverScale",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 49,
+      "mask_width": 193,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 37,
+      "pointer_width": 40,
+      "pointer_y": 0,
+      "scale": 0,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 0,
+      "viewport_height": 41,
+      "viewport_width": 89
+    },
+    {
+      "headroom": 76,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverLift",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 169,
+      "mask_width": 289,
+      "moving": false,
+      "output": "winit",
+      "padding": 36,
+      "pointer_height": 157,
+      "pointer_width": 88,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 0,
+      "viewport_height": 161,
+      "viewport_width": 257
+    },
+    {
+      "headroom": 76,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverScale",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 169,
+      "mask_width": 289,
+      "moving": false,
+      "output": "winit",
+      "padding": 36,
+      "pointer_height": 157,
+      "pointer_width": 88,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 100,
+      "viewport_height": 161,
+      "viewport_width": 257
+    },
+    {
+      "headroom": 52,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverLift",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 145,
+      "mask_width": 289,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 133,
+      "pointer_width": 88,
+      "pointer_y": -48,
+      "scale": 0,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 48,
+      "viewport_height": 137,
+      "viewport_width": 185
+    },
+    {
+      "headroom": 52,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverScale",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 145,
+      "mask_width": 289,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 133,
+      "pointer_width": 88,
+      "pointer_y": -48,
+      "scale": 0,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 0,
+      "viewport_height": 137,
+      "viewport_width": 185
+    },
+    {
+      "headroom": 76,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverLift",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 121,
+      "mask_width": 193,
+      "moving": false,
+      "output": "winit",
+      "padding": 12,
+      "pointer_height": 109,
+      "pointer_width": 40,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 48,
+      "viewport_height": 113,
+      "viewport_width": 113
+    },
+    {
+      "headroom": 76,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverScale",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 121,
+      "mask_width": 193,
+      "moving": false,
+      "output": "winit",
+      "padding": 12,
+      "pointer_height": 109,
+      "pointer_width": 40,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 100,
+      "viewport_height": 113,
+      "viewport_width": 113
+    },
+    {
+      "headroom": 38.4,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 48,
+      "id": "shell.dock.hoverLift",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 20,
+      "mask_height": 107.4,
+      "mask_width": 241,
+      "moving": false,
+      "output": "winit",
+      "padding": 7.2,
+      "pointer_height": 95.4,
+      "pointer_width": 64,
+      "pointer_y": -34.4,
+      "scale": 30,
+      "shown": true,
+      "size": 48,
+      "slot_height": 61,
+      "slot_width": 64,
+      "value": 20,
+      "viewport_height": 99.4,
+      "viewport_width": 151.4
+    },
+    {
+      "headroom": 38.4,
+      "host": "dock",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 48,
+      "id": "shell.dock.hoverScale",
+      "idle": true,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 20,
+      "mask_height": 107.4,
+      "mask_width": 241,
+      "moving": false,
+      "output": "winit",
+      "padding": 7.2,
+      "pointer_height": 95.4,
+      "pointer_width": 64,
+      "pointer_y": -34.4,
+      "scale": 30,
+      "shown": true,
+      "size": 48,
+      "slot_height": 61,
+      "slot_width": 64,
+      "value": 30,
+      "viewport_height": 99.4,
+      "viewport_width": 151.4
+    },
+    {
+      "host": "dock",
+      "maximized_sizes_by_icon_size": {
+        "24": [
+          1272,
+          659
+        ],
+        "48": [
+          1272,
+          659
+        ],
+        "72": [
+          1272,
+          659
+        ]
+      },
+      "outside_click_passed_through": true
+    },
+    {
+      "headroom": 4,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverLift",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 45,
+      "mask_width": 145,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 37,
+      "pointer_width": 40,
+      "pointer_y": 0,
+      "scale": 0,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 0,
+      "viewport_height": 41,
+      "viewport_width": 89
+    },
+    {
+      "headroom": 4,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverScale",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 45,
+      "mask_width": 145,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 37,
+      "pointer_width": 40,
+      "pointer_y": 0,
+      "scale": 0,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 0,
+      "viewport_height": 41,
+      "viewport_width": 89
+    },
+    {
+      "headroom": 76,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverLift",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 165,
+      "mask_width": 313,
+      "moving": false,
+      "output": "winit",
+      "padding": 36,
+      "pointer_height": 157,
+      "pointer_width": 88,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 0,
+      "viewport_height": 161,
+      "viewport_width": 257
+    },
+    {
+      "headroom": 76,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverScale",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 0,
+      "mask_height": 165,
+      "mask_width": 313,
+      "moving": false,
+      "output": "winit",
+      "padding": 36,
+      "pointer_height": 157,
+      "pointer_width": 88,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 100,
+      "viewport_height": 161,
+      "viewport_width": 257
+    },
+    {
+      "headroom": 52,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverLift",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 141,
+      "mask_width": 241,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 133,
+      "pointer_width": 88,
+      "pointer_y": -48,
+      "scale": 0,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 48,
+      "viewport_height": 137,
+      "viewport_width": 185
+    },
+    {
+      "headroom": 52,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 72,
+      "id": "shell.dock.hoverScale",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 141,
+      "mask_width": 241,
+      "moving": false,
+      "output": "winit",
+      "padding": 0,
+      "pointer_height": 133,
+      "pointer_width": 88,
+      "pointer_y": -48,
+      "scale": 0,
+      "shown": true,
+      "size": 72,
+      "slot_height": 85,
+      "slot_width": 88,
+      "value": 0,
+      "viewport_height": 137,
+      "viewport_width": 185
+    },
+    {
+      "headroom": 76,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverLift",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 117,
+      "mask_width": 169,
+      "moving": false,
+      "output": "winit",
+      "padding": 12,
+      "pointer_height": 109,
+      "pointer_width": 40,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 48,
+      "viewport_height": 113,
+      "viewport_width": 113
+    },
+    {
+      "headroom": 76,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 24,
+      "id": "shell.dock.hoverScale",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 48,
+      "mask_height": 117,
+      "mask_width": 169,
+      "moving": false,
+      "output": "winit",
+      "padding": 12,
+      "pointer_height": 109,
+      "pointer_width": 40,
+      "pointer_y": -72,
+      "scale": 100,
+      "shown": true,
+      "size": 24,
+      "slot_height": 37,
+      "slot_width": 40,
+      "value": 100,
+      "viewport_height": 113,
+      "viewport_width": 113
+    },
+    {
+      "headroom": 38.4,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 48,
+      "id": "shell.dock.hoverLift",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 20,
+      "mask_height": 103.4,
+      "mask_width": 207.4,
+      "moving": false,
+      "output": "winit",
+      "padding": 7.2,
+      "pointer_height": 95.4,
+      "pointer_width": 64,
+      "pointer_y": -34.4,
+      "scale": 30,
+      "shown": true,
+      "size": 48,
+      "slot_height": 61,
+      "slot_width": 64,
+      "value": 20,
+      "viewport_height": 99.4,
+      "viewport_width": 151.4
+    },
+    {
+      "headroom": 38.4,
+      "host": "bottom",
+      "icon_lift": 0,
+      "icon_scale": 1,
+      "icon_width": 48,
+      "id": "shell.dock.hoverScale",
+      "idle": false,
+      "influence": 0,
+      "input_safe": true,
+      "lift": 20,
+      "mask_height": 103.4,
+      "mask_width": 207.4,
+      "moving": false,
+      "output": "winit",
+      "padding": 7.2,
+      "pointer_height": 95.4,
+      "pointer_width": 64,
+      "pointer_y": -34.4,
+      "scale": 30,
+      "shown": true,
+      "size": 48,
+      "slot_height": 61,
+      "slot_width": 64,
+      "value": 30,
+      "viewport_height": 99.4,
+      "viewport_width": 151.4
+    },
+    {
+      "host": "bottom",
+      "maximized_sizes_by_icon_size": {
+        "24": [
+          1272,
+          618
+        ],
+        "48": [
+          1272,
+          594
+        ],
+        "72": [
+          1272,
+          570
+        ]
+      },
+      "outside_click_passed_through": true
+    },
+    {
+      "autohide_reveal": {
+        "headroom": 38.4,
+        "host": "dock",
+        "icon_lift": 0,
+        "icon_scale": 1,
+        "icon_width": 48,
+        "idle": false,
+        "influence": 0,
+        "input_safe": true,
+        "lift": 20,
+        "mask_height": 107.4,
+        "mask_width": 173,
+        "moving": false,
+        "output": "winit",
+        "padding": 7.2,
+        "pointer_height": 95.4,
+        "pointer_width": 64,
+        "pointer_y": -34.4,
+        "scale": 30,
+        "shown": true,
+        "size": 48,
+        "slot_height": 61,
+        "slot_width": 64,
+        "viewport_height": 99.4,
+        "viewport_width": 83.4
+      },
+      "full": {
+        "headroom": 38.4,
+        "host": "dock",
+        "icon_lift": 19.985504150390625,
+        "icon_scale": 1.2997825622558594,
+        "icon_width": 62.389562988281256,
+        "idle": false,
+        "influence": 0.9992752075195312,
+        "input_safe": true,
+        "lift": 20,
+        "mask_height": 107.4,
+        "mask_width": 173,
+        "moving": false,
+        "output": "winit",
+        "padding": 7.2,
+        "pointer_height": 95.4,
+        "pointer_width": 64,
+        "pointer_y": -34.4,
+        "scale": 30,
+        "shown": true,
+        "size": 48,
+        "slot_height": 61,
+        "slot_width": 64,
+        "viewport_height": 99.4,
+        "viewport_width": 83.4
+      },
+      "host": "dock",
+      "intermediate": {
+        "headroom": 38.4,
+        "host": "dock",
+        "icon_lift": 13.424936740002586,
+        "icon_scale": 1.2013740511000388,
+        "icon_width": 57.66595445280186,
+        "idle": false,
+        "influence": 0.6712468370001293,
+        "input_safe": true,
+        "lift": 20,
+        "mask_height": 107.4,
+        "mask_width": 173,
+        "moving": false,
+        "output": "winit",
+        "padding": 7.2,
+        "pointer_height": 95.4,
+        "pointer_width": 64,
+        "pointer_y": -34.4,
+        "scale": 30,
+        "shown": true,
+        "size": 48,
+        "slot_height": 61,
+        "slot_width": 64,
+        "viewport_height": 99.4,
+        "viewport_width": 83.4
+      },
+      "rest": {
+        "headroom": 38.4,
+        "host": "dock",
+        "icon_lift": 0,
+        "icon_scale": 1,
+        "icon_width": 48,
+        "idle": true,
+        "influence": 0,
+        "input_safe": true,
+        "lift": 20,
+        "mask_height": 107.4,
+        "mask_width": 173,
+        "moving": false,
+        "output": "winit",
+        "padding": 7.2,
+        "pointer_height": 95.4,
+        "pointer_width": 64,
+        "pointer_y": -34.4,
+        "scale": 30,
+        "shown": true,
+        "size": 48,
+        "slot_height": 61,
+        "slot_width": 64,
+        "viewport_height": 99.4,
+        "viewport_width": 83.4
+      }
+    }
+  ],
+  "gates": {
+    "Action Layer animation": {
+      "disposition": "NO-GO",
+      "evidence": "The existing surface still animates when reduced motion is requested. This setting remains v4 read-only."
+    },
+    "Backward compatibility": {
+      "disposition": "GO",
+      "evidence": "Four client/controller pairings passed on both Python versions. Legacy capabilities and discover are unchanged."
+    },
+    "CLI and native confirmation": {
+      "disposition": "GO",
+      "evidence": "Real TTY and native Hikai fixture confirmation passed."
+    },
+    "Canonical integration": {
+      "disposition": "BLOCKED",
+      "evidence": "The live checkout requires separate publication authorization."
+    },
+    "Controller size": {
+      "disposition": "GO",
+      "evidence": "121,365 bytes under the 131,072-byte cap. Worker bootstrap is 1,708 bytes."
+    },
+    "Dock hover lift": {
+      "disposition": "GO",
+      "evidence": "Boundaries, visual geometry, idle guard and qualified absolute mutation passed."
+    },
+    "Dock hover scale": {
+      "disposition": "GO",
+      "evidence": "Boundaries, fixed slots, pointer hit area and qualified absolute mutation passed."
+    },
+    "Dock input-region safety": {
+      "disposition": "GO",
+      "evidence": "Native outside click, compositor work-area invariance at fixed icon size and hover geometry passed in single-output Niri."
+    },
+    "Extensible runtime discovery": {
+      "disposition": "GO",
+      "evidence": "Per-domain v6 domain_info verified with closed ordered IDs and correlated fallback."
+    },
+    "HakuMenu tab style": {
+      "disposition": "GO",
+      "evidence": "Both styles, both pages, mounted consumers, native confirmation and separate activation passed."
+    },
+    "Installed Tensey rollout": {
+      "disposition": "NO-GO",
+      "evidence": "The installed checkout remains at d3b2767."
+    },
+    "Production mutation": {
+      "disposition": "NO-GO",
+      "evidence": "Production owner and journals are absent. S3.1 activation and revocation blockers remain."
+    },
+    "Recovery integrity": {
+      "disposition": "GO",
+      "evidence": "Lost-response status recovery preserved single publication. Worker loss, expiry and stale revisions failed closed."
+    },
+    "S3.3c.3 readiness": {
+      "disposition": "BLOCKED",
+      "evidence": "Requires a separate authorized canonical integration gate."
+    },
+    "Settings rollback": {
+      "disposition": "NO-GO",
+      "evidence": "Settings rollback remains disabled."
+    },
+    "Shared mutation regression": {
+      "disposition": "GO",
+      "evidence": "Existing Sound, Geometry and Chrome content checks passed."
+    },
+    "Source/copy/symlink trust": {
+      "disposition": "GO",
+      "evidence": "Exact executable and role receipts, attestation denials and deployed metadata checks passed."
+    },
+    "Transition and consumer evidence": {
+      "disposition": "CONDITIONAL GO",
+      "evidence": "Dock and HakuMenu evidence passed. Action Layer opening, closing and latching were measured as exploratory evidence."
+    },
+    "Typed Enum mutation": {
+      "disposition": "GO",
+      "evidence": "HakuMenu accepts exactly underline and pill across trusted confirmation and status."
+    }
+  },
+  "mixed_domains": {
+    "comparisons": [
+      {
+        "legacy": {
+          "elapsed_ms": 522.251794,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 735.530959,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 543.676513,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 709.695253,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 529.959357,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 703.691109,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 526.900946,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 733.342454,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 527.791541,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 760.578974,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 612.415934,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 1047.371826,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 722.561399,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 806.936115,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 721.756903,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 722.032225,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 589.874224,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 815.025332,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 506.396292,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 834.574829,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 511.043489,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 878.035098,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      },
+      {
+        "legacy": {
+          "elapsed_ms": 663.298143,
+          "ipc_calls": 9,
+          "provider_calls": 6
+        },
+        "visual": {
+          "elapsed_ms": 803.61707,
+          "ipc_calls": 12,
+          "provider_calls": 8
+        }
+      }
+    ],
+    "instance": "mfqj8cz2qt",
+    "revision": "sha256:64bc3f9d7499bbf5626aad3300111f6ce0f75dad298b857ae201378f1cc81c72",
+    "samples": [
+      {
+        "domain": "sound",
+        "ipc_calls": 3,
+        "provider": "hakuspace.hikai.sound",
+        "setting": "shell.sound.volume"
+      },
+      {
+        "domain": "geometry",
+        "ipc_calls": 3,
+        "provider": "hakuspace.hikai.geometry",
+        "setting": "shell.appearance.baseRadius"
+      },
+      {
+        "domain": "chrome",
+        "ipc_calls": 3,
+        "provider": "hakuspace.hikai.chrome",
+        "setting": "shell.topbar.clock"
+      },
+      {
+        "domain": "visual-effects",
+        "ipc_calls": 3,
+        "provider": "hakuspace.hikai.visual-effects",
+        "setting": "shell.dock.hoverLift"
+      }
+    ],
+    "source": "persisted"
+  },
+  "protection": {
+    "active_controller_and_receipts": {
+      ".hakuspace-settings-owner.json": [
+        66310,
+        3547904,
+        238,
+        1797324779417365146,
+        "0o644",
+        "6603d851d5cb4f63ec85f3a245ab6e4ac174b131a91fed75ac3ab395cb764e45"
+      ],
+      ".hakuspace-settings.json": [
+        66310,
+        3547905,
+        162,
+        1797324779417373897,
+        "0o644",
+        "6f6c806fb3db0051c89f407ff984506e9e2bdfddaa7cabdf967a589b93d3754e"
+      ],
+      "hikai/hikai_settings_ctl.py": [
+        66310,
+        3547920,
+        115728,
+        1797324779417373897,
+        "0o755",
+        "993f2bda54beb264a99cf887dd15d37df999a4809a265d4b381c51f19e8d7f9d"
+      ]
+    },
+    "desktop": {
+      "compositor": "Hyprland",
+      "qs_pid": 1500,
+      "session_id": "o51ed51qt"
+    },
+    "historical_files": 90,
+    "link_inventory_sha256": "71f29cb8b7797b20c6aca9e0664bab1605a92dd480ee689b9bdbe1c31bd9a2a5",
+    "links": 544,
+    "main_and_stash": {
+      "main": "14a729995f7ed7b6431005e45d2e5b7e352ae24d",
+      "stash": [
+        "06cc207a367ad8475e7adc581e613aeec0cf8ca6"
+      ]
+    },
+    "preference_change_note": "Live desktop preference file changed externally at 2026-12-15 17:01:30+07:00 before any resume test or edit executed; all resume tests ran in isolated private HOME directories and left no mutation journals or repository/link changes.",
+    "preferences": [
+      66310,
+      3146673,
+      1980,
+      1797325302155366565,
+      "0o600",
+      "5d66ac208ba73cfe7fd3a611bb10296a89f1bfbfb6b30c94b64a4314b31688ae"
+    ],
+    "preferences_exit": [
+      66310,
+      3145974,
+      1978,
+      1797328890969386533,
+      "0o600",
+      "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214"
+    ],
+    "previous_publication_artifact_files": 39,
+    "protected_exit_matches_entry": false,
+    "protected_non_preference_matches_entry": true,
+    "repositories": {
+      "haku": [
+        "/home/hakuimaku/hakuspace",
+        "integration/v6",
+        "df70e6617ed33add2defba83fd43365c993514bb",
+        "G",
+        ""
+      ],
+      "installed": [
+        "/home/hakuimaku/.local/share/hakuspace/tensey",
+        "main",
+        "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+        "G",
+        ""
+      ],
+      "tensey": [
+        "/mnt/Data/dev/tensey",
+        "integration/v6",
+        "c2bbc36a0433e0836af8a9930de6989918d40cf8",
+        "G",
+        ""
+      ]
+    }
+  },
+  "regressions": {
+    "haku": {
+      "exit": 0,
+      "sha256": "bd90a112e1826bb632a08dd4c2ed5e7f24d12c51367452fc4e6171331b756364",
+      "tests": 62
+    },
+    "leftbar-contract": {
+      "exit": 0,
+      "sha256": "2d3b12ca0e7fede2b38a94c3a796758f7b2ffc527b6d7107f2bc2b9d30a3a647",
+      "tests": 7
+    },
+    "leftbar-reservations": {
+      "exit": 0,
+      "sha256": "f7c25cd65a5631e6902100261267ec6a36528c279ea139b3bb5815ceca367458"
+    },
+    "leftbar-runtime": {
+      "exit": 0,
+      "sha256": "d1ee85278e8584a9eac4a1b9acfd37da83e38f8861ba8f7819c0e923c8c7c715"
+    },
+    "new-client-old-native": {
+      "exit": 0,
+      "sha256": "4a4566c74a22e01d85987cf1e339c078f0dc2ac93ff4087e3dbe807162b45e1b",
+      "tests": 1
+    },
+    "offline312": {
+      "evaluations": "28/28",
+      "exit": 0,
+      "sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1"
+    },
+    "offline314": {
+      "evaluations": "28/28",
+      "exit": 0,
+      "sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1"
+    },
+    "old-client-new-native": {
+      "exit": 0,
+      "sha256": "b9cf1afc39498fadd7c95dba3c51cfc808f14fb352f8e0ce83c8a5c5b90c46d8",
+      "tests": 1
+    },
+    "paired312": {
+      "exit": 0,
+      "sha256": "1582d2eab957b316a182e73b0918fc8111f2599b5160443ac223515735d282d9",
+      "tests": 288
+    },
+    "paired314": {
+      "exit": 0,
+      "sha256": "6941531c42d7fbd53ee5b0d1378e7c9ed6afe6e9d451edf448f75cce481736e7",
+      "tests": 288
+    },
+    "standalone": {
+      "exit": 0,
+      "sha256": "c9ab6766171fcbbeef6d102170fd19457ff937839d42b4def2f0dbb1f7076142",
+      "skipped": 18,
+      "tests": 288
+    },
+    "tray": {
+      "exit": 0,
+      "sha256": "f5ca5e48daf049385b712d8ce08fbdbbcfef9b589ea1b9b84438bece7ecb5ff4"
+    }
+  },
+  "safety_cases": [
+    {
+      "external_revision": "stale_revision",
+      "guard_expiry": "guard_expired",
+      "lock_contention": "held_by_worker",
+      "new_session": "session_changed",
+      "preview_expiry": "preview_expired",
+      "setting": "shell.dock.hoverLift",
+      "transition_guard": "runtime_ineligible",
+      "worker_failure": "publication_uncertain",
+      "wrong_operation": "unknown_operation"
+    },
+    {
+      "external_revision": "stale_revision",
+      "guard_expiry": "guard_expired",
+      "lock_contention": "held_by_worker",
+      "new_session": "session_changed",
+      "preview_expiry": "preview_expired",
+      "setting": "shell.dock.hoverScale",
+      "transition_guard": "runtime_ineligible",
+      "worker_failure": "publication_uncertain",
+      "wrong_operation": "unknown_operation"
+    },
+    {
+      "external_revision": "stale_revision",
+      "guard_expiry": "guard_expired",
+      "lock_contention": "held_by_worker",
+      "new_session": "session_changed",
+      "preview_expiry": "preview_expired",
+      "setting": "shell.chrome.hakuMenuTabStyle",
+      "transition_guard": "runtime_ineligible",
+      "worker_failure": "publication_uncertain",
+      "wrong_operation": "unknown_operation"
+    }
+  ],
+  "scope": "CONDITIONAL GO in isolated single-output Niri"
+}

@@ -1,0 +1,164 @@
+{
+  "checkpoint": "V6-S3.3a",
+  "new_definitions": [
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.panels",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Status bar drawers, Dashboard/Sidebar handoff and switching tabs.",
+      "id": "shell.sound.panels",
+      "label": "Drawers & navigation",
+      "storage_key": "sound.panels",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.system",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Notifications, focus timer, lock screen, screen recorder, power profile and OSD feedback.",
+      "id": "shell.sound.system",
+      "label": "System & alerts",
+      "storage_key": "sound.system",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    }
+  ],
+  "new_runtime_compositor_scope": [
+    "niri"
+  ],
+  "production_mutation_ids": [],
+  "rollback": false,
+  "v2_runtime_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "v3_legacy_advertised_runtime_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "v3_s2_2_fixture_mutation_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "v3_s2_3_owner_mutation_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover",
+    "shell.sound.system",
+    "shell.sound.panels"
+  ],
+  "v4_catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+  "v4_preference_ids": [
+    "shell.appearance.baseRadius",
+    "shell.appearance.colorMode",
+    "shell.appearance.surfaceTone",
+    "shell.chrome.actionLayerAnimation",
+    "shell.chrome.agentOpenTrigger",
+    "shell.chrome.barVisibilityMode",
+    "shell.chrome.hakuMenuAnimation",
+    "shell.chrome.hakuMenuHoverScale",
+    "shell.chrome.hakuMenuOpenTrigger",
+    "shell.chrome.hakuMenuTabStyle",
+    "shell.chrome.navigationOpenTrigger",
+    "shell.chrome.notificationPopupPosition",
+    "shell.dock.exclusiveSpace",
+    "shell.dock.hoverLift",
+    "shell.dock.hoverScale",
+    "shell.dock.iconSize",
+    "shell.dock.showDevices",
+    "shell.dock.showTrash",
+    "shell.dock.visibilityMode",
+    "shell.idle.dimEnabled",
+    "shell.idle.dimPercent",
+    "shell.idle.dimTimeout",
+    "shell.idle.displayOffEnabled",
+    "shell.idle.displayOffTimeout",
+    "shell.idle.enabled",
+    "shell.idle.inhibitOnAudio",
+    "shell.idle.lockEnabled",
+    "shell.idle.lockTimeout",
+    "shell.idle.respectAppInhibitors",
+    "shell.idle.suspendEnabled",
+    "shell.idle.suspendTimeout",
+    "shell.roundedScreen.borderThickness",
+    "shell.roundedScreen.radius",
+    "shell.sound.controls",
+    "shell.sound.enabled",
+    "shell.sound.hover",
+    "shell.sound.panels",
+    "shell.sound.system",
+    "shell.sound.volume",
+    "shell.topbar.cava",
+    "shell.topbar.cavaStyle",
+    "shell.topbar.center",
+    "shell.topbar.centerPromptEnabled",
+    "shell.topbar.clock",
+    "shell.topbar.drawerOptions",
+    "shell.topbar.notifications",
+    "shell.topbar.quickControls",
+    "shell.topbar.tray",
+    "shell.topbar.windowTitle",
+    "shell.topbar.workspaces"
+  ],
+  "v5_runtime_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover",
+    "shell.sound.system",
+    "shell.sound.panels"
+  ]
+}

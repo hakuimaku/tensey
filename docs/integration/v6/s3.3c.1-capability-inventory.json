@@ -1,0 +1,109 @@
+{
+  "canonical_hakuspace": "32e1f6b083a88a788665776c710bbbf8c17a5302",
+  "canonical_publication": "BLOCKED",
+  "checkpoint": "V6-S3.3c.1",
+  "classified_settings": 102,
+  "core_metadata_entries": 131,
+  "deferred_to_later_qualification": [
+    {
+      "id": "shell.roundedScreen.borderThickness",
+      "reason": "Multi-output Niri compositor work-area evidence is missing"
+    },
+    {
+      "id": "shell.appearance.colorMode",
+      "reason": "External appearance synchronization requires separate qualification"
+    },
+    {
+      "id": "shell.appearance.surfaceTone",
+      "reason": "Kitty palette synchronization requires separate qualification"
+    },
+    {
+      "id": "shell.sound.enabled",
+      "reason": "Master Sound remains read-only"
+    }
+  ],
+  "mutation_v3_isolated_owner": {
+    "channels": [
+      "qualified_tty",
+      "qualified_native"
+    ],
+    "chrome": [
+      "shell.topbar.clock",
+      "shell.topbar.windowTitle",
+      "shell.dock.showTrash",
+      "shell.dock.showDevices"
+    ],
+    "chrome_opt_in_required": true,
+    "geometry": [
+      {
+        "id": "shell.appearance.baseRadius",
+        "key": "baseRadius",
+        "maximum": 24,
+        "minimum": 0,
+        "quantum": 1,
+        "section": "appearance",
+        "type": "integer"
+      },
+      {
+        "id": "shell.roundedScreen.radius",
+        "key": "radius",
+        "maximum": 24,
+        "minimum": 0,
+        "quantum": 1,
+        "section": "roundedScreen",
+        "type": "integer"
+      }
+    ],
+    "geometry_opt_in_required": true,
+    "sound": [
+      "shell.sound.volume",
+      "shell.sound.controls",
+      "shell.sound.hover",
+      "shell.sound.system",
+      "shell.sound.panels"
+    ]
+  },
+  "mutation_v3_legacy_fixture": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "production_agent_mutation": [],
+  "qualified_isolated_mutation_count": 11,
+  "qualified_runtime_count": 11,
+  "rollback": false,
+  "runtime_v2": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "runtime_v5": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover",
+    "shell.sound.system",
+    "shell.sound.panels"
+  ],
+  "runtime_v6": {
+    "chrome": [
+      "shell.topbar.clock",
+      "shell.topbar.windowTitle",
+      "shell.dock.showTrash",
+      "shell.dock.showDevices"
+    ],
+    "geometry": [
+      "shell.appearance.baseRadius",
+      "shell.roundedScreen.radius"
+    ],
+    "sound": [
+      "shell.sound.volume",
+      "shell.sound.controls",
+      "shell.sound.hover",
+      "shell.sound.system",
+      "shell.sound.panels"
+    ]
+  },
+  "scalar_catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+  "scalar_preference_reads": 50,
+  "schema_version": 16
+}

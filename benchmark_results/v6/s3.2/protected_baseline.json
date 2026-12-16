@@ -1,0 +1,35 @@
+{
+  "active_receipts": {
+    ".hakuspace-core.json": null,
+    ".hakuspace-settings-owner.json": null,
+    ".hakuspace-settings.json": null
+  },
+  "canonical_hakuspace_head": "fb0055814b410237a6d2771ffaedc8c852803a8c",
+  "deployment_symlinks_unchanged": 541,
+  "deployment_symlinks_with_missing_targets": 16,
+  "desktop_instance": {
+    "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+    "id": "o51ed51qt",
+    "launch_time": "2026-12-14T17:05:38",
+    "pid": 1500,
+    "shell_id": "ee7005ac6931464343c782fb967320d1"
+  },
+  "haku_controller_target": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py",
+  "historical_files_sha256_unchanged": {
+    "/mnt/Data/dev/tensey/benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+    "/mnt/Data/dev/tensey/benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a"
+  },
+  "installed_tensey_head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+  "installed_tensey_worktree_clean": true,
+  "preference_identity_and_sha256_unchanged": true,
+  "preference_sha256": "3754417f810f49cd7ce9c40c82cba0ae94c2005b97afa7c8041f102becd2561e",
+  "preferences_inode": 3146673
+}

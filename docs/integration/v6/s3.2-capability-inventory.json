@@ -1,0 +1,1757 @@
+{
+  "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+  "checkpoint": "V6-S3.2 isolated candidate",
+  "controller_sha256": "fb0f681a9e496090390ab881cd4e098122461469b7f942124d24195cf5f44fae",
+  "production_mutation_count": 0,
+  "qualified_preference_reads": 50,
+  "settings": [
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "radius"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "radius",
+      "constraints": {
+        "maximum": 24,
+        "minimum": 0,
+        "quantum": 1
+      },
+      "default": 12,
+      "dependencies": [],
+      "description": "Round the corners of shell panels and controls.",
+      "id": "shell.appearance.baseRadius",
+      "label": "Shell radius",
+      "storage_key": "appearance.baseRadius",
+      "type": "integer",
+      "ui_step": 1,
+      "unit": "px"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "colorMode"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "colorMode",
+      "constraints": {
+        "values": [
+          "dark",
+          "light"
+        ]
+      },
+      "default": "dark",
+      "dependencies": [],
+      "description": "Use a dark or light appearance for shell panels and controls.",
+      "id": "shell.appearance.colorMode",
+      "label": "Theme Mode",
+      "storage_key": "appearance.colorMode",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "surface"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "surface",
+      "constraints": {
+        "values": [
+          "ink",
+          "dark",
+          "soft"
+        ]
+      },
+      "default": "dark",
+      "dependencies": [],
+      "description": "Choose the background tone used by shell panels.",
+      "id": "shell.appearance.surfaceTone",
+      "label": "Surface tone",
+      "storage_key": "appearance.surfaceTone",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.actionLayerAnimation",
+      "constraints": {
+        "values": [
+          "scale",
+          "fade",
+          "unfold",
+          "blur",
+          "slide"
+        ]
+      },
+      "default": "scale",
+      "dependencies": [],
+      "description": "Choose the transition style used when opening and closing Action Menu and Shutdown layers.",
+      "id": "shell.chrome.actionLayerAnimation",
+      "label": "Open and close animation",
+      "storage_key": "chrome.actionLayerAnimation",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.agentOpenTrigger",
+      "constraints": {
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "default": "hover",
+      "dependencies": [],
+      "description": "Open Agent after hovering the bottom edge for 2 seconds, or require a click while hovering.",
+      "id": "shell.chrome.agentOpenTrigger",
+      "label": "Bottom edge trigger",
+      "storage_key": "chrome.agentOpenTrigger",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "visibility"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.barVisibilityMode",
+      "constraints": {
+        "values": [
+          "always",
+          "autohide"
+        ]
+      },
+      "default": "always",
+      "dependencies": [],
+      "description": "Keep the active shell bar visible or reveal it when the pointer approaches the screen edge.",
+      "id": "shell.chrome.barVisibilityMode",
+      "label": "Shell visibility",
+      "storage_key": "chrome.barVisibilityMode",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.hakuMenuAnimation",
+      "constraints": {
+        "values": [
+          "expand",
+          "slide",
+          "reveal"
+        ]
+      },
+      "default": "expand",
+      "dependencies": [],
+      "description": "Choose whether HakuMenu expands from the center, slides vertically, or reveals smoothly like the Agent layer.",
+      "id": "shell.chrome.hakuMenuAnimation",
+      "label": "Open and close animation",
+      "storage_key": "chrome.hakuMenuAnimation",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.hakuMenuHoverScale",
+      "constraints": {
+        "values": [
+          "1.00",
+          "1.05",
+          "1.10"
+        ]
+      },
+      "default": "1.05",
+      "dependencies": [],
+      "description": "Choose how much rows and controls enlarge when hovered in HakuMenu.",
+      "id": "shell.chrome.hakuMenuHoverScale",
+      "label": "Hover scale",
+      "storage_key": "chrome.hakuMenuHoverScale",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.hakuMenuOpenTrigger",
+      "constraints": {
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "default": "hover",
+      "dependencies": [],
+      "description": "Open HakuMenu on top edge hover or require a click while hovering.",
+      "id": "shell.chrome.hakuMenuOpenTrigger",
+      "label": "Top edge trigger",
+      "storage_key": "chrome.hakuMenuOpenTrigger",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.hakuMenuTabStyle",
+      "constraints": {
+        "values": [
+          "underline",
+          "pill"
+        ]
+      },
+      "default": "underline",
+      "dependencies": [],
+      "description": "Choose how the Menu and Performance tabs appear at the top of HakuMenu.",
+      "id": "shell.chrome.hakuMenuTabStyle",
+      "label": "Tab style",
+      "storage_key": "chrome.hakuMenuTabStyle",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.navigationOpenTrigger",
+      "constraints": {
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "default": "hover",
+      "dependencies": [],
+      "description": "Open Navigation on logo hover or scale on hover and open on click.",
+      "id": "shell.chrome.navigationOpenTrigger",
+      "label": "Logo trigger",
+      "storage_key": "chrome.navigationOpenTrigger",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.chrome.notificationPopupPosition",
+      "constraints": {
+        "values": [
+          "center",
+          "anchor"
+        ]
+      },
+      "default": "center",
+      "dependencies": [],
+      "description": "Show notification popups at the top center or attached to the Notification Center.",
+      "id": "shell.chrome.notificationPopupPosition",
+      "label": "Popup position",
+      "storage_key": "chrome.notificationPopupPosition",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.exclusiveSpace",
+      "constraints": {},
+      "default": false,
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "id": "runtime.layout.mode",
+          "one_of": [
+            "topbar",
+            "leftbar"
+          ]
+        }
+      ],
+      "description": "Reserve space for Dockbar so windows do not cover it.",
+      "id": "shell.dock.exclusiveSpace",
+      "label": "Reserve screen space",
+      "storage_key": "dock.exclusiveSpace",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.hoverLift",
+      "constraints": {
+        "maximum": 48,
+        "minimum": 0,
+        "quantum": 1
+      },
+      "default": 14,
+      "dependencies": [],
+      "description": "Raise app icons by this distance when hovered.",
+      "id": "shell.dock.hoverLift",
+      "label": "Hover lift",
+      "storage_key": "dock.hoverLift",
+      "type": "integer",
+      "ui_step": 1,
+      "unit": "px"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.hoverScale",
+      "constraints": {
+        "maximum": 100,
+        "minimum": 0,
+        "quantum": 1
+      },
+      "default": 0,
+      "dependencies": [],
+      "description": "Enlarge app icons by this percentage when hovered.",
+      "id": "shell.dock.hoverScale",
+      "label": "Hover scale",
+      "storage_key": "dock.hoverScale",
+      "type": "integer",
+      "ui_step": 1,
+      "unit": "%"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.iconSize",
+      "constraints": {
+        "maximum": 72,
+        "minimum": 24,
+        "quantum": 4
+      },
+      "default": 36,
+      "dependencies": [],
+      "description": "Set the app icon size in Taskbar and Dockbar.",
+      "id": "shell.dock.iconSize",
+      "label": "Icon size",
+      "storage_key": "dock.iconSize",
+      "type": "integer",
+      "ui_step": 4,
+      "unit": "px"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.showDevices",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show shortcuts to mounted storage devices beside app icons.",
+      "id": "shell.dock.showDevices",
+      "label": "Show mounted devices",
+      "storage_key": "dock.showDevices",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.showTrash",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show the Trash shortcut beside app icons.",
+      "id": "shell.dock.showTrash",
+      "label": "Show Trash",
+      "storage_key": "dock.showTrash",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "visibility"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.dock.visibilityMode",
+      "constraints": {
+        "values": [
+          "autohide",
+          "always"
+        ]
+      },
+      "default": "autohide",
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "id": "runtime.layout.mode",
+          "one_of": [
+            "topbar",
+            "leftbar"
+          ]
+        }
+      ],
+      "description": "Keep Dockbar visible or reveal it when the pointer approaches.",
+      "id": "shell.dock.visibilityMode",
+      "label": "Dockbar visibility",
+      "storage_key": "dock.visibilityMode",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-dimEnabled"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-dimEnabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Lower screen brightness after the dim interval.",
+      "id": "shell.idle.dimEnabled",
+      "label": "Screen dim",
+      "storage_key": "idle.dimEnabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-dimPercent"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-dimPercent",
+      "constraints": {
+        "maximum": 100,
+        "minimum": 1,
+        "quantum": 1
+      },
+      "default": 10,
+      "dependencies": [],
+      "description": "Lower screen brightness to this percentage while idle.",
+      "id": "shell.idle.dimPercent",
+      "label": "Dim brightness",
+      "storage_key": "idle.dimPercent",
+      "type": "integer",
+      "ui_step": 1,
+      "unit": "%"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-dimTimeout"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-dimTimeout",
+      "constraints": {
+        "maximum": 86400,
+        "minimum": 10,
+        "quantum": 10
+      },
+      "default": 300,
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "equals": true,
+          "id": "shell.idle.dimEnabled"
+        }
+      ],
+      "description": "First delay in the cumulative idle sequence. Disabled stages contribute no delay.",
+      "id": "shell.idle.dimTimeout",
+      "label": "Dim after",
+      "storage_key": "idle.dimTimeout",
+      "type": "integer",
+      "ui_step": 10,
+      "unit": "s"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-displayOffEnabled"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-displayOffEnabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Turn the displays off at the screen-off milestone.",
+      "id": "shell.idle.displayOffEnabled",
+      "label": "Turn displays off",
+      "storage_key": "idle.displayOffEnabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-displayOffTimeout"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-displayOffTimeout",
+      "constraints": {
+        "maximum": 86400,
+        "minimum": 10,
+        "quantum": 10
+      },
+      "default": 30,
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "equals": true,
+          "id": "shell.idle.displayOffEnabled"
+        }
+      ],
+      "description": "Add this delay to the enabled earlier stages when scheduling screen-off.",
+      "id": "shell.idle.displayOffTimeout",
+      "label": "Screen off after lock",
+      "storage_key": "idle.displayOffTimeout",
+      "type": "integer",
+      "ui_step": 10,
+      "unit": "s"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-enabled"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-enabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Run the dim, lock, screen-off and suspend sequence after inactivity.",
+      "id": "shell.idle.enabled",
+      "label": "Idle management",
+      "storage_key": "idle.enabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-inhibitOnAudio"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-inhibitOnAudio",
+      "constraints": {},
+      "default": false,
+      "dependencies": [],
+      "description": "Pause the idle countdown while audio is playing.",
+      "id": "shell.idle.inhibitOnAudio",
+      "label": "Keep awake while audio is playing",
+      "storage_key": "idle.inhibitOnAudio",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-lockEnabled"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-lockEnabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Lock the session at the lock milestone in the idle sequence.",
+      "id": "shell.idle.lockEnabled",
+      "label": "Lock session",
+      "storage_key": "idle.lockEnabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-lockTimeout"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-lockTimeout",
+      "constraints": {
+        "maximum": 86400,
+        "minimum": 10,
+        "quantum": 10
+      },
+      "default": 30,
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "equals": true,
+          "id": "shell.idle.lockEnabled"
+        }
+      ],
+      "description": "Add this delay to the enabled earlier stages when scheduling the idle lock.",
+      "id": "shell.idle.lockTimeout",
+      "label": "Lock after dim",
+      "storage_key": "idle.lockTimeout",
+      "type": "integer",
+      "ui_step": 10,
+      "unit": "s"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-respectAppInhibitors"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-respectAppInhibitors",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Let applications delay idle actions while they request to stay awake.",
+      "id": "shell.idle.respectAppInhibitors",
+      "label": "Respect application inhibitors",
+      "storage_key": "idle.respectAppInhibitors",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-suspendEnabled"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-suspendEnabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Suspend the computer at the final idle milestone.",
+      "id": "shell.idle.suspendEnabled",
+      "label": "Suspend",
+      "storage_key": "idle.suspendEnabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [
+        "idle-suspendTimeout"
+      ],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "idle-suspendTimeout",
+      "constraints": {
+        "maximum": 86400,
+        "minimum": 10,
+        "quantum": 10
+      },
+      "default": 300,
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "equals": true,
+          "id": "shell.idle.suspendEnabled"
+        }
+      ],
+      "description": "Add this delay to the enabled earlier stages when scheduling suspend.",
+      "id": "shell.idle.suspendTimeout",
+      "label": "Suspend after screen off",
+      "storage_key": "idle.suspendTimeout",
+      "type": "integer",
+      "ui_step": 10,
+      "unit": "s"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.roundedScreen.borderThickness",
+      "constraints": {
+        "maximum": 6,
+        "minimum": 0,
+        "quantum": 1
+      },
+      "default": 4,
+      "dependencies": [],
+      "description": "Set the width of the border around the desktop.",
+      "id": "shell.roundedScreen.borderThickness",
+      "label": "Screen border",
+      "storage_key": "roundedScreen.borderThickness",
+      "type": "integer",
+      "ui_step": 1,
+      "unit": "px"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.roundedScreen.radius",
+      "constraints": {
+        "maximum": 24,
+        "minimum": 0,
+        "quantum": 1
+      },
+      "default": 20,
+      "dependencies": [],
+      "description": "Round the outer corners of the desktop frame.",
+      "id": "shell.roundedScreen.radius",
+      "label": "Screen corner radius",
+      "storage_key": "roundedScreen.radius",
+      "type": "integer",
+      "ui_step": 1,
+      "unit": "px"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.controls",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Button clicks, switches and slider ticks.",
+      "id": "shell.sound.controls",
+      "label": "Buttons & controls",
+      "storage_key": "sound.controls",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.enabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Play futuristic audio feedback for shell interactions and system events.",
+      "id": "shell.sound.enabled",
+      "label": "Sound effects",
+      "storage_key": "sound.enabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.hover",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Subtle tactile sound when hovering status bar modules and interactive buttons.",
+      "id": "shell.sound.hover",
+      "label": "Hover feedback",
+      "storage_key": "sound.hover",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.panels",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Status bar drawers, Dashboard/Sidebar handoff and switching tabs.",
+      "id": "shell.sound.panels",
+      "label": "Drawers & navigation",
+      "storage_key": "sound.panels",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.system",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Notifications, focus timer, lock screen, screen recorder, power profile and OSD feedback.",
+      "id": "shell.sound.system",
+      "label": "System & alerts",
+      "storage_key": "sound.system",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.sound.volume",
+      "constraints": {
+        "maximum": 100,
+        "minimum": 0,
+        "quantum": 1
+      },
+      "default": 70,
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.sound.enabled"
+        }
+      ],
+      "description": "Adjust the master volume for Hikai sound effects.",
+      "id": "shell.sound.volume",
+      "label": "Volume",
+      "storage_key": "sound.volume",
+      "type": "integer",
+      "ui_step": 5,
+      "unit": "%"
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.cava",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show the audio visualizer beside the center module.",
+      "id": "shell.topbar.cava",
+      "label": "Cava",
+      "storage_key": "topbar.cava",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.cavaStyle",
+      "constraints": {
+        "values": [
+          "box",
+          "pill",
+          "fluid"
+        ]
+      },
+      "default": "box",
+      "dependencies": [
+        {
+          "behavior": "collapse",
+          "equals": true,
+          "id": "shell.topbar.cava"
+        }
+      ],
+      "description": "Choose the visualizer wave style: box, pill, or fluid.",
+      "id": "shell.topbar.cavaStyle",
+      "label": "Cava style",
+      "storage_key": "topbar.cavaStyle",
+      "type": "enum",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.center",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show media and system information in the center of Top Bar.",
+      "id": "shell.topbar.center",
+      "label": "Center module",
+      "storage_key": "topbar.center",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.centerPromptEnabled",
+      "constraints": {},
+      "default": true,
+      "dependencies": [
+        {
+          "behavior": "disable",
+          "equals": true,
+          "id": "shell.topbar.center"
+        }
+      ],
+      "description": "Periodically show a greeting, encouragement, or sarcastic remark in the center module.",
+      "id": "shell.topbar.centerPromptEnabled",
+      "label": "Center periodic messages",
+      "storage_key": "topbar.centerPromptEnabled",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.clock",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show the date and time on the status bar.",
+      "id": "shell.topbar.clock",
+      "label": "Clock",
+      "storage_key": "topbar.clock",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.drawerOptions",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show the expandable options drawer for power profile, wallpaper workspace and screen recorder.",
+      "id": "shell.topbar.drawerOptions",
+      "label": "Drawer options",
+      "storage_key": "topbar.drawerOptions",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.notifications",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show the notification indicator and notification center button.",
+      "id": "shell.topbar.notifications",
+      "label": "Notifications",
+      "storage_key": "topbar.notifications",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.quickControls",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show shortcuts for appearance, audio and battery controls.",
+      "id": "shell.topbar.quickControls",
+      "label": "Quick controls",
+      "storage_key": "topbar.quickControls",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.tray",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show application tray icons on the status bar.",
+      "id": "shell.topbar.tray",
+      "label": "System tray",
+      "storage_key": "topbar.tray",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.windowTitle",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show the title of the focused window on the status bar.",
+      "id": "shell.topbar.windowTitle",
+      "label": "Window title",
+      "storage_key": "topbar.windowTitle",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    },
+    {
+      "access": {
+        "read": true,
+        "verify_runtime": false,
+        "write": false
+      },
+      "aliases": [],
+      "availability": {
+        "compositors": [
+          "hyprland",
+          "niri",
+          "mango"
+        ],
+        "shells": [
+          "hikai"
+        ],
+        "status": "supported"
+      },
+      "catalog_id": "shell.topbar.workspaces",
+      "constraints": {},
+      "default": true,
+      "dependencies": [],
+      "description": "Show workspace indicators on the status bar.",
+      "id": "shell.topbar.workspaces",
+      "label": "Workspaces",
+      "storage_key": "topbar.workspaces",
+      "type": "boolean",
+      "ui_step": null,
+      "unit": null
+    }
+  ],
+  "v2_runtime_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ],
+  "v3_isolated_mutation_ids": [
+    "shell.sound.volume",
+    "shell.sound.controls",
+    "shell.sound.hover"
+  ]
+}

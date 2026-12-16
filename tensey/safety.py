@@ -7,11 +7,15 @@ import shutil
 import subprocess
 from dataclasses import asdict, dataclass, field
 from enum import Enum
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from tensey.rules import SYSTEM_ROOT_PATHS, evaluate_command_risk, extract_primary_binary
 from tensey.deadline import ACTIVE_AGENT, cap_timeout, check_deadline
+from tensey.hakuspace_knowledge import HakuSpaceKnowledge, SCRIPT
+from tensey.hakuspace_settings import MAX_IDS, OPERATIONS
+from tensey.hakuspace_v4 import query_agent_settings
 
 if TYPE_CHECKING:
     from tensey.config import TenseyConfig
@@ -53,8 +57,9 @@ class ToolSpec:
 class ToolRegistry:
     """Registry that physically hides and blocks mutating tools in READ_ONLY phase."""
 
-    def __init__(self) -> None:
+    def __init__(self, knowledge: HakuSpaceKnowledge | None = None) -> None:
         self._tools: dict[str, ToolSpec] = {}
+        self.knowledge = knowledge
 
     def register(self, spec: ToolSpec) -> None:
         self._tools[spec.name] = spec
@@ -189,6 +194,8 @@ def lookup_manpage(
     command: str,
     max_lines: int = 60,
     include_help: bool = True,
+    *,
+    knowledge: HakuSpaceKnowledge | None = None,
 ) -> dict[str, Any]:
     """Best-effort deterministic lookup of a command via man, --help, -h, and whatis."""
     binary = extract_primary_binary(command)
@@ -206,6 +213,12 @@ def lookup_manpage(
     capped_lines = max(1, min(int(max_lines), 100))
     binary_path = shutil.which(binary)
     installed = binary_path is not None
+    if SCRIPT.fullmatch(binary):
+        reader = knowledge if knowledge is not None else HakuSpaceKnowledge()
+        if reader.blocks_help(binary, binary_path):
+            return {"binary": binary, "installed": installed, "binary_path": None,
+                    "source": "hakuspace_metadata", "tried": [], "found": False,
+                    "excerpt": "Use HakuSpace metadata for this script."}
     tried: list[str] = []
     clean_env = {**os.environ, "NO_COLOR": "1", "TERM": "dumb"}
 
@@ -295,7 +308,7 @@ def lookup_manpage(
     }
 
 
-def _assess_command_tool(command: str, include_info: bool = False) -> dict[str, Any]:
+def _assess_command_tool(command: str, include_info: bool = False, *, knowledge=None) -> dict[str, Any]:
     assessment = evaluate_command_risk(command)
     result: dict[str, Any] = {
         "command": command,
@@ -307,7 +320,7 @@ def _assess_command_tool(command: str, include_info: bool = False) -> dict[str, 
         "reason": assessment.reason,
     }
     if include_info:
-        result["command_info"] = lookup_manpage(command, include_help=True)
+        result["command_info"] = lookup_manpage(command, include_help=True, knowledge=knowledge)
     return result
 
 
@@ -347,7 +360,15 @@ def build_default_registry(
             "confirmed": len(trashed) > 0,
         }
 
-    registry = ToolRegistry()
+    knowledge = HakuSpaceKnowledge(config.hakuspace_source, config.hakuspace_bin) if config else HakuSpaceKnowledge()
+
+    def _lookup_handler(**kwargs):
+        binary = extract_primary_binary(kwargs["command"]) or ""
+        if SCRIPT.fullmatch(binary):
+            kwargs["knowledge"] = knowledge
+        return lookup_manpage(**kwargs)
+
+    registry = ToolRegistry(knowledge)
     registry.register(
         ToolSpec(
             name="scan",
@@ -394,7 +415,7 @@ def build_default_registry(
             description="Deterministically evaluate whether a Linux shell command is high risk, low risk, or requires caution.",
             description_vi="Đánh giá mức rủi ro của lệnh shell.",
             mutating=False,
-            handler=_assess_command_tool,
+            handler=partial(_assess_command_tool, knowledge=knowledge),
             parameters_schema={
                 "type": "object",
                 "properties": {
@@ -415,7 +436,7 @@ def build_default_registry(
             description="Look up what a Linux command or script (including local .sh scripts on PATH) does via man, --help, -h, and whatis.",
             description_vi="Tra tài liệu về công dụng của lệnh Linux và script cục bộ.",
             mutating=False,
-            handler=lookup_manpage,
+            handler=_lookup_handler,
             parameters_schema={
                 "type": "object",
                 "properties": {
@@ -471,15 +492,24 @@ def build_default_registry(
     )
     _ro_tool(
         "hakuspace_info",
-        "Look up curated HakuSpace docs (overview, modes, core scripts, managed configs, management, keybindings, troubleshooting).",
+        "Look up HakuSpace script metadata or curated topics (overview, modes, core scripts, configs, management, keybindings, troubleshooting).",
         "Tra cứu kiến thức về HakuSpace: chế độ shell, script core, config được quản lý, phím tắt.",
-        query_hakuspace_info,
+        partial(query_hakuspace_info, knowledge=knowledge),
         {
             "topic": {
                 "type": ["string", "null"],
                 "description": "Topic or keyword: overview, modes, scripts, configs, management, keybindings, troubleshooting.",
             },
         },
+    )
+    _ro_tool(
+        "hakuspace_settings", "Read qualified Hikai Settings capabilities, definitions, or preferences.",
+        "Đọc danh sách, định nghĩa hoặc giá trị Cài đặt Hikai đã xác minh.",
+        partial(query_agent_settings, source_root=config.hakuspace_source if config else None,
+                bin_dir=config.hakuspace_bin if config else None),
+        {"op": {"type": "string", "enum": list(OPERATIONS)},
+         "ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_IDS}},
+        ["op"],
     )
     _ro_tool(
         "process_top",

@@ -1,0 +1,134 @@
+{
+  "artifact_sha256": {
+    "action-motion.json": "7070a956bf5ab34933136595508754bddae887d6a5c4b9d8c1190e4307e7b548",
+    "attestation.json": "67f7c72ca80c971e36f88b9aad51233dec342107406bc280e05dc26fac0bf2b6",
+    "compatibility.json": "9399ed3bc6b2fc17b7600fe843c105c979c136995add9e9904c6a657e58d23bd",
+    "doctor-copy.log": "fcfde3ab671eeb768c480270d17d3f4f5145ac985ca1c57523234c921579ab07",
+    "doctor-symlink.log": "cf48b6542dc09345a6809e0cc8f9f8df65dad10a023abd4c1d1790bac7230d9e",
+    "mixed.json": "74ec6e84bbd0a8223ba64e2f7a865660120b3a829ef1bf42d2e13a5be426adc4",
+    "raw_results.jsonl": "f02b4ff7e9227a6b54613e97368265f64785da07f432c92778de086603eef4d0",
+    "reproduce.md": "afdc58bf03a2e6044595322c947df7993d8609af55274803157804ac4925d266",
+    "summary.json": "8b4c96ced080635d4de97f4363d9d1b5daf280bff3258cd01b56145b868d44f7",
+    "verification.json": "2bfe99078298645c948b889d481f458fa97e1ee2ab4a99fbab9014dada1f9743",
+    "visual-dock-final.json": "f8e236c081df59abbaf34929cb51e624bdcab36a30be35768cc10b8cf04148d0",
+    "visual-safety.json": "94c80c94f9fffe7ce50ec1a4f77c56523c084cedc7bbdbdcc7f6525c1463a490"
+  },
+  "automated_fixture_confirmation": true,
+  "canonical_hakuspace_entry": "df70e6617ed33add2defba83fd43365c993514bb",
+  "canonical_tensey_entry": "c2bbc36a0433e0836af8a9930de6989918d40cf8",
+  "checkpoint": "V6-S3.3c.2",
+  "patch": {
+    "controller": {
+      "bytes": 121365,
+      "mode": "0o755",
+      "new": false,
+      "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17"
+    },
+    "controller_limit": 131072,
+    "patch_sha256": "b59223ad1bdc5037f798e5ed51f29ff6af8210da0c8fbd9f8fe883d7b6952193",
+    "reapplied_exact_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "98e62c0f2fcd95867fb6671dad37072b346f0c00bd218e8ce3a43b40a945c57b"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "3c6b0d528d7624b1857c87169f7594c17b365b167dd05cd6f739cd69eb163711"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 121365,
+        "mode": "0o755",
+        "new": false,
+        "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17"
+      },
+      "src/home/.config/quickshell/hakuspace/components/agent/AgentSurface.qml": {
+        "bytes": 106398,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "e2f987dd4c30a35b4cf2e7ced4cd887126abe0717c970590147c5a9afa59742b"
+      },
+      "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml": {
+        "bytes": 21050,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "6fe109b508e8ac9d11f992c9d2225281f2c3c4b951642cfdbe9f8d3d26ba88ce"
+      },
+      "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml": {
+        "bytes": 8686,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "207c7a66eebd067e3981c1f22e661e891d3d7c8ce8a1727f25bb823c61594405"
+      },
+      "src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuAttachedFlare.qml": {
+        "bytes": 21613,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "5b5698a5efbc1d581bb3d4a5340ad911230d85fa16fedee449e3de7c9b97572a"
+      },
+      "src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuRoot.qml": {
+        "bytes": 14831,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "73c9dbb9f5903849854568e97e7434c7e1f378fd622fe8f1b3e8f8dcecf8f0db"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 7583,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "956ce471f9f8b0b68b5b25273b658fb8906383d4437fb29dc85993d55dadb900"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 7542,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "c6f981ec816343dfbb431921a9eca86e0891134a911bd8af4b0df22384f92a89"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 50416,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "90ca9e73debb534392dfc3dd7f5ef5001c84990376c5ca3b7494fa6476c22bd0"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml": {
+        "bytes": 4382,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "094472f9a72ec8178f2bce899750efda4404153c856eb3f66ccba05d95ade3c6"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 20323,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "db72080c9e1edf9265e7633cf5e6d3a2d14d4ce370a13d68ffb0b08da8828091"
+      },
+      "tests/test_settings_owner.py": {
+        "bytes": 9123,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "42e29c226fad8c6fba65e738121dfe60e644647a2f4155e19ff79da1feae3f41"
+      },
+      "tests/test_settings_visual.py": {
+        "bytes": 22269,
+        "mode": "0o644",
+        "new": true,
+        "sha256": "ea13c254a389765c13364d24a82ef7e11df838a65f25c370a1021cc5d134f242"
+      }
+    },
+    "worker_bootstrap": {
+      "bytes": 1708,
+      "sha256": "64c31dbb53d9821058f0079fb597302c6f01734381786e45e28a8bf6437e45c9"
+    }
+  },
+  "python": [
+    "3.12.12",
+    "3.14.10"
+  ],
+  "qualification_topology": "isolated single-output Niri",
+  "selected_negotiation": "Settings v6 domain_info per bounded domain. A1 caching deferred.",
+  "tensey_implementation": "e315439e631b6e7f3a81e6fc82d2a526083aca0a",
+  "worktree_published": false
+}

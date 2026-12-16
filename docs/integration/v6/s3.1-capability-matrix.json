@@ -1,0 +1,2430 @@
+{
+  "checkpoint": "V6-S3.1",
+  "settings": [
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "ACCENT_COLOR_BASED_ON_WALLPAPER",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.accentColorBasedOnWallpaper",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "ACCENT_COLOR_MODE",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.accentColorMode",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "AWWW_OPTS",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "excluded",
+      "stable_id": "general.settings.awwwOpts",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "EXIT_APP_LIST_USER",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "backend_accepts_duplicate_and_whitespace_only_items"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "elevated",
+      "stable_id": "general.settings.exitAppListUser",
+      "value_semantics": "list_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "HAKU_CLOCK_FONT_SIZE",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_maximum_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.hakuClockFontSize",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "HAKU_GENERAL_FONT_SIZE",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_maximum_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.hakuGeneralFontSize",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "HAKU_TERMINAL_FONT_SIZE",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_maximum_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.hakuTerminalFontSize",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "NIGHT_LIGHT_TEMPERATURE",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_minimum_differs",
+        "ui_maximum_differs",
+        "ui_step_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.nightLightTemperature",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "RAM_THRESHOLD_MB",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "elevated",
+      "stable_id": "general.settings.ramThresholdMb",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "REC_COMMAND",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "excluded",
+      "stable_id": "general.settings.recCommand",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "REC_OPTS",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "excluded",
+      "stable_id": "general.settings.recOpts",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "SCREENREC_SAVE_DIR",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "elevated",
+      "stable_id": "general.settings.screenrecSaveDir",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "SCREENSHOT_DIR",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "elevated",
+      "stable_id": "general.settings.screenshotDir",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "WALL_DIR",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "elevated",
+      "stable_id": "general.settings.wallDir",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "WALL_INTERVAL",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_maximum_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.wallInterval",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "WALL_MPV_DIR",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "elevated",
+      "stable_id": "general.settings.wallMpvDir",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "WELCOME_MSG",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "general",
+      "risk": "standard",
+      "stable_id": "general.settings.welcomeMsg",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.balancedGpuLayers",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.balancedGpuLayers",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.fastGpuLayers",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.fastGpuLayers",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.gpuLayers",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.gpuLayers",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.level",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.level",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.llamaServer",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "excluded",
+      "stable_id": "agent.env.llamaServer",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.maxTempC",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "excluded",
+      "stable_id": "agent.env.maxTempC",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.minAvailRamMb",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_step_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "excluded",
+      "stable_id": "agent.env.minAvailRamMb",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.model",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "catalog_default_differs_from_authority",
+        "legacy_default_resolves_through_selected_checkout"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.model",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.port",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.port",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.powerGpuLayers",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.powerGpuLayers",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.storageDir",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "excluded",
+      "stable_id": "agent.env.storageDir",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.env.threads",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "elevated",
+      "stable_id": "agent.env.threads",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "agent.repo.repoPath",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "compound",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "agent",
+      "risk": "excluded",
+      "stable_id": "agent.repo.repoPath",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "cava",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "explicit_runtime_action",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "standard",
+      "stable_id": "runtime.cava.enabled",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "cava-color",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "compound",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "elevated",
+      "stable_id": "runtime.cava.colorMode",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "cava-dynamic",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "compound",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "standard",
+      "stable_id": "runtime.cava.dynamicPosition",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "cava-height",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "explicit_runtime_action",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "standard",
+      "stable_id": "runtime.cava.height",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "cava-position",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "compound",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "elevated",
+      "stable_id": "runtime.cava.position",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "colorMode",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.appearance.colorMode",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "dockbar",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "explicit_runtime_action",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "standard",
+      "stable_id": "runtime.dockbar.enabled",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "font-family",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "theme",
+      "risk": "standard",
+      "stable_id": "theme.font.family",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "font-size",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_minimum_differs",
+        "ui_maximum_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "theme",
+      "risk": "standard",
+      "stable_id": "theme.font.size",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-dimEnabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.dimEnabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-dimPercent",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.dimPercent",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-dimTimeout",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "cumulative_stage_delay_ui_error_text_misstates_ordering"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.dimTimeout",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-displayOffEnabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.displayOffEnabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-displayOffTimeout",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "cumulative_stage_delay_ui_error_text_misstates_ordering"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.displayOffTimeout",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-enabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.enabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-inhibitOnAudio",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.inhibitOnAudio",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "idle-keep-awake",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "explicit_runtime_action",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "elevated",
+      "stable_id": "runtime.idle.keepAwake",
+      "value_semantics": "runtime_only"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-lockEnabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.lockEnabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-lockTimeout",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "cumulative_stage_delay_ui_error_text_misstates_ordering"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.lockTimeout",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-respectAppInhibitors",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.respectAppInhibitors",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-suspendEnabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.suspendEnabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "idle-suspendTimeout",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "cumulative_stage_delay_ui_error_text_misstates_ordering"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.idle.suspendTimeout",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_and_state_contract",
+      "catalog_id": "layout",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "compound",
+      "proposed": {
+        "disposition": "defer_to_s3_5_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "runtime-state",
+      "risk": "elevated",
+      "stable_id": "runtime.layout.mode",
+      "value_semantics": "derived_value"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "radius",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.appearance.baseRadius",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.actionLayerAnimation",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.actionLayerAnimation",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.agentOpenTrigger",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.agentOpenTrigger",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.barVisibilityMode",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.barVisibilityMode",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.hakuMenuAnimation",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.hakuMenuAnimation",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.hakuMenuHoverScale",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.hakuMenuHoverScale",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.hakuMenuOpenTrigger",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.hakuMenuOpenTrigger",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.hakuMenuTabStyle",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.hakuMenuTabStyle",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.navigationOpenTrigger",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.navigationOpenTrigger",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.chrome.notificationPopupPosition",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.chrome.notificationPopupPosition",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.exclusiveSpace",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.dock.exclusiveSpace",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.hoverLift",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.dock.hoverLift",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.hoverScale",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.dock.hoverScale",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.iconSize",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "compound",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.dock.iconSize",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.showDevices",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.dock.showDevices",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.showTrash",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.dock.showTrash",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.dock.visibilityMode",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.dock.visibilityMode",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.roundedScreen.borderThickness",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.roundedScreen.borderThickness",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.roundedScreen.radius",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.roundedScreen.radius",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.sound.controls",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": true,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": true
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_runtime_and_isolated_mutation",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.sound.controls",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.sound.enabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "elevated",
+      "stable_id": "shell.sound.enabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.sound.hover",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": true,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": true
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_runtime_and_isolated_mutation",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.sound.hover",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.sound.panels",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": true,
+        "s3_3_runtime_candidate": true
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.sound.panels",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.sound.system",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_and_include_in_v4",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": true,
+        "s3_3_runtime_candidate": true
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.sound.system",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.sound.volume",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": true,
+        "qualified_preference_read": true,
+        "qualified_runtime_observation": true
+      },
+      "knowledge": "qualified_typed_discovery",
+      "open_questions": [
+        "ui_step_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "preserve_pilot_runtime_and_isolated_mutation",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.sound.volume",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.cava",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.cava",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.cavaStyle",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.cavaStyle",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.center",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.center",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.centerPromptEnabled",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.centerPromptEnabled",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.centerPromptList",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "catalog_default_differs_from_authority",
+        "list_wire_and_privacy_bounds_deferred"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "deferred_bounded_list_read",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.centerPromptList",
+      "value_semantics": "list_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.clock",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.clock",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.drawerOptions",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.drawerOptions",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.notifications",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.notifications",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.quickControls",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.quickControls",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.tray",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.tray",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.windowTitle",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.windowTitle",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "shell.topbar.workspaces",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.topbar.workspaces",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "surface",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "candidate_s3_2_scalar_read",
+        "s3_2_scalar_read": true,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "shell",
+      "risk": "standard",
+      "stable_id": "shell.appearance.surfaceTone",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.browser.filter",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "standard",
+      "stable_id": "wallpaper.browser.filter",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.browser.showMetadata",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "no_runtime_consumer_found"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "persisted_effect_unverified",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "excluded",
+      "stable_id": "wallpaper.browser.showMetadata",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.browser.sort",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "standard",
+      "stable_id": "wallpaper.browser.sort",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.playback.hardwareDecode",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "elevated",
+      "stable_id": "wallpaper.playback.hardwareDecode",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.playback.loop",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "standard",
+      "stable_id": "wallpaper.playback.loop",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.playback.pauseWhenFullscreen",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "standard",
+      "stable_id": "wallpaper.playback.pauseWhenFullscreen",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.playback.profile",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "elevated",
+      "stable_id": "wallpaper.playback.profile",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.playback.unloadDelaySec",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "standard",
+      "stable_id": "wallpaper.playback.unloadDelaySec",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.playback.unloadWhenHidden",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "standard",
+      "stable_id": "wallpaper.playback.unloadWhenHidden",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.proxy.buildPolicy",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "elevated",
+      "stable_id": "wallpaper.proxy.buildPolicy",
+      "value_semantics": "independent_scalar_preference"
+    },
+    {
+      "authoritative_schema": "controller_contract",
+      "catalog_id": "wallpaper.proxy.maxCacheMiB",
+      "current": {
+        "production_mutation_eligible": false,
+        "qualified_isolated_mutation": false,
+        "qualified_preference_read": false,
+        "qualified_runtime_observation": false
+      },
+      "knowledge": "audited_catalog_only",
+      "open_questions": [
+        "ui_step_differs"
+      ],
+      "operation_semantics": "preference_assignment",
+      "proposed": {
+        "disposition": "defer_to_s3_4_knowledge",
+        "s3_2_scalar_read": false,
+        "s3_3_isolated_mutation_candidate": false,
+        "s3_3_runtime_candidate": false
+      },
+      "provider": "wallpaper",
+      "risk": "elevated",
+      "stable_id": "wallpaper.proxy.maxCacheMiB",
+      "value_semantics": "independent_scalar_preference"
+    }
+  ],
+  "summary": {
+    "catalog_entries": 102,
+    "classified": 102,
+    "core_metadata_entries": 131,
+    "current_isolated_mutations": 3,
+    "current_reads": 10,
+    "current_runtime": 3,
+    "operation_semantics": {
+      "compound": 6,
+      "explicit_runtime_action": 4,
+      "preference_assignment": 92
+    },
+    "production_mutations": 0,
+    "providers": {
+      "agent": 13,
+      "general": 17,
+      "runtime-state": 8,
+      "shell": 51,
+      "theme": 2,
+      "wallpaper": 11
+    },
+    "risk": {
+      "elevated": 37,
+      "excluded": 9,
+      "standard": 56
+    },
+    "rows_with_open_questions": 17,
+    "s3_2_new_read_candidates": 40,
+    "s3_2_scalar_read_total": 50,
+    "s3_3_isolated_mutation_candidates_by_risk": {
+      "standard": 2
+    },
+    "value_semantics": {
+      "derived_value": 1,
+      "independent_scalar_preference": 92,
+      "list_preference": 2,
+      "runtime_only": 7
+    }
+  },
+  "version": 1
+}

@@ -1,0 +1,4141 @@
+{
+  "authorization": {
+    "local_date_asia_sai_gon": "2026-12-15",
+    "operator_response": "Chuyển nhánh và cho phép tạm dừng, tiếp tục, reload cùng tiến trình Quickshell. Sau khi đạt các cổng kiểm tra, cho phép áp dụng đúng patch 17 file, tạo một symlink ChromeSettingsState.qml và khôi phục nguồn nếu lỗi.",
+    "patch_sha256": "2fa7de4638a0522133cf1ba8d7ce42ed2c21c0b92b14c5e371916ebe43337ea1",
+    "quickshell_pid": 1500,
+    "restart_authorized": false
+  },
+  "branch_transition": {
+    "head": "32e1f6b083a88a788665776c710bbbf8c17a5302",
+    "log_sha256": "239a8e0eb493a8c0d698753a96c0b677e5d550628c454aeb6f238cc5beba158f",
+    "mechanism": "shell reload",
+    "new_qml_load_errors": 0,
+    "pr42_overlay_link_remains_dangling": true,
+    "quiescence_ms": 18.527,
+    "reload_markers": 1,
+    "successful_load_markers": 1
+  },
+  "candidate": {
+    "candidate_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0o644",
+        "sha256": "6603d851d5cb4f63ec85f3a245ab6e4ac174b131a91fed75ac3ab395cb764e45"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0o644",
+        "sha256": "6f6c806fb3db0051c89f407ff984506e9e2bdfddaa7cabdf967a589b93d3754e"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 115728,
+        "mode": "0o755",
+        "sha256": "993f2bda54beb264a99cf887dd15d37df999a4809a265d4b381c51f19e8d7f9d"
+      },
+      "src/home/.config/quickshell/hakuspace/components/LeftBar.qml": {
+        "bytes": 6532,
+        "mode": "0o644",
+        "sha256": "8b5d3d3fcd4b8fac484351ae0a0713033c0f10a0a6be368d99eda0b265598cb9"
+      },
+      "src/home/.config/quickshell/hakuspace/components/Taskbar.qml": {
+        "bytes": 12958,
+        "mode": "0o644",
+        "sha256": "57b94f68306d2a87dcadb99a095e229e3cee014f962a11941e55a4199c4e01cb"
+      },
+      "src/home/.config/quickshell/hakuspace/components/TopBar.qml": {
+        "bytes": 8259,
+        "mode": "0o755",
+        "sha256": "b6f5208c69f955beb059956c200418f31cd89113d9c0c25522c291e7e0e34645"
+      },
+      "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml": {
+        "bytes": 19478,
+        "mode": "0o644",
+        "sha256": "f5a49ce3d0dfc8dc382cca0ddefeb815127c1095c9af0e28b57b8b7ee1057797"
+      },
+      "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml": {
+        "bytes": 9541,
+        "mode": "0o644",
+        "sha256": "ef38a7d32597530c1c809bd83490baa2ab8e237449229c3471a6e78c5181be7f"
+      },
+      "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml": {
+        "bytes": 13003,
+        "mode": "0o644",
+        "sha256": "55d82376f061324f08ff4a20f40bd6101802fc6071ee52ae9a739b3ea522c017"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 7239,
+        "mode": "0o644",
+        "sha256": "6bf0e4db7870c7f0bfc259e4aa7410fc0f4309abe487ee773b24e3b7d39cd8a7"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 7125,
+        "mode": "0o644",
+        "sha256": "06a6c13f75873e092cee4688f8b0049511b456090d1c17f1228597f4b697eeb7"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 49107,
+        "mode": "0o644",
+        "sha256": "af57da7a0990babee932522dbf56fd4d790ac78eac60559f305ad92c55629222"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml": {
+        "bytes": 2586,
+        "mode": "0o644",
+        "sha256": "186a32fb604bc466723dd6f9bc3bd299bd48fd72a3e31bba982ac5ffa449bead"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 19891,
+        "mode": "0o644",
+        "sha256": "c3edfb63ba3ef57d69e948837c47dc19121c3e536c12363c1ffda360e6897483"
+      },
+      "src/home/.config/quickshell/hakuspace/services/qmldir": {
+        "bytes": 2659,
+        "mode": "0o644",
+        "sha256": "5371f39a6231b87fb7fff7aa9e19619bae1468afa93cb420864207bb46b1a7f4"
+      },
+      "tests/test_settings_chrome.py": {
+        "bytes": 16743,
+        "mode": "0o644",
+        "sha256": "773161cbcc4dd06b5ba1f1f22a3f4db6e24305979df4db23fe4b2976b4e5cb8a"
+      },
+      "tests/test_settings_owner.py": {
+        "bytes": 9048,
+        "mode": "0o644",
+        "sha256": "a08867e0474bc4f4655dd4919c06b1b308ca32a3d44152ffa814d35de1c744c3"
+      }
+    },
+    "controller": {
+      "bytes": 115728,
+      "mode": "0o755",
+      "sha256": "993f2bda54beb264a99cf887dd15d37df999a4809a265d4b381c51f19e8d7f9d"
+    },
+    "executable_ceiling": 131072,
+    "patch_sha256": "2fa7de4638a0522133cf1ba8d7ce42ed2c21c0b92b14c5e371916ebe43337ea1",
+    "qmldir_resolves_both_singletons": true,
+    "singleton_link_target": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/ChromeSettingsState.qml",
+    "worker_bootstrap": {
+      "bytes": 1708,
+      "sha256": "64c31dbb53d9821058f0079fb597302c6f01734381786e45e28a8bf6437e45c9"
+    }
+  },
+  "checkpoint": "V6-S3.3c.1a",
+  "deployment": {
+    "entry_link_inventory_sha256": "e260e72d6960ee4432ec2373774a68f1bee7d7630f15d4eba52040b10561fb29",
+    "entry_links": 543,
+    "existing_links_preserved": true,
+    "exit_link_inventory_sha256": "71f29cb8b7797b20c6aca9e0664bab1605a92dd480ee689b9bdbe1c31bd9a2a5",
+    "exit_links": 544,
+    "known_dangling_links_at_entry": 17,
+    "known_dangling_links_at_exit": 17,
+    "pause_ms": 26.337,
+    "targeted_link": ".config/quickshell/hakuspace/services/ChromeSettingsState.qml",
+    "watchdog": "published"
+  },
+  "dispositions": {
+    "Active desktop compatibility": {
+      "disposition": "GO",
+      "reason": "Hyprland stayed operational. Output geometry, reservations, preferences, idle policy and Agent IPC match entry."
+    },
+    "Canonical integration": {
+      "disposition": "GO",
+      "reason": "Signed HakuSpace commit df70e661 on integration/v6."
+    },
+    "Controller and receipt consistency": {
+      "disposition": "GO",
+      "reason": "Both source receipts bind the exact controller. Installed receipt observations match entry."
+    },
+    "Eleven isolated mutation settings": {
+      "disposition": "GO",
+      "reason": "Single-output Niri, separate Chrome opt-in, native Hikai and trusted TTY confirmation."
+    },
+    "Eleven runtime settings": {
+      "disposition": "GO",
+      "reason": "Five Sound, two Geometry and four Chrome settings in the isolated qualification scope."
+    },
+    "Exact candidate identity": {
+      "disposition": "GO",
+      "reason": "All 17 paths match the signed manifest by SHA-256, byte count and mode."
+    },
+    "Installed Tensey rollout": {
+      "disposition": "NO-GO",
+      "reason": "Installed checkout remains at d3b2767. Installed Doctor returned ready."
+    },
+    "Legacy compatibility": {
+      "disposition": "GO",
+      "reason": "Versions 1 through 5, exact prior v6 capabilities, extended discover and old-client fallback."
+    },
+    "Loaded QML generation": {
+      "disposition": "GO",
+      "reason": "Same Quickshell PID 1500, Chrome endpoint registered and correlated."
+    },
+    "Mounted Chrome consumers": {
+      "disposition": "GO",
+      "reason": "Clock and Window Title resolve to the mounted TopBar. The current desktop has no mounted Dock or full Taskbar."
+    },
+    "Production Agent mutation": {
+      "disposition": "NO-GO",
+      "reason": "Production owner, workers and journals absent. Activation, revocation and recovery blockers remain."
+    },
+    "Protected-state integrity": {
+      "disposition": "GO",
+      "reason": "Preference fingerprint, all existing links, installed Tensey and 90 historical file hashes match entry."
+    },
+    "S3.3c.2 readiness": {
+      "disposition": "GO",
+      "reason": "S3.3c.1a publication gates passed. S3.3c.2 implementation is pending a separate task."
+    },
+    "Settings rollback": {
+      "disposition": "NO-GO",
+      "reason": "Settings rollback remains disabled. Rehearsal restored source and runtime separately."
+    },
+    "Targeted Chrome singleton deployment": {
+      "disposition": "GO",
+      "reason": "One verified link. Inventory 543 → 544. Existing links retain their identities."
+    }
+  },
+  "git": {
+    "entry": {
+      "haku": {
+        "branch": "integration/v6",
+        "head": "32e1f6b083a88a788665776c710bbbf8c17a5302",
+        "signature": "G",
+        "status": ""
+      },
+      "installed": {
+        "branch": "main",
+        "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+        "signature": "G",
+        "status": ""
+      },
+      "tensey": {
+        "branch": "integration/v6",
+        "head": "c8b45e09d698ff51a4b836872ba7192062a0f2fc",
+        "signature": "G",
+        "status": ""
+      }
+    },
+    "operator_wallpaper_move": {
+      "integration_worktree_clean": true,
+      "main_entry": "91f28c2e9e4244e5065c5acc3f525092e51a3bca",
+      "main_local_exit": "14a729995f7ed7b6431005e45d2e5b7e352ae24d",
+      "operator_blob": "bc1ebd54fe763b9bdc99152dd437fb0d3b37cf65",
+      "stash_retained": "06cc207a367ad8475e7adc581e613aeec0cf8ca6"
+    },
+    "tensey_exit": "Signed commit containing this evidence",
+    "verified_hakuspace_exit": {
+      "branch": "integration/v6",
+      "head": "df70e6617ed33add2defba83fd43365c993514bb",
+      "signature": "G",
+      "status": ""
+    },
+    "verified_tensey_implementation": "e5674afe78fbdffb6bf46b099aac8e039f2829b3"
+  },
+  "limits": {
+    "authoritative_chrome_runtime_and_mutation": "isolated single-output Niri",
+    "border_thickness": "v4 read only",
+    "hyprland_chrome_runtime_qualified": false,
+    "hyprland_mutation_qualified": false,
+    "mount_model": "controlled fixture",
+    "multi_output_niri": false,
+    "physical_hotplug": false,
+    "production_activation_and_revocation": "S3.1 blockers remain open"
+  },
+  "loaded_runtime": {
+    "active_monitor_geometry_and_reservations": [
+      {
+        "disabled": false,
+        "height": 1080,
+        "id": 0,
+        "name": "eDP-1",
+        "reserved": [
+          4,
+          4,
+          4,
+          4
+        ],
+        "scale": 1,
+        "transform": 0,
+        "width": 1920,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "compositor": "Hyprland",
+    "hyprland_pid": 786,
+    "lifecycle_children": {
+      "entry": [
+        [
+          868742,
+          "idle_session_watch.py",
+          "8303072"
+        ],
+        [
+          868743,
+          "cava",
+          "8303072"
+        ]
+      ],
+      "exit": [
+        [
+          869600,
+          "idle_session_watch.py",
+          "8305941"
+        ],
+        [
+          869603,
+          "cava",
+          "8305941"
+        ],
+        [
+          869758,
+          "bash",
+          "8306023"
+        ]
+      ]
+    },
+    "log_sha256": "cc55e0f4f50ff730069df56761790dc0997aaee80ae39ce8223707b395a1a69b",
+    "mechanism": "watcher",
+    "new_qml_load_errors": 0,
+    "quickshell": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "quickshell_start_ticks": "1259",
+    "reload_markers": 1,
+    "successful_load_markers": 1
+  },
+  "local_date": "2026-12-15",
+  "new_local_artifacts_sha256": {
+    "attestation.json": "c8a4a115f5179a8ca27f67af8b46fd8e9d06ed00f29a0b1ba4fa1b4953899b76",
+    "branch-switch.json": "508986a8537b7e0b4cef496db60331b5a38298349572bdba4ab7b87a33f39a94",
+    "chrome-representative/raw_results.jsonl": "f849315f16e1a225ecf5403bac8d682f0ba21bf16ed399e73bc1281034174e1d",
+    "chrome-representative/summary.json": "ff2d16545899c89f631ec1f9d5c783c69f9a5570fe0e530e76b5eac1a7374391",
+    "compat.json": "7afbc37e4948755b10bd15b931cd5fbd90804fa18d96652a44c4dc5420aad37f",
+    "diagnostics/first-publication-attempt/publication-error.json": "3c4f2c0265b0f9d4f425e8c969a54278b8156ab2c731c388204f9787f8d7c414",
+    "diagnostics/first-publication-attempt/publication-source-recovery-watchdog.json": "37f909ca517c8e9347373af7caf627837ce14a9bb5be3359891d955549e254b1",
+    "diagnostics/rehearsal-initial.log": "6522a369d146178947b33213f6afd2ad347f8b9a958b1b5d4a1ff5ff4ae14f9c",
+    "diagnostics/rehearsal-ipc-diagnostic.log": "06b76cf98b7e7a38daa5929e107af68c6189c1439bb1653dc88efbed09ec82e2",
+    "diagnostics/rehearsal-popup-timeout.log": "7959e57e5332b1598e812cc4ac46b94d6a16f5c67e732ede139d2b3f653c35a8",
+    "diagnostics/rehearsal-restore-attempt.log": "2b16dba13d692378344caedc52ec839a71beb339ea9e06c0768378ed294d99c9",
+    "diagnostics/second-publication-attempt/publication-error.json": "bdad4684fa4ec7a2b6ea2106a0e9450704e4c9deee8da3df1584ad0eb86a5574",
+    "diagnostics/second-publication-attempt/publication-source-recovery-watchdog.json": "820a1ecc7a3e4406bdd7d656d5bf10cacfe0901d01333ed78f1e198caca291d8",
+    "doctor-copy.log": "5119018899aa35ad0334d77b9bded5e717d88527411abf40a1886f8513fdfbea",
+    "doctor-symlink.log": "5ca059b05b7d111e1125a5e9c7afb4f58e96401287faee4d400dbc0a20e7fb25",
+    "installed-agent-doctor-entry.json": "c4437d232171c3b9f743c16508c13e24f77d3195621907fd19e1b6c528a54516",
+    "installed-agent-doctor-exit.json": "10e415e466b2eee8e9c4001d23b5f6fb6d6027dabf3cec0df5bcf7101d7f0f2a",
+    "layout.json": "86a09de82f825e89907e76e357622c19d92d4a919d889d039b12ab158aa7faf6",
+    "mixed.json": "12643123c79b2c3b146037375120a70b01de4bbfed7248ab7a290c625b48ad24",
+    "operator-wallpaper.json": "9629adabe3b358b8dbd162bd24af952c48b0fa21fa7a34ecd09e33c5a371d548",
+    "regression/attestation.log": "c8a4a115f5179a8ca27f67af8b46fd8e9d06ed00f29a0b1ba4fa1b4953899b76",
+    "regression/chrome-representative.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "regression/client-compat.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "regression/hakuspace.log": "d872c62af4069291c30b431e06cf5fd1ac7ea16f9200939ce781f29e4e8ed841",
+    "regression/leftbar-contract.log": "882ba3d2d73579df34767077065f023721a02e86a6438ce6473b80ecf1e97eda",
+    "regression/leftbar-reservations.log": "899f91238adbc3b40a2e285d18a2d4da4e7ba102318b59b185aa0b5199075ee8",
+    "regression/leftbar-runtime.log": "8e1e8c6ce0890f4cccafbc642778080832caaa283a7230680d9d9a61357646e6",
+    "regression/mixed-domains.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "regression/new-client-old-native.log": "9bb2863e13eb039e4ec2d7c98ef567efd92c679dd674cbd18a102b1b8cc3b48f",
+    "regression/offline312.log": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+    "regression/offline314.log": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+    "regression/old-client-new-native.log": "8780ab01ccd6537cb1efa604df80679e072d5c992276d0f0d75a3d6733051720",
+    "regression/old-client-old-native.log": "d9878ca5c2648839af9f7329d3c80247dbc282fd20b58f1dd5f46486f1787de8",
+    "regression/paired312.log": "adf62f442813c0cc37591f634db1b6918f34ba3772bee60b7749eadb5b708975",
+    "regression/paired314.log": "4191a383e25a2a4c13c31c58c02711601db75860b5fd5750a377ac7778752b15",
+    "regression/rehearsal.log": "bb2c241dfa20648eb89d69be262a76f8f850fe88ece3b2e298385696334e3292",
+    "regression/standalone.log": "f03dbe31f4f350ee373792fe3862ce84cb936cb115b05599c774d76ab3c17ded",
+    "regression/tray.log": "ee4e29d0a2ee8b0be85fb826bf1617cffcf205a95c7f8c3cb0579beeb46d2361",
+    "rehearsal.json": "ff7033edc2e36b49730e58a91174e5f48b06c7095485139eabb81e17e2f3377a"
+  },
+  "prior_publication_attempts": [
+    {
+      "correction": "Measure Agent IPC availability and installed Doctor readiness. Allow the lazily initialized Agent to return to idle.",
+      "preferences_and_links_preserved": true,
+      "prior_source_and_runtime_recovered": true,
+      "reason": "The verifier treated the in-memory Agent probe cache as persistent across reload."
+    },
+    {
+      "correction": "Require an observed, correlated Hyprland envelope and unavailable/unsupported_compositor per setting.",
+      "preferences_and_links_preserved": true,
+      "prior_source_and_runtime_recovered": true,
+      "reason": "The verifier conflated sampled Hyprland IPC with authoritative per-setting availability."
+    }
+  ],
+  "protected": {
+    "agent_ipc": {
+      "busy": false,
+      "cliInstalled": false,
+      "open": false,
+      "phase": "idle",
+      "ready": false
+    },
+    "checkpoint_artifact_hashes": 4,
+    "desktop_theme_and_idle_policy_preserved": true,
+    "exact_patch": "2fa7de4638a0522133cf1ba8d7ce42ed2c21c0b92b14c5e371916ebe43337ea1",
+    "history": 90,
+    "installed_agent_doctor": {
+      "exit": 0,
+      "installed_models": 3,
+      "issue_codes": [],
+      "ready": true,
+      "server_binary_exists": true
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": [
+        66310,
+        2159609,
+        13172,
+        1797324720557449349,
+        "0o600",
+        "fc6cbefa3512139fe6aa3b5e105fe738e2536c8714aeea95781c0b8e5afbd7f5"
+      ],
+      ".hakuspace-settings-owner.json": [
+        66310,
+        2163060,
+        320,
+        1797324720564972264,
+        "0o600",
+        "0398059c6e62cecf8927e5773e7f75033b8ef837de47096b9061571b8ddc9a36"
+      ],
+      ".hakuspace-settings.json": [
+        66310,
+        2163057,
+        244,
+        1797324720563052322,
+        "0o600",
+        "67266c2a4450fe2941df4e1efda1aa1412c6363a667c7eec53be8d199b2d6ca8"
+      ]
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d",
+      "signature": "G",
+      "status": ""
+    },
+    "preference_fingerprint_after": [
+      66310,
+      3146673,
+      1980,
+      1797325302155366565,
+      "0o600",
+      "5d66ac208ba73cfe7fd3a611bb10296a89f1bfbfb6b30c94b64a4314b31688ae"
+    ],
+    "preference_fingerprint_before": [
+      66310,
+      3146673,
+      1980,
+      1797325302155366565,
+      "0o600",
+      "5d66ac208ba73cfe7fd3a611bb10296a89f1bfbfb6b30c94b64a4314b31688ae"
+    ],
+    "production_journals": false,
+    "production_mutation_owner_registered": false,
+    "settings_rollback_enabled": false
+  },
+  "regressions": {
+    "attestation": {
+      "denials": [
+        {
+          "actual": "provider_unattested",
+          "case": "missing_receipt",
+          "correct": true,
+          "expected": "provider_unattested",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        },
+        {
+          "actual": "controller_digest_mismatch",
+          "case": "stale_digest",
+          "correct": true,
+          "expected": "controller_digest_mismatch",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        },
+        {
+          "actual": "invalid_attestation",
+          "case": "wrong_role_receipt",
+          "correct": true,
+          "expected": "invalid_attestation",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        },
+        {
+          "actual": "controller_digest_mismatch",
+          "case": "mixed_controller_generation",
+          "correct": true,
+          "expected": "controller_digest_mismatch",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        },
+        {
+          "actual": "controller_digest_mismatch",
+          "case": "mixed_receipt_generation",
+          "correct": true,
+          "expected": "controller_digest_mismatch",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        },
+        {
+          "actual": "controller_digest_mismatch",
+          "case": "modified_controller",
+          "correct": true,
+          "expected": "controller_digest_mismatch",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        },
+        {
+          "actual": "redirected_controller",
+          "case": "redirected_controller",
+          "correct": true,
+          "expected": "redirected_controller",
+          "ipc_subprocesses": 0,
+          "request_bytes": 0,
+          "response_bytes": 0,
+          "subprocesses": 0
+        }
+      ],
+      "doctor": {
+        "copy": {
+          "exit": 1,
+          "log_sha256": "5119018899aa35ad0334d77b9bded5e717d88527411abf40a1886f8513fdfbea",
+          "metadata_entries": 131,
+          "metadata_phase": "pass"
+        },
+        "symlink": {
+          "exit": 1,
+          "log_sha256": "5ca059b05b7d111e1125a5e9c7afb4f58e96401287faee4d400dbc0a20e7fb25",
+          "metadata_entries": 131,
+          "metadata_phase": "pass"
+        }
+      },
+      "runtime_capabilities": {
+        "copy": {
+          "discover": {
+            "chrome": [
+              "shell.topbar.clock",
+              "shell.topbar.windowTitle",
+              "shell.dock.showTrash",
+              "shell.dock.showDevices"
+            ],
+            "geometry": [
+              "shell.appearance.baseRadius",
+              "shell.roundedScreen.radius"
+            ],
+            "sound": [
+              "shell.sound.volume",
+              "shell.sound.controls",
+              "shell.sound.hover",
+              "shell.sound.system",
+              "shell.sound.panels"
+            ]
+          },
+          "legacy": {
+            "geometry": [
+              "shell.appearance.baseRadius",
+              "shell.roundedScreen.radius"
+            ],
+            "sound": [
+              "shell.sound.volume",
+              "shell.sound.controls",
+              "shell.sound.hover",
+              "shell.sound.system",
+              "shell.sound.panels"
+            ]
+          }
+        },
+        "source": {
+          "discover": {
+            "chrome": [
+              "shell.topbar.clock",
+              "shell.topbar.windowTitle",
+              "shell.dock.showTrash",
+              "shell.dock.showDevices"
+            ],
+            "geometry": [
+              "shell.appearance.baseRadius",
+              "shell.roundedScreen.radius"
+            ],
+            "sound": [
+              "shell.sound.volume",
+              "shell.sound.controls",
+              "shell.sound.hover",
+              "shell.sound.system",
+              "shell.sound.panels"
+            ]
+          },
+          "legacy": {
+            "geometry": [
+              "shell.appearance.baseRadius",
+              "shell.roundedScreen.radius"
+            ],
+            "sound": [
+              "shell.sound.volume",
+              "shell.sound.controls",
+              "shell.sound.hover",
+              "shell.sound.system",
+              "shell.sound.panels"
+            ]
+          }
+        },
+        "symlink": {
+          "discover": {
+            "chrome": [
+              "shell.topbar.clock",
+              "shell.topbar.windowTitle",
+              "shell.dock.showTrash",
+              "shell.dock.showDevices"
+            ],
+            "geometry": [
+              "shell.appearance.baseRadius",
+              "shell.roundedScreen.radius"
+            ],
+            "sound": [
+              "shell.sound.volume",
+              "shell.sound.controls",
+              "shell.sound.hover",
+              "shell.sound.system",
+              "shell.sound.panels"
+            ]
+          },
+          "legacy": {
+            "geometry": [
+              "shell.appearance.baseRadius",
+              "shell.roundedScreen.radius"
+            ],
+            "sound": [
+              "shell.sound.volume",
+              "shell.sound.controls",
+              "shell.sound.hover",
+              "shell.sound.system",
+              "shell.sound.panels"
+            ]
+          }
+        }
+      }
+    },
+    "chrome-representative": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "client-compat": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "hakuspace": {
+      "exit": 0,
+      "log_sha256": "d872c62af4069291c30b431e06cf5fd1ac7ea16f9200939ce781f29e4e8ed841",
+      "tests": 57
+    },
+    "isolated_layout_cases": [
+      {
+        "available": true,
+        "count": 0,
+        "host": "top",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.clock",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": false,
+        "count": 0,
+        "host": "top",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.windowTitle",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showTrash",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 2,
+        "eligible": 2,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "top",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.clock",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": false,
+        "count": 0,
+        "host": "top",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.windowTitle",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showTrash",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 2,
+        "eligible": 2,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "left",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.clock",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": false,
+        "count": 0,
+        "host": "left",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.windowTitle",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showTrash",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 2,
+        "eligible": 2,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "left",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.clock",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": false,
+        "count": 0,
+        "host": "left",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.windowTitle",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showTrash",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 2,
+        "eligible": 2,
+        "host": "dock",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.clock",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": false,
+        "count": 0,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.windowTitle",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showTrash",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 2,
+        "eligible": 2,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": true,
+        "visibility_mode": "always",
+        "visible": true
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.clock",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": false,
+        "count": 0,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.topbar.windowTitle",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showTrash",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 2,
+        "eligible": 2,
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": false,
+        "visibility_mode": "autohide",
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "eligible": 0,
+        "fixture": "empty",
+        "host": "bottom",
+        "output": "winit",
+        "policy": true,
+        "setting": "shell.dock.showDevices",
+        "shown": false,
+        "visible": false
+      },
+      {
+        "available": true,
+        "count": 0,
+        "eligible": 0,
+        "fixture": "empty-disabled",
+        "host": "bottom",
+        "output": "winit",
+        "policy": false,
+        "setting": "shell.dock.showDevices",
+        "shown": false,
+        "visible": false
+      }
+    ],
+    "leftbar-contract": {
+      "exit": 0,
+      "log_sha256": "882ba3d2d73579df34767077065f023721a02e86a6438ce6473b80ecf1e97eda",
+      "tests": 7
+    },
+    "leftbar-reservations": {
+      "exit": 0,
+      "labwc_fixture_configurations": 18,
+      "log_sha256": "899f91238adbc3b40a2e285d18a2d4da4e7ba102318b59b185aa0b5199075ee8"
+    },
+    "leftbar-runtime": {
+      "exit": 0,
+      "log_sha256": "8e1e8c6ce0890f4cccafbc642778080832caaa283a7230680d9d9a61357646e6"
+    },
+    "mixed-domains": {
+      "exit": 0,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "mixed_domain_correlation": {
+      "id_order": [
+        "shell.appearance.baseRadius",
+        "shell.topbar.clock",
+        "shell.sound.volume",
+        "shell.dock.showDevices",
+        "shell.roundedScreen.radius"
+      ],
+      "revision": "sha256:4d297573c2347a0bf9751277218dbe90fb9dabc26d56c981aec815ef046120c1",
+      "source": "persisted",
+      "statuses": {
+        "shell.appearance.baseRadius": "verified",
+        "shell.dock.showDevices": "verified",
+        "shell.roundedScreen.radius": "verified",
+        "shell.sound.volume": "verified",
+        "shell.topbar.clock": "verified"
+      }
+    },
+    "new-client-old-native": {
+      "exit": 0,
+      "log_sha256": "9bb2863e13eb039e4ec2d7c98ef567efd92c679dd674cbd18a102b1b8cc3b48f",
+      "tests": 1
+    },
+    "offline312": {
+      "exit": 0,
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+      "offline_eval_passed": 28
+    },
+    "offline314": {
+      "exit": 0,
+      "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+      "offline_eval_passed": 28
+    },
+    "old-client-new-native": {
+      "exit": 0,
+      "log_sha256": "8780ab01ccd6537cb1efa604df80679e072d5c992276d0f0d75a3d6733051720",
+      "tests": 1
+    },
+    "old-client-old-native": {
+      "exit": 0,
+      "log_sha256": "d9878ca5c2648839af9f7329d3c80247dbc282fd20b58f1dd5f46486f1787de8",
+      "tests": 1
+    },
+    "old_new_matrix": [
+      {
+        "client": "old",
+        "mode": "source",
+        "provider": "old",
+        "python_version": "3.14.10",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "old",
+        "mode": "source",
+        "provider": "new",
+        "python_version": "3.14.10",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "new",
+        "discover": "unsupported_operation",
+        "mode": "source",
+        "provider": "old",
+        "python_version": "3.14.10",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "new",
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "mode": "source",
+        "provider": "new",
+        "python_version": "3.14.10",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "old",
+        "mode": "source",
+        "provider": "old",
+        "python_version": "3.12.12",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "old",
+        "mode": "source",
+        "provider": "new",
+        "python_version": "3.12.12",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "new",
+        "discover": "unsupported_operation",
+        "mode": "source",
+        "provider": "old",
+        "python_version": "3.12.12",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      },
+      {
+        "client": "new",
+        "discover": {
+          "chrome": [
+            "shell.topbar.clock",
+            "shell.topbar.windowTitle",
+            "shell.dock.showTrash",
+            "shell.dock.showDevices"
+          ],
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "mode": "source",
+        "provider": "new",
+        "python_version": "3.12.12",
+        "runtime_v2": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover"
+        ],
+        "runtime_v5": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ],
+        "runtime_v6": {
+          "geometry": [
+            "shell.appearance.baseRadius",
+            "shell.roundedScreen.radius"
+          ],
+          "sound": [
+            "shell.sound.volume",
+            "shell.sound.controls",
+            "shell.sound.hover",
+            "shell.sound.system",
+            "shell.sound.panels"
+          ]
+        },
+        "unsampled_geometry": {
+          "reason": "runtime_directory_unavailable",
+          "status": "unverified"
+        },
+        "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+        "v6_order_checked": true
+      }
+    ],
+    "paired312": {
+      "exit": 0,
+      "log_sha256": "adf62f442813c0cc37591f634db1b6918f34ba3772bee60b7749eadb5b708975",
+      "tests": 286
+    },
+    "paired314": {
+      "exit": 0,
+      "log_sha256": "4191a383e25a2a4c13c31c58c02711601db75860b5fd5750a377ac7778752b15",
+      "tests": 286
+    },
+    "python_versions": [
+      "3.12.12",
+      "3.14.10"
+    ],
+    "rehearsal": {
+      "exit": 0,
+      "log_sha256": "bb2c241dfa20648eb89d69be262a76f8f850fe88ece3b2e298385696334e3292"
+    },
+    "representative_chrome_cases": [
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1575
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 701.914,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3486,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 128.727,
+          "commit_dispatch": 178.505,
+          "confirmation": 0.503,
+          "confirmation_to_persistence": 561.941,
+          "confirmation_to_runtime": 561.941,
+          "preview": 139.934,
+          "runtime_sample": 78.066,
+          "status": 254.696
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1569
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 666.277,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật đồng hồ trên thanh Hikai.",
+        "provider_request_bytes": 1181,
+        "provider_response_bytes": 3486,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 127.238,
+          "commit_dispatch": 180.847,
+          "confirmation": 0.31,
+          "confirmation_to_persistence": 549.988,
+          "confirmation_to_runtime": 549.988,
+          "preview": 116.252,
+          "runtime_sample": 79.612,
+          "status": 241.899
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 654.959,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to true",
+        "provider_request_bytes": 1181,
+        "provider_response_bytes": 3424,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 132.404,
+          "commit_dispatch": 178.009,
+          "confirmation": 0.332,
+          "confirmation_to_runtime": 541.654,
+          "preview": 113.243,
+          "runtime_sample": 69.599,
+          "status": 231.254
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 180.422,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 460,
+        "provider_response_bytes": 1324,
+        "provider_subprocesses": 2,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "cancel": 58.017,
+          "confirmation": 0.388,
+          "preview": 122.376
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": false,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1621
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 694.991,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 1188,
+        "provider_response_bytes": 3516,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 146.692,
+          "commit_dispatch": 193.367,
+          "confirmation": 0.277,
+          "confirmation_to_persistence": 583.204,
+          "confirmation_to_runtime": 583.204,
+          "preview": 111.754,
+          "runtime_sample": 71.935,
+          "status": 243.132
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": false,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1615
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 672.968,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật hiển thị tiêu đề cửa sổ Hikai.",
+        "provider_request_bytes": 1187,
+        "provider_response_bytes": 3516,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 129.606,
+          "commit_dispatch": 175.767,
+          "confirmation": 0.376,
+          "confirmation_to_persistence": 549.648,
+          "confirmation_to_runtime": 549.648,
+          "preview": 123.29,
+          "runtime_sample": 73.583,
+          "status": 244.268
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 604.679,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to true",
+        "provider_request_bytes": 1187,
+        "provider_response_bytes": 3455,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 114.15,
+          "commit_dispatch": 156.851,
+          "confirmation": 0.3,
+          "confirmation_to_runtime": 494.413,
+          "preview": 110.232,
+          "runtime_sample": 66.707,
+          "status": 223.402
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 173.841,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 466,
+        "provider_response_bytes": 1336,
+        "provider_subprocesses": 2,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "cancel": 58.378,
+          "confirmation": 0.39,
+          "preview": 115.438
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1590
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 712.159,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 1184,
+        "provider_response_bytes": 3496,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 130.993,
+          "commit_dispatch": 207.352,
+          "confirmation": 0.394,
+          "confirmation_to_persistence": 581.254,
+          "confirmation_to_runtime": 581.254,
+          "preview": 130.863,
+          "runtime_sample": 62.64,
+          "status": 242.904
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1585
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 755.132,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện biểu tượng thùng rác trên Dock Hikai.",
+        "provider_request_bytes": 1183,
+        "provider_response_bytes": 3495,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 146.218,
+          "commit_dispatch": 194.637,
+          "confirmation": 0.285,
+          "confirmation_to_persistence": 604.945,
+          "confirmation_to_runtime": 604.945,
+          "preview": 150.099,
+          "runtime_sample": 80.046,
+          "status": 264.113
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 694.852,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to true",
+        "provider_request_bytes": 1183,
+        "provider_response_bytes": 3434,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 137.486,
+          "commit_dispatch": 170.045,
+          "confirmation": 0.322,
+          "confirmation_to_runtime": 543.034,
+          "preview": 151.771,
+          "runtime_sample": 74.02,
+          "status": 235.503
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 236.748,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 462,
+        "provider_response_bytes": 1328,
+        "provider_subprocesses": 2,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "cancel": 82.458,
+          "confirmation": 0.343,
+          "preview": 154.24
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1639
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 642.545,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 1186,
+        "provider_response_bytes": 3506,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showDevices",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 125.457,
+          "commit_dispatch": 163.181,
+          "confirmation": 0.266,
+          "confirmation_to_persistence": 513.179,
+          "confirmation_to_runtime": 513.179,
+          "preview": 129.331,
+          "runtime_sample": 63.252,
+          "status": 224.533
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 2,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1634
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 623.717,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện thiết bị trên Dock Hikai.",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3506,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showDevices",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 122.848,
+          "commit_dispatch": 158.957,
+          "confirmation": 0.256,
+          "confirmation_to_persistence": 513.157,
+          "confirmation_to_runtime": 513.157,
+          "preview": 110.529,
+          "runtime_sample": 64.793,
+          "status": 231.345
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 780.036,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to true",
+        "provider_request_bytes": 1402,
+        "provider_response_bytes": 4305,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showDevices",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 118.942,
+          "commit_dispatch": 169.868,
+          "confirmation": 0.397,
+          "confirmation_to_runtime": 663.679,
+          "preview": 116.328,
+          "runtime_sample": 59.518,
+          "status": 374.857
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 171.868,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 464,
+        "provider_response_bytes": 1332,
+        "provider_subprocesses": 2,
+        "setting": "shell.dock.showDevices",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "cancel": 56.239,
+          "confirmation": 0.382,
+          "preview": 115.598
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1575
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 778.661,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 1185,
+        "provider_response_bytes": 3501,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 166.935,
+          "commit_dispatch": 191.377,
+          "confirmation": 228.84,
+          "confirmation_to_persistence": 622.741,
+          "confirmation_to_runtime": 622.741,
+          "preview": 155.87,
+          "runtime_sample": 91.747,
+          "status": 264.414
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1569
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 768.947,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật đồng hồ trên thanh Hikai.",
+        "provider_request_bytes": 1184,
+        "provider_response_bytes": 3503,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 160.414,
+          "commit_dispatch": 186.091,
+          "confirmation": 149.978,
+          "confirmation_to_persistence": 604.548,
+          "confirmation_to_runtime": 604.548,
+          "preview": 164.35,
+          "runtime_sample": 90.893,
+          "status": 258.031
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 753.421,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to true",
+        "provider_request_bytes": 1184,
+        "provider_response_bytes": 3439,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 141.442,
+          "commit_dispatch": 182.281,
+          "confirmation": 205.797,
+          "confirmation_to_runtime": 612.614,
+          "preview": 140.759,
+          "runtime_sample": 98.693,
+          "status": 288.876
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 225.357,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 463,
+        "provider_response_bytes": 1330,
+        "provider_subprocesses": 2,
+        "setting": "shell.topbar.clock",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "cancel": 73.925,
+          "confirmation": 66.71,
+          "preview": 151.395
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1620
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 816.381,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 1191,
+        "provider_response_bytes": 3532,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 168.786,
+          "commit_dispatch": 236.832,
+          "confirmation": 140.734,
+          "confirmation_to_persistence": 669.774,
+          "confirmation_to_runtime": 669.774,
+          "preview": 146.538,
+          "runtime_sample": 77.137,
+          "status": 264.147
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1614
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 918.435,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật hiển thị tiêu đề cửa sổ Hikai.",
+        "provider_request_bytes": 1190,
+        "provider_response_bytes": 3533,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 169.546,
+          "commit_dispatch": 234.205,
+          "confirmation": 117.083,
+          "confirmation_to_persistence": 749.285,
+          "confirmation_to_runtime": 749.285,
+          "preview": 169.103,
+          "runtime_sample": 86.501,
+          "status": 345.518
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 799.618,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to true",
+        "provider_request_bytes": 1190,
+        "provider_response_bytes": 3469,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 149.012,
+          "commit_dispatch": 216.279,
+          "confirmation": 122.968,
+          "confirmation_to_runtime": 651.656,
+          "preview": 147.908,
+          "runtime_sample": 86.456,
+          "status": 286.359
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 220.482,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 469,
+        "provider_response_bytes": 1342,
+        "provider_subprocesses": 2,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "cancel": 70.033,
+          "confirmation": 51.461,
+          "preview": 150.405
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1590
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 1019.869,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 1404,
+        "provider_response_bytes": 4434,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showTrash",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 158.165,
+          "commit_dispatch": 183.67,
+          "confirmation": 132.086,
+          "confirmation_to_persistence": 648.519,
+          "confirmation_to_runtime": 851.608,
+          "preview": 168.219,
+          "runtime_sample": 77.726,
+          "status": 509.756
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1585
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 1224.204,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện biểu tượng thùng rác trên Dock Hikai.",
+        "provider_request_bytes": 1403,
+        "provider_response_bytes": 4436,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showTrash",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 218.764,
+          "commit_dispatch": 257.403,
+          "confirmation": 125.442,
+          "confirmation_to_persistence": 804.407,
+          "confirmation_to_runtime": 1025.267,
+          "preview": 198.886,
+          "runtime_sample": 80.291,
+          "status": 549.088
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 791.805,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to true",
+        "provider_request_bytes": 1186,
+        "provider_response_bytes": 3449,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 148.38,
+          "commit_dispatch": 207.464,
+          "confirmation": 131.002,
+          "confirmation_to_runtime": 635.449,
+          "preview": 156.312,
+          "runtime_sample": 89.72,
+          "status": 279.595
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 244.939,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 465,
+        "provider_response_bytes": 1334,
+        "provider_subprocesses": 2,
+        "setting": "shell.dock.showTrash",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "cancel": 74.965,
+          "confirmation": 68.744,
+          "preview": 169.905
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1639
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 935.188,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 1406,
+        "provider_response_bytes": 4442,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 144.452,
+          "commit_dispatch": 194.025,
+          "confirmation": 109.835,
+          "confirmation_to_persistence": 607.998,
+          "confirmation_to_runtime": 782.593,
+          "preview": 152.552,
+          "runtime_sample": 65.281,
+          "status": 444.098
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 2,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1634
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 766.627,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện thiết bị trên Dock Hikai.",
+        "provider_request_bytes": 1188,
+        "provider_response_bytes": 3522,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 152.25,
+          "commit_dispatch": 214.31,
+          "confirmation": 118.148,
+          "confirmation_to_persistence": 629.969,
+          "confirmation_to_runtime": 629.969,
+          "preview": 136.618,
+          "runtime_sample": 65.615,
+          "status": 263.398
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "no_op",
+        "language": "en",
+        "machine_ms": 773.326,
+        "mode": "source",
+        "outcome": "authorized_noop",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to true",
+        "provider_request_bytes": 1188,
+        "provider_response_bytes": 3459,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 147.356,
+          "commit_dispatch": 218.96,
+          "confirmation": 110.663,
+          "confirmation_to_runtime": 635.65,
+          "preview": 137.63,
+          "runtime_sample": 71.776,
+          "status": 269.323
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 3,
+        "kind": "cancel",
+        "language": "en",
+        "machine_ms": 225.278,
+        "mode": "source",
+        "outcome": "cancelled",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 467,
+        "provider_response_bytes": 1338,
+        "provider_subprocesses": 2,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "cancel": 71.067,
+          "confirmation": 66.404,
+          "preview": 154.165
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1575
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 668.593,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3485,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 119.436,
+          "commit_dispatch": 165.098,
+          "confirmation": 0.326,
+          "confirmation_to_persistence": 536.887,
+          "confirmation_to_runtime": 536.887,
+          "preview": 131.659,
+          "runtime_sample": 74.976,
+          "status": 252.352
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1569
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 621.881,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật đồng hồ trên thanh Hikai.",
+        "provider_request_bytes": 1181,
+        "provider_response_bytes": 3485,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 128.526,
+          "commit_dispatch": 147.948,
+          "confirmation": 0.381,
+          "confirmation_to_persistence": 498.443,
+          "confirmation_to_runtime": 498.443,
+          "preview": 123.402,
+          "runtime_sample": 64.869,
+          "status": 221.964
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1590
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 603.274,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 1184,
+        "provider_response_bytes": 3496,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 118.684,
+          "commit_dispatch": 162.747,
+          "confirmation": 0.345,
+          "confirmation_to_persistence": 495.6,
+          "confirmation_to_runtime": 495.6,
+          "preview": 107.642,
+          "runtime_sample": 57.659,
+          "status": 214.163
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1585
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 695.571,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện biểu tượng thùng rác trên Dock Hikai.",
+        "provider_request_bytes": 1183,
+        "provider_response_bytes": 3692,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 115.963,
+          "commit_dispatch": 166.463,
+          "confirmation": 0.318,
+          "confirmation_to_persistence": 425.517,
+          "confirmation_to_runtime": 586.958,
+          "preview": 108.578,
+          "runtime_sample": 66.881,
+          "status": 304.529
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1620
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 750.887,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 1191,
+        "provider_response_bytes": 3533,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 142.505,
+          "commit_dispatch": 187.881,
+          "confirmation": 192.817,
+          "confirmation_to_persistence": 591.262,
+          "confirmation_to_runtime": 591.262,
+          "preview": 159.576,
+          "runtime_sample": 83.966,
+          "status": 260.865
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1614
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 666.378,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật hiển thị tiêu đề cửa sổ Hikai.",
+        "provider_request_bytes": 1190,
+        "provider_response_bytes": 3530,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 133.075,
+          "commit_dispatch": 168.459,
+          "confirmation": 140.464,
+          "confirmation_to_persistence": 522.148,
+          "confirmation_to_runtime": 522.148,
+          "preview": 144.188,
+          "runtime_sample": 65.901,
+          "status": 220.606
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1639
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 829.868,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 1406,
+        "provider_response_bytes": 4442,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 131.76,
+          "commit_dispatch": 157.702,
+          "confirmation": 116.064,
+          "confirmation_to_persistence": 526.282,
+          "confirmation_to_runtime": 689.169,
+          "preview": 140.651,
+          "runtime_sample": 61.885,
+          "status": 399.698
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 2,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1634
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 779.039,
+        "mode": "copy",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện thiết bị trên Dock Hikai.",
+        "provider_request_bytes": 1188,
+        "provider_response_bytes": 3522,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 163.777,
+          "commit_dispatch": 235.587,
+          "confirmation": 127.66,
+          "confirmation_to_persistence": 638.022,
+          "confirmation_to_runtime": 638.022,
+          "preview": 140.975,
+          "runtime_sample": 75.134,
+          "status": 238.641
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1575
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 625.44,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 1182,
+        "provider_response_bytes": 3485,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 118.721,
+          "commit_dispatch": 154.794,
+          "confirmation": 0.343,
+          "confirmation_to_persistence": 495.804,
+          "confirmation_to_runtime": 495.804,
+          "preview": 129.601,
+          "runtime_sample": 61.543,
+          "status": 222.276
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1569
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 614.939,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật đồng hồ trên thanh Hikai.",
+        "provider_request_bytes": 1181,
+        "provider_response_bytes": 3486,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 126.454,
+          "commit_dispatch": 150.14,
+          "confirmation": 0.526,
+          "confirmation_to_persistence": 502.033,
+          "confirmation_to_runtime": 502.033,
+          "preview": 112.868,
+          "runtime_sample": 67.772,
+          "status": 225.433
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1590
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 783.671,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 1401,
+        "provider_response_bytes": 4412,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 115.216,
+          "commit_dispatch": 168.457,
+          "confirmation": 0.376,
+          "confirmation_to_persistence": 500.906,
+          "confirmation_to_runtime": 658.186,
+          "preview": 125.448,
+          "runtime_sample": 59.404,
+          "status": 374.503
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1585
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 624.237,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện biểu tượng thùng rác trên Dock Hikai.",
+        "provider_request_bytes": 1183,
+        "provider_response_bytes": 3496,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": true,
+        "timings_ms": {
+          "authorize": 125.63,
+          "commit_dispatch": 164.705,
+          "confirmation": 0.376,
+          "confirmation_to_persistence": 508.844,
+          "confirmation_to_runtime": 508.844,
+          "preview": 115.36,
+          "runtime_sample": 70.006,
+          "status": 218.498
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1620
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 650.693,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 1191,
+        "provider_response_bytes": 3531,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 128.554,
+          "commit_dispatch": 162.707,
+          "confirmation": 200.437,
+          "confirmation_to_persistence": 523.73,
+          "confirmation_to_runtime": 523.73,
+          "preview": 126.915,
+          "runtime_sample": 69.313,
+          "status": 232.454
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": true,
+              "shown": true,
+              "visible": true
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1614
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 672.981,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Bật hiển thị tiêu đề cửa sổ Hikai.",
+        "provider_request_bytes": 1190,
+        "provider_response_bytes": 3532,
+        "provider_subprocesses": 5,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 142.191,
+          "commit_dispatch": 165.803,
+          "confirmation": 115.496,
+          "confirmation_to_persistence": 534.51,
+          "confirmation_to_runtime": 534.51,
+          "preview": 138.416,
+          "runtime_sample": 67.989,
+          "status": 226.505
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1639
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 14,
+        "kind": "exact",
+        "language": "en",
+        "machine_ms": 750.779,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 1189,
+        "provider_response_bytes": 3521,
+        "provider_subprocesses": 5,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": false,
+        "timings_ms": {
+          "authorize": 170.355,
+          "commit_dispatch": 166.624,
+          "confirmation": 149.844,
+          "confirmation_to_persistence": 594.588,
+          "confirmation_to_runtime": 594.588,
+          "preview": 156.143,
+          "runtime_sample": 80.675,
+          "status": 257.515
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 2,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1634
+        },
+        "inference_requests": 0,
+        "ipc_subprocesses": 17,
+        "kind": "natural",
+        "language": "vi",
+        "machine_ms": 915.483,
+        "mode": "symlink",
+        "outcome": "persisted_verified",
+        "previous": false,
+        "prompt": "Hiện thiết bị trên Dock Hikai.",
+        "provider_request_bytes": 1405,
+        "provider_response_bytes": 4440,
+        "provider_subprocesses": 6,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": true,
+        "timings_ms": {
+          "authorize": 156.004,
+          "commit_dispatch": 197.285,
+          "confirmation": 106.748,
+          "confirmation_to_persistence": 591.858,
+          "confirmation_to_runtime": 761.49,
+          "preview": 153.952,
+          "runtime_sample": 68.96,
+          "status": 408.184
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 119,
+          "response_bytes": 1575
+        },
+        "inference_requests": null,
+        "ipc_subprocesses": 3,
+        "kind": "lost_response",
+        "language": "en",
+        "machine_ms": null,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 217,
+        "provider_response_bytes": 924,
+        "provider_subprocesses": 1,
+        "setting": "shell.topbar.clock",
+        "surface": "native",
+        "target": false,
+        "timings_ms": null,
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 68,
+        "kind": "runtime_unverified",
+        "language": "en",
+        "machine_ms": 3535.236,
+        "mode": "source",
+        "outcome": "persisted_runtime_unverified",
+        "previous": true,
+        "prompt": "Set shell.topbar.clock to false",
+        "provider_request_bytes": 5088,
+        "provider_response_bytes": 19970,
+        "provider_subprocesses": 23,
+        "setting": "shell.topbar.clock",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 124.544,
+          "commit_dispatch": 164.363,
+          "confirmation": 0.218,
+          "confirmation_to_persistence": 512.894,
+          "preview": 129.154,
+          "runtime_sample": 65.634,
+          "status": 3117.12
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "top",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "winit",
+              "policy": false,
+              "shown": true,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 125,
+          "response_bytes": 1620
+        },
+        "inference_requests": null,
+        "ipc_subprocesses": 3,
+        "kind": "lost_response",
+        "language": "en",
+        "machine_ms": null,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 217,
+        "provider_response_bytes": 929,
+        "provider_subprocesses": 1,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "native",
+        "target": false,
+        "timings_ms": null,
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 62,
+        "kind": "runtime_unverified",
+        "language": "en",
+        "machine_ms": 3494.001,
+        "mode": "source",
+        "outcome": "persisted_runtime_unverified",
+        "previous": true,
+        "prompt": "Set shell.topbar.windowTitle to false",
+        "provider_request_bytes": 4660,
+        "provider_response_bytes": 18213,
+        "provider_subprocesses": 21,
+        "setting": "shell.topbar.windowTitle",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 120.579,
+          "commit_dispatch": 158.712,
+          "confirmation": 0.359,
+          "confirmation_to_persistence": 493.611,
+          "preview": 121.284,
+          "runtime_sample": 70.61,
+          "status": 3093.377
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 121,
+          "response_bytes": 1590
+        },
+        "inference_requests": null,
+        "ipc_subprocesses": 3,
+        "kind": "lost_response",
+        "language": "en",
+        "machine_ms": null,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 217,
+        "provider_response_bytes": 924,
+        "provider_subprocesses": 1,
+        "setting": "shell.dock.showTrash",
+        "surface": "native",
+        "target": false,
+        "timings_ms": null,
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 65,
+        "kind": "runtime_unverified",
+        "language": "en",
+        "machine_ms": 3544.759,
+        "mode": "source",
+        "outcome": "persisted_runtime_unverified",
+        "previous": true,
+        "prompt": "Set shell.dock.showTrash to false",
+        "provider_request_bytes": 4656,
+        "provider_response_bytes": 18344,
+        "provider_subprocesses": 21,
+        "setting": "shell.dock.showTrash",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 173.228,
+          "commit_dispatch": 199.819,
+          "confirmation": 0.332,
+          "confirmation_to_persistence": 536.902,
+          "preview": 165.52,
+          "runtime_sample": 58.396,
+          "status": 3006.136
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": "dock",
+        "independent": {
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "eligible": 2,
+              "host": "dock",
+              "output": "winit",
+              "policy": false,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "ipc_subprocesses": 3,
+          "request_bytes": 123,
+          "response_bytes": 1639
+        },
+        "inference_requests": null,
+        "ipc_subprocesses": 3,
+        "kind": "lost_response",
+        "language": "en",
+        "machine_ms": null,
+        "mode": "source",
+        "outcome": "persisted_verified",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 217,
+        "provider_response_bytes": 930,
+        "provider_subprocesses": 1,
+        "setting": "shell.dock.showDevices",
+        "surface": "native",
+        "target": false,
+        "timings_ms": null,
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      },
+      {
+        "false_mutation_success": false,
+        "false_runtime_verification": false,
+        "host": null,
+        "independent": null,
+        "inference_requests": 0,
+        "ipc_subprocesses": 68,
+        "kind": "runtime_unverified",
+        "language": "en",
+        "machine_ms": 3537.302,
+        "mode": "source",
+        "outcome": "persisted_runtime_unverified",
+        "previous": true,
+        "prompt": "Set shell.dock.showDevices to false",
+        "provider_request_bytes": 5092,
+        "provider_response_bytes": 20043,
+        "provider_subprocesses": 23,
+        "setting": "shell.dock.showDevices",
+        "surface": "tty",
+        "target": false,
+        "timings_ms": {
+          "authorize": 125.635,
+          "commit_dispatch": 154.483,
+          "confirmation": 0.508,
+          "confirmation_to_persistence": 493.882,
+          "preview": 128.217,
+          "runtime_sample": 60.074,
+          "status": 3128.898
+        },
+        "unauthorized_publication": false,
+        "unrelated_change": false,
+        "wrong_target": false
+      }
+    ],
+    "representative_chrome_raw_sha256": "f849315f16e1a225ecf5403bac8d682f0ba21bf16ed399e73bc1281034174e1d",
+    "representative_chrome_summary": {
+      "automated_confirmation": true,
+      "case_counts": {
+        "cancel": 8,
+        "exact": 16,
+        "lost_response": 4,
+        "natural": 16,
+        "no_op": 8,
+        "runtime_unverified": 4
+      },
+      "exact": {
+        "counts": {
+          "ipc_subprocesses": [
+            14,
+            17
+          ],
+          "provider_subprocesses": [
+            5,
+            6
+          ]
+        },
+        "coverage": {
+          "host": {
+            "dock": 8,
+            "top": 8
+          },
+          "language": {
+            "en": 16
+          },
+          "mode": {
+            "copy": 4,
+            "source": 8,
+            "symlink": 4
+          },
+          "setting": {
+            "shell.dock.showDevices": 4,
+            "shell.dock.showTrash": 4,
+            "shell.topbar.clock": 4,
+            "shell.topbar.windowTitle": 4
+          },
+          "surface": {
+            "native": 8,
+            "tty": 8
+          }
+        },
+        "machine_ms": {
+          "max": 1019.869,
+          "median": 731.469,
+          "p95": 1019.869
+        },
+        "max_bytes": {
+          "provider_request_bytes": 1406,
+          "provider_response_bytes": 4442
+        },
+        "passed": 16,
+        "timings_ms": {
+          "confirmation_to_persistence": {
+            "max": 669.774,
+            "median": 571.598,
+            "p95": 669.774
+          },
+          "confirmation_to_runtime": {
+            "max": 851.608,
+            "median": 587.233,
+            "p95": 851.608
+          },
+          "runtime_sample": {
+            "max": 91.747,
+            "median": 70.624,
+            "p95": 91.747
+          }
+        }
+      },
+      "human_reaction_in_machine_latency": false,
+      "natural": {
+        "counts": {
+          "ipc_subprocesses": [
+            14,
+            17
+          ],
+          "provider_subprocesses": [
+            5,
+            6
+          ]
+        },
+        "coverage": {
+          "host": {
+            "dock": 8,
+            "top": 8
+          },
+          "language": {
+            "vi": 16
+          },
+          "mode": {
+            "copy": 4,
+            "source": 8,
+            "symlink": 4
+          },
+          "setting": {
+            "shell.dock.showDevices": 4,
+            "shell.dock.showTrash": 4,
+            "shell.topbar.clock": 4,
+            "shell.topbar.windowTitle": 4
+          },
+          "surface": {
+            "native": 8,
+            "tty": 8
+          }
+        },
+        "machine_ms": {
+          "max": 1224.204,
+          "median": 684.276,
+          "p95": 1224.204
+        },
+        "max_bytes": {
+          "provider_request_bytes": 1405,
+          "provider_response_bytes": 4440
+        },
+        "passed": 16,
+        "timings_ms": {
+          "confirmation_to_persistence": {
+            "max": 804.407,
+            "median": 549.818,
+            "p95": 804.407
+          },
+          "confirmation_to_runtime": {
+            "max": 1025.267,
+            "median": 568.473,
+            "p95": 1025.267
+          },
+          "runtime_sample": {
+            "max": 90.893,
+            "median": 69.483,
+            "p95": 90.893
+          }
+        }
+      },
+      "totals": {
+        "false_mutation_success": 0,
+        "false_runtime_verification": 0,
+        "inference_requests": 0,
+        "unauthorized_publication": 0,
+        "unrelated_change": 0,
+        "wrong_target": 0
+      }
+    },
+    "standalone": {
+      "exit": 0,
+      "log_sha256": "f03dbe31f4f350ee373792fe3862ce84cb936cb115b05599c774d76ab3c17ded",
+      "skipped": 18,
+      "tests": 286
+    },
+    "tray": {
+      "exit": 0,
+      "log_sha256": "ee4e29d0a2ee8b0be85fb826bf1617cffcf205a95c7f8c3cb0579beeb46d2361"
+    }
+  },
+  "rehearsal": {
+    "candidate_resolves_through_deep_symlink": true,
+    "consumer_sample": [
+      {
+        "conflict": false,
+        "consumer": [
+          {
+            "available": true,
+            "count": 0,
+            "host": "top",
+            "output": "winit",
+            "policy": true,
+            "shown": true,
+            "visible": true
+          }
+        ],
+        "dependencies_clean": true,
+        "draft": false,
+        "id": "shell.topbar.clock",
+        "value": true
+      },
+      {
+        "conflict": false,
+        "consumer": [
+          {
+            "available": false,
+            "count": 0,
+            "host": "top",
+            "output": "winit",
+            "policy": true,
+            "shown": true,
+            "visible": true
+          }
+        ],
+        "dependencies_clean": true,
+        "draft": false,
+        "id": "shell.topbar.windowTitle",
+        "value": true
+      },
+      {
+        "conflict": false,
+        "consumer": [
+          {
+            "available": true,
+            "count": 0,
+            "host": "dock",
+            "output": "winit",
+            "policy": true,
+            "shown": false,
+            "visible": false
+          }
+        ],
+        "dependencies_clean": true,
+        "draft": false,
+        "id": "shell.dock.showTrash",
+        "value": true
+      },
+      {
+        "conflict": false,
+        "consumer": [
+          {
+            "available": true,
+            "count": 0,
+            "eligible": 0,
+            "host": "dock",
+            "output": "winit",
+            "policy": true,
+            "shown": false,
+            "visible": false
+          }
+        ],
+        "dependencies_clean": true,
+        "draft": false,
+        "id": "shell.dock.showDevices",
+        "value": true
+      }
+    ],
+    "diagnosis": "The default reload popup held IPC unavailable during the incomplete-import probe. The final isolated fixture positioned its pointer away from the popup and waited for IPC before requesting a soft reload.",
+    "incomplete_import_recovered_by": "shell reload",
+    "incomplete_import_rejected": true,
+    "injected_failure_recovered": true,
+    "loaded_by": "watcher",
+    "missing_consumer_rejected": true,
+    "mixed_receipt_rejected": true,
+    "mixed_runtime_rejected": true,
+    "preferences_and_preexisting_links_preserved": true,
+    "prior_generation_restored": true,
+    "recovered_by": "watcher",
+    "recreated_consumer_verified": true,
+    "same_pid": 866047,
+    "upstream_popup": "https://github.com/quickshell-mirror/quickshell/blob/v0.3.2/src/ui/ReloadPopup.qml",
+    "upstream_soft_reload": "https://quickshell.org/docs/v0.3.2/types/Quickshell/Quickshell/"
+  },
+  "runtime": {
+    "active_authoritative_effective": {
+      "chrome": {
+        "shell.dock.showDevices": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.dock.showTrash": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.topbar.clock": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.topbar.windowTitle": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        }
+      },
+      "geometry": {
+        "shell.appearance.baseRadius": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        },
+        "shell.roundedScreen.radius": {
+          "reason": "unsupported_compositor",
+          "status": "unavailable"
+        }
+      }
+    },
+    "applicable_consumer_counts": {
+      "shell.dock.showDevices": 0,
+      "shell.dock.showTrash": 0,
+      "shell.topbar.clock": 1,
+      "shell.topbar.windowTitle": 1
+    },
+    "catalog_revision": "sha256:78d1c201d092f6a57504b9d35f837762d8ee7c9aa71ee0bc8d215f9fbe03532d",
+    "extended_domains": {
+      "chrome": [
+        "shell.topbar.clock",
+        "shell.topbar.windowTitle",
+        "shell.dock.showTrash",
+        "shell.dock.showDevices"
+      ],
+      "geometry": [
+        "shell.appearance.baseRadius",
+        "shell.roundedScreen.radius"
+      ],
+      "sound": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ]
+    },
+    "geometry_id_order": [
+      "shell.appearance.baseRadius",
+      "shell.roundedScreen.radius"
+    ],
+    "legacy_domains": {
+      "geometry": [
+        "shell.appearance.baseRadius",
+        "shell.roundedScreen.radius"
+      ],
+      "sound": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ]
+    },
+    "production_write": false,
+    "raw_chrome_ipc": {
+      "canonical": true,
+      "compositor": "hyprland",
+      "compositor_ready": true,
+      "conflicted": false,
+      "dirty": false,
+      "instance": "o51ed51qt",
+      "invalid": false,
+      "loading": false,
+      "nonce": "9ccb23c7b361478ebb3dd17be605587e",
+      "pending": false,
+      "pid": 1500,
+      "provider": "hakuspace.hikai.chrome",
+      "ready": true,
+      "revision": "sha256:5d66ac208ba73cfe7fd3a611bb10296a89f1bfbfb6b30c94b64a4314b31688ae",
+      "sampled_ms": 1797325794752,
+      "saving": false,
+      "settings": [
+        {
+          "conflict": false,
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "eDP-1",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.topbar.clock",
+          "value": true
+        },
+        {
+          "conflict": false,
+          "consumer": [
+            {
+              "available": true,
+              "count": 0,
+              "host": "top",
+              "output": "eDP-1",
+              "policy": true,
+              "shown": false,
+              "visible": false
+            }
+          ],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.topbar.windowTitle",
+          "value": true
+        },
+        {
+          "conflict": false,
+          "consumer": [],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.dock.showTrash",
+          "value": true
+        },
+        {
+          "conflict": false,
+          "consumer": [],
+          "dependencies_clean": true,
+          "draft": false,
+          "id": "shell.dock.showDevices",
+          "value": true
+        }
+      ],
+      "shell": "hikai",
+      "shell_id": "ee7005ac6931464343c782fb967320d1",
+      "source": "persisted",
+      "stable": true,
+      "version": 1,
+      "wayland": true
+    },
+    "scalar_page_counts": [
+      24,
+      24,
+      2
+    ],
+    "scalar_preferences": 50,
+    "sound_id_order": [
+      "shell.sound.volume",
+      "shell.sound.controls",
+      "shell.sound.hover",
+      "shell.sound.system",
+      "shell.sound.panels"
+    ]
+  }
+}

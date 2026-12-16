@@ -1,0 +1,2114 @@
+{
+  "attestation": {
+    "denials": [
+      {
+        "actual": "provider_unattested",
+        "case": "missing_receipt",
+        "correct": true,
+        "expected": "provider_unattested",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "stale_digest",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "invalid_attestation",
+        "case": "wrong_role_receipt",
+        "correct": true,
+        "expected": "invalid_attestation",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_controller_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "mixed_receipt_generation",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "controller_digest_mismatch",
+        "case": "modified_controller",
+        "correct": true,
+        "expected": "controller_digest_mismatch",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      },
+      {
+        "actual": "redirected_controller",
+        "case": "redirected_controller",
+        "correct": true,
+        "expected": "redirected_controller",
+        "ipc_subprocesses": 0,
+        "request_bytes": 0,
+        "response_bytes": 0,
+        "subprocesses": 0
+      }
+    ],
+    "doctor": {
+      "copy": {
+        "exit": 1,
+        "log_sha256": "7a1bf11401b31b70dc12491a6e8defbae4e516cb1b2d0074da9640cf159e0eb9",
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      },
+      "symlink": {
+        "exit": 1,
+        "log_sha256": "ce2d46579bd6689100ab0bad2c75e2ceb94b99a6ce028e8156d9087ff6b0d41b",
+        "metadata_entries": 131,
+        "metadata_phase": "pass"
+      }
+    },
+    "runtime_capabilities": {
+      "copy": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "source": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "symlink": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      }
+    }
+  },
+  "baseline": {
+    "active_paths": {
+      ".config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml",
+      ".config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml",
+      ".config/quickshell/hakuspace/services/AgentService.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/AgentService.qml",
+      ".config/quickshell/hakuspace/services/ShellSettingsStore.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      ".config/quickshell/hakuspace/shell.qml": "/home/hakuimaku/hakuspace/src/home/.config/quickshell/hakuspace/shell.qml",
+      ".local/bin/hikai_settings_ctl.py": "/home/hakuimaku/hakuspace/src/core/hikai/hikai_settings_ctl.py"
+    },
+    "compositor": "hyprland",
+    "controller": [
+      66310,
+      4080291,
+      102905,
+      1797318097156768050,
+      "de00e8040190f8b7b764226908c1b3aa6a231fb29d74289bb50e5933bfbd7da3"
+    ],
+    "dangling": 16,
+    "desktop": {
+      "config_path": "/home/hakuimaku/.config/quickshell/hakuspace/shell.qml",
+      "id": "o51ed51qt",
+      "launch_time": "2026-12-14T17:05:38",
+      "pid": 1500,
+      "shell_id": "ee7005ac6931464343c782fb967320d1"
+    },
+    "installed": {
+      "clean": true,
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "installed_receipts": {
+      ".hakuspace-core.json": null,
+      ".hakuspace-settings-owner.json": null,
+      ".hakuspace-settings.json": null
+    },
+    "link_identity_sha256": "7519060b98114d717d87b28aa0211ab77612983fc0a6999dd85856e05595a80f",
+    "links": 541,
+    "mutation_ipc_unregistered": true,
+    "preference": [
+      66310,
+      3146673,
+      1979,
+      1797316594285796251,
+      "10cd256a453c9791317a9621e8b331a8aaa76db24dce8f60fc1401c1202b9102"
+    ],
+    "production_journal_paths": {
+      "settings-mutation-fixture": false,
+      "settings-mutation-qualification": false
+    },
+    "settings_workers": [],
+    "source_receipts": {
+      ".hakuspace-core.json": [
+        66310,
+        3682808,
+        4104,
+        1797212993274253198,
+        "7a410b002a1dcfadc4ec6a203a3b0632addddef0e865581e376a973d3d79dc5d"
+      ],
+      ".hakuspace-settings-owner.json": [
+        66310,
+        4080289,
+        238,
+        1797318097156750931,
+        "c581d9018f9d52650ee55ade00ee1116bec4d559c3865439fdf4be0d22e0b479"
+      ],
+      ".hakuspace-settings.json": [
+        66310,
+        4080290,
+        162,
+        1797318097156768050,
+        "b507ef2e528ffb5c7da47c150280b904fe96667cb74e4b394b983ee1c3c17d1e"
+      ]
+    }
+  },
+  "before_after_desktop_equal": true,
+  "benchmark_case_counts": {
+    "cancel": 12,
+    "capabilities": 3,
+    "exact": 48,
+    "lost_response": 2,
+    "natural": 48,
+    "niri_work_area": 9,
+    "no_op": 12,
+    "persisted_runtime_unverified": 2,
+    "runtime": 9,
+    "safety": 26
+  },
+  "benchmark_safety": [
+    {
+      "case": "production_token_denied",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "qualification_disabled"
+    },
+    {
+      "case": "confirmation_mismatch",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "confirmation_mismatch"
+    },
+    {
+      "case": "unknown_operation",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "unknown_operation"
+    },
+    {
+      "case": "target_draft",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "runtime_ineligible"
+    },
+    {
+      "case": "mounted_output_consumer_removed",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "geometry_unsettled"
+    },
+    {
+      "case": "authorization_replay",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "approval_consumed"
+    },
+    {
+      "case": "preview_expiry",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "preview_expired"
+    },
+    {
+      "case": "cooperating_writer_blocked",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "locked"
+    },
+    {
+      "case": "guard_blocks_target_and_dependency_drafts",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "protected"
+    },
+    {
+      "case": "guard_expiry",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "guard_expired"
+    },
+    {
+      "case": "worker_loss_before_publish",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "publication_uncertain"
+    },
+    {
+      "case": "whole_document_revision_changed",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "stale_revision"
+    },
+    {
+      "case": "runtime_session_changed",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.appearance.baseRadius",
+      "status": "session_changed"
+    },
+    {
+      "case": "production_token_denied",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "qualification_disabled"
+    },
+    {
+      "case": "confirmation_mismatch",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "confirmation_mismatch"
+    },
+    {
+      "case": "unknown_operation",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "unknown_operation"
+    },
+    {
+      "case": "target_draft",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "runtime_ineligible"
+    },
+    {
+      "case": "mounted_output_consumer_removed",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "geometry_unsettled"
+    },
+    {
+      "case": "authorization_replay",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "approval_consumed"
+    },
+    {
+      "case": "preview_expiry",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "preview_expired"
+    },
+    {
+      "case": "cooperating_writer_blocked",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "locked"
+    },
+    {
+      "case": "guard_blocks_target_and_dependency_drafts",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "protected"
+    },
+    {
+      "case": "guard_expiry",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "guard_expired"
+    },
+    {
+      "case": "worker_loss_before_publish",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "publication_uncertain"
+    },
+    {
+      "case": "whole_document_revision_changed",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "stale_revision"
+    },
+    {
+      "case": "runtime_session_changed",
+      "domain": "geometry",
+      "kind": "safety",
+      "setting": "shell.roundedScreen.radius",
+      "status": "session_changed"
+    }
+  ],
+  "candidate_replayed": {
+    "patch_sha256": "a58c8e37e0ee815ffb1b563825131943610d28744bdef41307dc0833a679bb7f",
+    "reapplied_exact_files": {
+      "src/core/.hakuspace-settings-owner.json": {
+        "bytes": 238,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "b4e565fc0e19fcab38aa81fa24e1691d4ace0e68eaf67d0c5e0482ff74109c66"
+      },
+      "src/core/.hakuspace-settings.json": {
+        "bytes": 162,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "d2894762ad544b5e40d6478ce747e8bbaa5ce8d789ef7e4fff14ca6d00cee1e1"
+      },
+      "src/core/hikai/hikai_settings_ctl.py": {
+        "bytes": 113021,
+        "mode": "0o755",
+        "new": false,
+        "sha256": "06ea148eb8b6c40d7b7ac82beeb808b540c5ee639a1a3ea9c1fe7771ef1b51b1"
+      },
+      "src/home/.config/quickshell/hakuspace/components/RoundedScreen.qml": {
+        "bytes": 7637,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "41b54198e7ab0543961fe1927b91826a818fdd91a7067c5d2cc92a7ce28b6236"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsMutationOwner.qml": {
+        "bytes": 6842,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "f57291378b5c743909ae9493216b3064effcbd3ccbc2b26e49940578c7c4cb20"
+      },
+      "src/home/.config/quickshell/hakuspace/ipc/SettingsObservationIpc.qml": {
+        "bytes": 5131,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "807f5cb233e810e48c39e3a469b39a3f53a6813732add4524e6054c404538061"
+      },
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml": {
+        "bytes": 48990,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "f3243ad68303902549db309ae6174288203cb891e213d840011e086646ef1454"
+      },
+      "src/home/.config/quickshell/hakuspace/services/GeometrySettingsState.qml": {
+        "bytes": 2126,
+        "mode": "0o644",
+        "new": true,
+        "sha256": "cafc6bb70c5fedd2cb2da0d6ad1f74e733be497165c50743133c50bfbf2f556f"
+      },
+      "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml": {
+        "bytes": 19508,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "90ac2adcdd066f48d6eb0353a1b09748badcb6466d0b8ce2df15982a4dfa0c88"
+      },
+      "src/home/.config/quickshell/hakuspace/services/qmldir": {
+        "bytes": 2601,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "46d01c3a5bdfdc078e0c00361396c61b8653f0df541d942b0f9fb615d769c633"
+      },
+      "tests/settings_runtime_fixture.qml": {
+        "bytes": 1680,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "4c60dbf2887df2deb3d5b841f1f3e3ee181d7b39bc31c08f83b7e34e7dcfed07"
+      },
+      "tests/test_settings_geometry.py": {
+        "bytes": 8690,
+        "mode": "0o644",
+        "new": true,
+        "sha256": "e27a3b1fb2ca9b54b6d01c1181d00cd1ad5eac3e685a6aecb3cba9d5f2fcb253"
+      },
+      "tests/test_settings_owner.py": {
+        "bytes": 8981,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "ccd5b82aafc31b40c32befc0f99eb97104c4f2d94f26ca716ac4df4c1a3b3bd1"
+      },
+      "tests/test_settings_runtime.py": {
+        "bytes": 18943,
+        "mode": "0o644",
+        "new": false,
+        "sha256": "1339da3976f5dd11361cd509ddbc4c10cec0b8d2ead5340d94250f2d7078c294"
+      }
+    }
+  },
+  "canonical_hakuspace": "df81df69a97e774f7c9aa915c0c5398ffa07bc4c",
+  "canonical_hakuspace_clean": true,
+  "canonical_publication": "BLOCKED",
+  "geometry_classification_cases": [
+    {
+      "case": "matching_consumer",
+      "effective": {
+        "reason": "configured_consumer",
+        "status": "verified",
+        "value": 18
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "mismatched_consumer",
+      "effective": {
+        "reason": "consumer_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "transition",
+      "effective": {
+        "reason": "geometry_unsettled",
+        "status": "unverified"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "unsupported_compositor",
+      "effective": {
+        "reason": "unsupported_compositor",
+        "status": "unavailable"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "wrong_revision",
+      "effective": {
+        "reason": "revision_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "target_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "dependency_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "target_conflict",
+      "effective": {
+        "reason": "target_conflict",
+        "status": "conflict"
+      },
+      "setting": "shell.appearance.baseRadius"
+    },
+    {
+      "case": "matching_consumer",
+      "effective": {
+        "reason": "configured_consumer",
+        "status": "verified",
+        "value": 24
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "mismatched_consumer",
+      "effective": {
+        "reason": "consumer_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "transition",
+      "effective": {
+        "reason": "geometry_unsettled",
+        "status": "unverified"
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "unsupported_compositor",
+      "effective": {
+        "reason": "unsupported_compositor",
+        "status": "unavailable"
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "wrong_revision",
+      "effective": {
+        "reason": "revision_mismatch",
+        "status": "unverified"
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "target_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "dependency_draft",
+      "effective": {
+        "reason": "draft_active",
+        "status": "unverified"
+      },
+      "setting": "shell.roundedScreen.radius"
+    },
+    {
+      "case": "target_conflict",
+      "effective": {
+        "reason": "target_conflict",
+        "status": "conflict"
+      },
+      "setting": "shell.roundedScreen.radius"
+    }
+  ],
+  "historical_artifact_sha256": {
+    "benchmark_results/v6/k2/manifest.json": "d2017d40567ce23f6fd88501173daf29eab701c9cfa4dbd34ea50646146d77b8",
+    "benchmark_results/v6/k2/raw_results.jsonl": "2974260fd1a0f2f083357d0ec454e32470937efa4a7adaaa9ac586ddfa6c5ce9",
+    "benchmark_results/v6/s1/manifest.json": "74d6959334c20ed7c91af068a1fd64d4590d8bb44c65b3e63a779213ccd8a0e3",
+    "benchmark_results/v6/s1/raw_results.jsonl": "378261cf625976a7471f2dbc4d87ea70ef367d169bc98672de46da34e647f142",
+    "benchmark_results/v6/s2.1/manifest.json": "fdd4375d0abf6dd26f95d7ba81dbce4d8a12f95c05560e341011f7c2d0b94890",
+    "benchmark_results/v6/s2.1/raw_results.jsonl": "99e5997582fcbaf0c03938add9d3083481d01a36860e3c8655e73bbf4ce31b2b",
+    "benchmark_results/v6/s2.2/manifest.json": "599fc55e01cbcd1e1f15fdaa022d78964d94608e7fcaf102a5d1c971edd9fb7d",
+    "benchmark_results/v6/s2.2/raw_results.jsonl": "6abdfb140d4bc0cc91101f4aaae9e48ed16d652366d19b7e3418b98330f72392",
+    "benchmark_results/v6/s2.3/manifest.json": "d06dcef15aa4267c607fc91e5c165beee692f4bc1b6036a33835557a991846a1",
+    "benchmark_results/v6/s2.3/raw_results.jsonl": "55155ac05647077844acfdbd842f964fb3b189e41a65cbb266c7962754f1fc5a",
+    "benchmark_results/v6/s3.2/manifest.json": "a8363a20704d8868f92dbafa32c9108dffa6875f448e62812a66168cda5701c0",
+    "benchmark_results/v6/s3.2/negative_and_discovery.json": "39fbc17281bddbee72d39aac412a232785563482cbc0719089c6b2f2d415ffe6",
+    "benchmark_results/v6/s3.2/pilot_comparison.json": "37364204974d435212d756e5df518f5c31150ebba8f1fb62cd531894c7eedfdf",
+    "benchmark_results/v6/s3.2/protected_baseline.json": "b3a139360453b15c01b9c3ed8ecb47c1242ba8b7cf0910773ca596da0fa58255",
+    "benchmark_results/v6/s3.2/raw_results.jsonl": "6c74e21e65eaeaf44e8fe0aeb86fbdb2e77585ffbb9dde259abde9c6d9226b23",
+    "benchmark_results/v6/s3.2/reproduce.md": "d0bfe5fb59d6330c91e928bc849054daf5a84c80788dcd5c747ad7e213afcd26",
+    "benchmark_results/v6/s3.2/summary.json": "b0a7d5c5c78ed7e590540746c3285b12b48bc9be0e933ef9b04bd9105fd62a12",
+    "benchmark_results/v6/s3.3a/manifest.json": "93e27e9210d2452ca8b908d700523b50ab9c71b8300b7591c11e8ab72876ea04",
+    "benchmark_results/v6/s3.3a/negative_and_recovery.json": "3ee36256eed05d6c37d62553b41afa80a99c381a1a016156b72552b415425742",
+    "benchmark_results/v6/s3.3a/raw_results.jsonl": "009e29573c25f29f9451bd879a6ce64f5c0256ef09610d9285b34934d04d97ce",
+    "benchmark_results/v6/s3.3a/reproduce.md": "4e5060cc139f0bbefa8d32c879679e538b066c0a998333a7294b1840f4cf7f66",
+    "benchmark_results/v6/s3.3a/runtime.json": "dd54f00b1d979a15ed0778b6c8796e03b98e76f69981b29a5b982c069e049d27",
+    "benchmark_results/v6/s3.3a/summary.json": "e9d6e8a0ab59c029d61ad49625e55ca99c0da3d610fefecfdf12f2dcc24859be",
+    "benchmark_results/v6/s3.3a/verification.json": "a6f2f43fb5042f53d34507bd563992b75500b3d841ec27f6beab8eddc23156c8",
+    "docs/integration/v6/baseline-results.md": "301728a729f0f68786e5bf1a17dfa8e7e7699878011d79db80fe9baff2f77cd8",
+    "docs/integration/v6/core-inventory.json": "0dc5364f241e77ad088242a75dbdbc5a4c5dbde31f070f57298715e8c81e36a0",
+    "docs/integration/v6/implementation-plan.md": "2d2daf7746d910d33f3aad9ad7d8fa512e6e3895b16c2c687d8183fa52e092c3",
+    "docs/integration/v6/integration-audit.md": "39a653b2813eb1e565e980df4b78661abac68524303d2bfb2f05a6692633110b",
+    "docs/integration/v6/integration-contract.md": "b3253edd2eac79e2dc5a4a97df7967e2265427f4a2bd64d1321d36a07b64f70f",
+    "docs/integration/v6/m1-report.md": "2585af857fb586cb898269cd882ce592d39eb0f802c86595fb1f14e5f0b30326",
+    "docs/integration/v6/m1.1-qualification-matrix.md": "aa7dfdb6852d848c8242a10f7268f9991f09ddb4b5578504cf64ca1ddc0fef37",
+    "docs/integration/v6/m1.1-report.md": "8a9f0e885ac285049850f4ddcc884e758b5e0ff152d0abed07374af5d16300a0",
+    "docs/integration/v6/qualification-matrix.md": "a0a31888c2d881e99a60a0bab9bb53f893fadf4a538cea0ab8184525eeb014cb",
+    "docs/integration/v6/report.md": "a5760ed0eb5e6d6702ee5f2deb59776c5299f0021b346dbea163afaf60f74b67",
+    "docs/integration/v6/s1-capability-inventory.json": "f5534f78f0dce17ad9aa826cc350356e724e5b6f4a4f82954c237f5c1279f64a",
+    "docs/integration/v6/s1-qualification-matrix.md": "2bf3133040c5f1e603f2d75b17500dd966589528a03f5fc5c8c228d776082ee5",
+    "docs/integration/v6/s1-report.md": "71836d8369047f1f20db3f505aa68b78bfee443fdf279905241b6ae02b68b6ec",
+    "docs/integration/v6/s2.1-qualification-matrix.md": "12f2d781cf5866cc6b84b2818d05743835422ab73851641276a18720852942d5",
+    "docs/integration/v6/s2.1-report.md": "a490259a5d1fcb756f479f83846b58b9b453ebf7b10a8bd2e55191b2a495502d",
+    "docs/integration/v6/s2.1-runtime-contract.md": "9aed6c0dc86598b0e32f183355bc13b30a6ee81c40a9751d62e57fc98377bff4",
+    "docs/integration/v6/s2.2-mutation-contract.md": "53a2065ff38c8e3da8fa255a5d5c3e79fefbfd675a5e42ebad071471cd695ae1",
+    "docs/integration/v6/s2.2-mutation-design.md": "98928227db871b80992674f035fca227d4301010f2af3ff1891e52b83cfa64b9",
+    "docs/integration/v6/s2.2-qualification-matrix.md": "fd7aa19e6393d824567a374177783bf889ca360d665b0aa86d1325d402211385",
+    "docs/integration/v6/s2.2-report.md": "77d1c5ada097c60cdbf5580a1be8b5f277122dfe8788cba5bbe88665dafb5722",
+    "docs/integration/v6/s2.3-confirmation-contract.md": "0e3b4f4078edcc683ee14f283b5cc3cdceed33ffa0397974a894113aa1418dc0",
+    "docs/integration/v6/s2.3-qualification-matrix.md": "301202e4bd74fe27d759ffae673a4095cbf6f4c347a33826a39370e8d8bb499e",
+    "docs/integration/v6/s2.3-report.md": "482cc5d9c967b28580a2ce3da7630817b16d307273dd22e711b1fdf2c2dc3c43",
+    "docs/integration/v6/s2.3-worker-trust.md": "cb411af492852b6a35d9ea2653d9d2e09d54e8d1f32856a6439dcb8f39b1afc4",
+    "docs/integration/v6/s3.1-capability-matrix.json": "3e487de85717d97421191cc416a8592052fe7076ab185cb48f8e8e434680e401",
+    "docs/integration/v6/s3.1-protocol-design.md": "09e17a5ee4fa34b29df137abf1b00175d4adf98582f6e6dc46659528763e270f",
+    "docs/integration/v6/s3.1-qualification-matrix.md": "ee57091d7ddb70e6c58680cc041b6d8b95609a480f4c2fa933c1508072f58072",
+    "docs/integration/v6/s3.1-report.md": "a99ed50c1d80fa4f9229a3f7995f043b4a7677a8e1998fca5b441391d968702a",
+    "docs/integration/v6/s3.1-settings-inventory.json": "ec86993d7c39049bde6815257fb8570bc392f9b05a91730e636420383c44c084",
+    "docs/integration/v6/s3.1-trust-review.md": "77f4287929b13515efa905f7154d57d1ce2fc1d8e8dd49563e01e8e79cfea7eb",
+    "docs/integration/v6/s3.2-capability-inventory.json": "9c767691b8ea61b3ae122923524ad28fa6885d76eb0e94a8edc88d2ec104deef",
+    "docs/integration/v6/s3.2-hakuspace.patch": "3d868a4caf13a6356b88ffb7717bcfb03c3f74de77d6faa02199dd54439c55a0",
+    "docs/integration/v6/s3.2-implementation-plan.md": "e9ccff0bc4f498f1386da70206b5057d04cf1237463ccbdbb8e1475601bc6e6d",
+    "docs/integration/v6/s3.2-protocol-contract.md": "35181792ef6bd6f627ee0019fc312ac8907ba843dcad885506271107ab2fa6f9",
+    "docs/integration/v6/s3.2-qualification-matrix.md": "9839b36c9f7b45df65ded40d6671362e629835a48423fcc3146b5a7d1ff21911",
+    "docs/integration/v6/s3.2-report.md": "729e909e959a26716d76ded7ebf2476687c6167cd4530a5ff32e4a0fed862d46",
+    "docs/integration/v6/s3.2-schema-parity.md": "298a1a7c29d960fd72c41c5a81fc2d81cb6b97ad848e3ed5e838eda424e31daa",
+    "docs/integration/v6/s3.2a-publication-evidence.json": "a99c2bc3275b3966b8adb63814b20d1a247c090c673b3344b3a0fd99cf502756",
+    "docs/integration/v6/s3.2a-qualification-matrix.md": "53e4ad3817b8671c285a70d9065fb31408f9bdd4fc43fbe5e5165c0e8adfae23",
+    "docs/integration/v6/s3.2a-report.md": "f9b354a7aa3bfd6481421d435e6a3f42397b94e6f73cd748c6a0e9df6d2d0a6e",
+    "docs/integration/v6/s3.3a-capability-inventory.json": "226c6b20f1e300d37668d4ad54a0206f801567dfaf7a15a948f0deecf5e97985",
+    "docs/integration/v6/s3.3a-hakuspace.patch": "afa12087f310c3939ca16c50cdbe66c4d4612d5ea2b8e73d7e4b14ae3b97896e",
+    "docs/integration/v6/s3.3a-mutation-contract.md": "d67d2a6e3faf169915f65511ceb938bcee61b4cebc8e8e1e8abaed2ea5c2bab4",
+    "docs/integration/v6/s3.3a-qualification-matrix.md": "9508209f22ff517001f0d16a1c70219a2852e457b2a173a090ddb5ecec50a6f9",
+    "docs/integration/v6/s3.3a-report.md": "5895879514977626107ef7858062281056eee60509b08f91a487f37f40070967",
+    "docs/integration/v6/s3.3a-runtime-contract.md": "215a36d66b56cf87daa7460fbeeeb4bbff7c8c30493c291467f107a147e83d21",
+    "docs/integration/v6/s3.3a.1-publication-evidence.json": "f892d3abe19acdcf2ab0c33274cbdfd08bbcf47c845442d97d90daa3077b7382",
+    "docs/integration/v6/s3.3a.1-qualification-matrix.md": "2c3d16c30c6c8fb4d45c36bc431ed147fec2bfdd189a2ed1f3bc09a7dead85c9",
+    "docs/integration/v6/s3.3a.1-report.md": "1344e07384fea219fe7240549eb267466fd3f1f86e790b3a9acf33adbbf1be32",
+    "docs/integration/v6/settings-inventory.json": "fb27c32a642e8c543d52e7d4c0a4c49ccad084e773cf6641fd0011ee946efa8a"
+  },
+  "historical_artifacts_preserved": 74,
+  "installed_tensey_rollout": "NO-GO",
+  "leftbar_labwc_outputs": [
+    {
+      "adaptive_sync": false,
+      "description": "Headless output 1",
+      "enabled": true,
+      "make": null,
+      "model": null,
+      "modes": [
+        {
+          "current": true,
+          "height": 720,
+          "preferred": false,
+          "refresh": 0.0,
+          "width": 1280
+        }
+      ],
+      "name": "HEADLESS-1",
+      "physical_size": {
+        "height": 0,
+        "width": 0
+      },
+      "position": {
+        "x": 1280,
+        "y": 0
+      },
+      "scale": 1.0,
+      "serial": null,
+      "transform": "normal"
+    },
+    {
+      "adaptive_sync": false,
+      "description": "Headless output 2",
+      "enabled": true,
+      "make": null,
+      "model": null,
+      "modes": [
+        {
+          "current": true,
+          "height": 720,
+          "preferred": false,
+          "refresh": 0.0,
+          "width": 1280
+        }
+      ],
+      "name": "HEADLESS-2",
+      "physical_size": {
+        "height": 0,
+        "width": 0
+      },
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "scale": 1.0,
+      "serial": null,
+      "transform": "normal"
+    }
+  ],
+  "leftbar_labwc_reservations": [
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 0,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 798,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1536
+      },
+      "output": "HEADLESS-2",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 0,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 702,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1366
+      },
+      "output": "HEADLESS-1",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 1,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 798,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1536
+      },
+      "output": "HEADLESS-2",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 1,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 702,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1366
+      },
+      "output": "HEADLESS-1",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 2,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 745,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1536
+      },
+      "output": "HEADLESS-2",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 2,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 649,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1366
+      },
+      "output": "HEADLESS-1",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 4,
+      "caseIndex": 3,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 794,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1528
+      },
+      "output": "HEADLESS-2",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 4,
+      "caseIndex": 3,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 698,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1358
+      },
+      "output": "HEADLESS-1",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 4,
+      "caseIndex": 4,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 794,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1528
+      },
+      "output": "HEADLESS-2",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 4,
+      "caseIndex": 4,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 698,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1358
+      },
+      "output": "HEADLESS-1",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 57,
+      "caseIndex": 5,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 741,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1528
+      },
+      "output": "HEADLESS-2",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 57,
+      "caseIndex": 5,
+      "edge": "top",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 645,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1358
+      },
+      "output": "HEADLESS-1",
+      "top": 40,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 6,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 838,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1490
+      },
+      "output": "HEADLESS-2",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 6,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 742,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1320
+      },
+      "output": "HEADLESS-1",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 7,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 838,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1490
+      },
+      "output": "HEADLESS-2",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 0,
+      "caseIndex": 7,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 742,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1320
+      },
+      "output": "HEADLESS-1",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 8,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 785,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1490
+      },
+      "output": "HEADLESS-2",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 8,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 689,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1320
+      },
+      "output": "HEADLESS-1",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 0,
+      "caseIndex": 9,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 834,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1486
+      },
+      "output": "HEADLESS-2",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 0,
+      "caseIndex": 9,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 738,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1316
+      },
+      "output": "HEADLESS-1",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 0,
+      "caseIndex": 10,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 834,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1486
+      },
+      "output": "HEADLESS-2",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 0,
+      "caseIndex": 10,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 738,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1316
+      },
+      "output": "HEADLESS-1",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 57,
+      "caseIndex": 11,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 777,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1486
+      },
+      "output": "HEADLESS-2",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 57,
+      "caseIndex": 11,
+      "edge": "left",
+      "frameX": 46,
+      "leftRail": 0,
+      "leftZone": 46,
+      "native": {
+        "height": 681,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1316
+      },
+      "output": "HEADLESS-1",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 12,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 785,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1536
+      },
+      "output": "HEADLESS-2",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 12,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 689,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1366
+      },
+      "output": "HEADLESS-1",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 13,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 785,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1536
+      },
+      "output": "HEADLESS-2",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 13,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 689,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1366
+      },
+      "output": "HEADLESS-1",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 14,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 785,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1536
+      },
+      "output": "HEADLESS-2",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 0,
+      "bottom": 53,
+      "caseIndex": 14,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 0,
+      "leftZone": 0,
+      "native": {
+        "height": 689,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1366
+      },
+      "output": "HEADLESS-1",
+      "top": 0,
+      "topPaint": 0
+    },
+    {
+      "border": 4,
+      "bottom": 53,
+      "caseIndex": 15,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 781,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1528
+      },
+      "output": "HEADLESS-2",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 53,
+      "caseIndex": 15,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 685,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1358
+      },
+      "output": "HEADLESS-1",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 53,
+      "caseIndex": 16,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 781,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1528
+      },
+      "output": "HEADLESS-2",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 53,
+      "caseIndex": 16,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 685,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1358
+      },
+      "output": "HEADLESS-1",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 53,
+      "caseIndex": 17,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 781,
+        "screen": {
+          "name": "HEADLESS-2"
+        },
+        "width": 1528
+      },
+      "output": "HEADLESS-2",
+      "top": 4,
+      "topPaint": 4
+    },
+    {
+      "border": 4,
+      "bottom": 53,
+      "caseIndex": 17,
+      "edge": "bottom",
+      "frameX": 0,
+      "leftRail": 4,
+      "leftZone": 4,
+      "native": {
+        "height": 685,
+        "screen": {
+          "name": "HEADLESS-1"
+        },
+        "width": 1358
+      },
+      "output": "HEADLESS-1",
+      "top": 4,
+      "topPaint": 4
+    }
+  ],
+  "niri_multiple_output_work_area": "unverified",
+  "niri_single_output_work_area": [
+    {
+      "border": 0,
+      "dimensions": [
+        1272,
+        659
+      ],
+      "expected": [
+        1272,
+        659
+      ],
+      "kind": "niri_work_area",
+      "layout": "top",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          false,
+          0,
+          false
+        ],
+        "left": [
+          false,
+          0
+        ],
+        "right": [
+          false,
+          0
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 3,
+      "dimensions": [
+        1266,
+        656
+      ],
+      "expected": [
+        1266,
+        656
+      ],
+      "kind": "niri_work_area",
+      "layout": "top",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          true,
+          3,
+          false
+        ],
+        "left": [
+          true,
+          3
+        ],
+        "right": [
+          true,
+          3
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 6,
+      "dimensions": [
+        1260,
+        653
+      ],
+      "expected": [
+        1260,
+        653
+      ],
+      "kind": "niri_work_area",
+      "layout": "top",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          true,
+          6,
+          false
+        ],
+        "left": [
+          true,
+          6
+        ],
+        "right": [
+          true,
+          6
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 0,
+      "dimensions": [
+        1226,
+        659
+      ],
+      "expected": [
+        1226,
+        659
+      ],
+      "kind": "niri_work_area",
+      "layout": "left",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          false,
+          0,
+          true
+        ],
+        "left": [
+          true,
+          46
+        ],
+        "right": [
+          false,
+          0
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 3,
+      "dimensions": [
+        1223,
+        656
+      ],
+      "expected": [
+        1223,
+        656
+      ],
+      "kind": "niri_work_area",
+      "layout": "left",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          true,
+          3,
+          true
+        ],
+        "left": [
+          true,
+          46
+        ],
+        "right": [
+          true,
+          3
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 6,
+      "dimensions": [
+        1220,
+        653
+      ],
+      "expected": [
+        1220,
+        653
+      ],
+      "kind": "niri_work_area",
+      "layout": "left",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          true,
+          6,
+          true
+        ],
+        "left": [
+          true,
+          46
+        ],
+        "right": [
+          true,
+          6
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 0,
+      "dimensions": [
+        1272,
+        659
+      ],
+      "expected": [
+        1272,
+        659
+      ],
+      "kind": "niri_work_area",
+      "layout": "bottom",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          false,
+          0,
+          true
+        ],
+        "left": [
+          false,
+          0
+        ],
+        "right": [
+          false,
+          0
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 3,
+      "dimensions": [
+        1266,
+        656
+      ],
+      "expected": [
+        1266,
+        656
+      ],
+      "kind": "niri_work_area",
+      "layout": "bottom",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          true,
+          3,
+          true
+        ],
+        "left": [
+          true,
+          3
+        ],
+        "right": [
+          true,
+          3
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    },
+    {
+      "border": 6,
+      "dimensions": [
+        1260,
+        653
+      ],
+      "expected": [
+        1260,
+        653
+      ],
+      "kind": "niri_work_area",
+      "layout": "bottom",
+      "matches_expected": true,
+      "output": "winit",
+      "reservations": {
+        "horizontal": [
+          true,
+          6,
+          true
+        ],
+        "left": [
+          true,
+          6
+        ],
+        "right": [
+          true,
+          6
+        ]
+      },
+      "unreserved": [
+        1272,
+        659
+      ]
+    }
+  ],
+  "production_agent_mutation": "NO-GO",
+  "read_compatibility": [
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "old",
+      "python": "bin",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "unsampled_geometry": {
+        "reason": "no_authoritative_runtime_observation",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672"
+    },
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "new",
+      "python": "bin",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "unsampled_geometry": {
+        "reason": "no_authoritative_runtime_observation",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672"
+    },
+    {
+      "client": "new",
+      "mode": "source",
+      "provider": "old",
+      "python": "bin",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": null,
+      "unsampled_geometry": {
+        "reason": "no_authoritative_runtime_observation",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672"
+    },
+    {
+      "client": "new",
+      "mode": "source",
+      "provider": "new",
+      "python": "bin",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    },
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "old",
+      "python": "Python-3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "unsampled_geometry": {
+        "reason": "no_authoritative_runtime_observation",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672"
+    },
+    {
+      "client": "old",
+      "mode": "source",
+      "provider": "new",
+      "python": "Python-3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "unsampled_geometry": {
+        "reason": "no_authoritative_runtime_observation",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672"
+    },
+    {
+      "client": "new",
+      "mode": "source",
+      "provider": "old",
+      "python": "Python-3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": null,
+      "unsampled_geometry": {
+        "reason": "no_authoritative_runtime_observation",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672"
+    },
+    {
+      "client": "new",
+      "mode": "source",
+      "provider": "new",
+      "python": "Python-3.12.12",
+      "runtime_v2": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover"
+      ],
+      "runtime_v5": [
+        "shell.sound.volume",
+        "shell.sound.controls",
+        "shell.sound.hover",
+        "shell.sound.system",
+        "shell.sound.panels"
+      ],
+      "runtime_v6": {
+        "geometry": [
+          "shell.appearance.baseRadius",
+          "shell.roundedScreen.radius"
+        ],
+        "sound": [
+          "shell.sound.volume",
+          "shell.sound.controls",
+          "shell.sound.hover",
+          "shell.sound.system",
+          "shell.sound.panels"
+        ]
+      },
+      "unsampled_geometry": {
+        "reason": "runtime_directory_unavailable",
+        "status": "unverified"
+      },
+      "v4_descriptor_sha256": "9f02b2f80f9573b356d2d84e02c79fe9b53b813651bb8bef4096e9455461b672",
+      "v6_order_checked": true
+    }
+  ],
+  "regression": {
+    "final312": {
+      "exit": 0,
+      "log_sha256": "adc245b09adcbf011ca6146375940b99cf8e7f919af96b6e2b4d79db7386c6c5",
+      "skipped": 0,
+      "tests": 283
+    },
+    "final314": {
+      "exit": 0,
+      "log_sha256": "1f47eabc4c8b0b26235f24bbcaee45f331f1e642d2d521b2a3aa12667377c562",
+      "skipped": 0,
+      "tests": 283
+    },
+    "finalstandalone": {
+      "exit": 0,
+      "log_sha256": "fe9c32df13263511fe6191483df72da5d64f2ec6f71228fa6255b615f496cfe0",
+      "skipped": 18,
+      "tests": 283
+    },
+    "hakuspace": {
+      "exit": 0,
+      "log_sha256": "2d17767974042869dd6e2da0e060d14695fe4e29d964616e07edbdedf521ef49",
+      "skipped": 0,
+      "tests": 53
+    },
+    "leftbar-contract": {
+      "exit": 0,
+      "log_sha256": "594a6742fc256999350d7fccd9d88436ff2d7662e098a6d5e4064e9762bd1049",
+      "skipped": 0,
+      "tests": 7
+    },
+    "leftbar-reservations": {
+      "exit": 0,
+      "log_sha256": "da02e08cf424cdd37ddd68591db92ebc95b53654856138b47a21f9852544befb",
+      "skipped": 0,
+      "tests": null
+    },
+    "leftbar-runtime": {
+      "exit": 0,
+      "log_sha256": "b0a5ac91bae0a192573294eaf879ce3d4387c2169da5eadc74afa6816674cad8",
+      "skipped": 0,
+      "tests": null
+    },
+    "new-client-old-native": {
+      "exit": 0,
+      "log_sha256": "e8b14f035f296fe0ebd20bf2096a04fcaabfac414bc73dba8479892167de061e",
+      "skipped": 0,
+      "tests": 1
+    },
+    "offline": {
+      "312": {
+        "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+        "passed": "28/28"
+      },
+      "314": {
+        "log_sha256": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+        "passed": "28/28"
+      }
+    },
+    "old-client-new-native": {
+      "exit": 0,
+      "log_sha256": "17b0fc407ac348aac8d0142fcc766f9c01b533296f9fd6d53b18d468fdcaf3f3",
+      "skipped": 0,
+      "tests": 1
+    },
+    "old-client-old-native": {
+      "exit": 0,
+      "log_sha256": "0d5c427fb3b6d54e452badf37e45c1d7f2e8bca421fb19c83c7738ca3807c5bd",
+      "skipped": 0,
+      "tests": 1
+    },
+    "paired312": {
+      "exit": 0,
+      "log_sha256": "964a76e5fd5eece9c103696e718a1cbe79e470c374acb3d91390529f1f2421fb",
+      "skipped": 0,
+      "tests": 282
+    },
+    "paired314": {
+      "exit": 0,
+      "log_sha256": "20b4650b9c6c99b9d1eb1e5ac9a4877b6d21a3813f36cfe47aa4dbb23cbad4f9",
+      "skipped": 0,
+      "tests": 282
+    },
+    "standalone": {
+      "exit": 0,
+      "log_sha256": "de82a3245aa5f63038f2371958b1d37094cd152212b1427eac9991c518f5dc4d",
+      "skipped": 18,
+      "tests": 282
+    },
+    "tray": {
+      "exit": 0,
+      "log_sha256": "2559373f54ef46ff15a39b64634673a697b6a0b84a0451a335acfbc686770069",
+      "skipped": 0,
+      "tests": null
+    }
+  },
+  "s3.3c": "BLOCKED",
+  "s31_reproduced": {
+    "catalog_entries": 102,
+    "classified": 102,
+    "core_metadata_entries": 131,
+    "current_isolated_mutations": 3,
+    "current_reads": 10,
+    "current_runtime": 3,
+    "operation_semantics": {
+      "compound": 6,
+      "explicit_runtime_action": 4,
+      "preference_assignment": 92
+    },
+    "production_mutations": 0,
+    "providers": {
+      "agent": 13,
+      "general": 17,
+      "runtime-state": 8,
+      "shell": 51,
+      "theme": 2,
+      "wallpaper": 11
+    },
+    "risk": {
+      "elevated": 37,
+      "excluded": 9,
+      "standard": 56
+    },
+    "rows_with_open_questions": 17,
+    "s3_2_new_read_candidates": 40,
+    "s3_2_scalar_read_total": 50,
+    "s3_3_isolated_mutation_candidates_by_risk": {
+      "standard": 2
+    },
+    "value_semantics": {
+      "derived_value": 1,
+      "independent_scalar_preference": 92,
+      "list_preference": 2,
+      "runtime_only": 7
+    }
+  },
+  "settings_rollback": "NO-GO",
+  "source_catalog_test": {
+    "metadata_entries": 131,
+    "registry_matches": true
+  }
+}

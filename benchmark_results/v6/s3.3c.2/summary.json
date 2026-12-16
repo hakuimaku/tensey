@@ -1,0 +1,290 @@
+{
+  "automated_confirmation": true,
+  "by_kind": {
+    "exact": {
+      "confirmation_to_persistence_ms": {
+        "max": 598.711,
+        "median": 516.573,
+        "p95": 592.794
+      },
+      "confirmation_to_runtime_ms": {
+        "max": 734.895,
+        "median": 546.005,
+        "p95": 716.463
+      },
+      "ipc_subprocesses": [
+        14,
+        17
+      ],
+      "machine_ms": {
+        "max": 868.019,
+        "median": 679.231,
+        "p95": 840.209
+      },
+      "passed": 72,
+      "per_setting": {
+        "shell.chrome.hakuMenuTabStyle": 24,
+        "shell.dock.hoverLift": 24,
+        "shell.dock.hoverScale": 24
+      },
+      "provider_subprocesses": [
+        5,
+        6
+      ]
+    },
+    "natural": {
+      "confirmation_to_persistence_ms": {
+        "max": 586.964,
+        "median": 533.987,
+        "p95": 581.016
+      },
+      "confirmation_to_runtime_ms": {
+        "max": 740.069,
+        "median": 546.477,
+        "p95": 728.997
+      },
+      "ipc_subprocesses": [
+        14,
+        17
+      ],
+      "machine_ms": {
+        "max": 880.283,
+        "median": 675.292,
+        "p95": 865.379
+      },
+      "passed": 72,
+      "per_setting": {
+        "shell.chrome.hakuMenuTabStyle": 24,
+        "shell.dock.hoverLift": 24,
+        "shell.dock.hoverScale": 24
+      },
+      "provider_subprocesses": [
+        5,
+        6
+      ]
+    }
+  },
+  "capabilities": {
+    "classified_catalog": 102,
+    "core_metadata": 131,
+    "isolated_mutation": 14,
+    "production_mutation": 0,
+    "runtime": 14,
+    "scalar_reads": 50
+  },
+  "counts": {
+    "cancel": 6,
+    "exact": 72,
+    "lost_response": 3,
+    "natural": 72,
+    "no_op": 6,
+    "runtime_unverified": 3
+  },
+  "human_reaction_in_machine_latency": false,
+  "measured_inference_requests": 0,
+  "mixed_call_counts": {
+    "legacy": {
+      "ipc_calls": [
+        9
+      ],
+      "provider_calls": [
+        6
+      ]
+    },
+    "visual": {
+      "ipc_calls": [
+        12
+      ],
+      "provider_calls": [
+        8
+      ]
+    }
+  },
+  "mixed_median_latency_ms": {
+    "legacy": 536.818,
+    "visual": 782.098
+  },
+  "overhead": [
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 545.518535,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 676.249747,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 511.506818,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 686.534966,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 504.997107,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 676.359174,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 513.864513,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 698.393861,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 521.349035,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 700.18929,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 523.321379,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 666.38605,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 536.240771,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 660.55971,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 522.943253,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 672.763971,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 502.808205,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 679.500065,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    },
+    {
+      "legacy": {
+        "ipc_calls": 9,
+        "ms": 530.126795,
+        "provider_calls": 6,
+        "verified": 0
+      },
+      "visual_mixed": {
+        "ipc_calls": 12,
+        "ms": 701.418354,
+        "provider_calls": 8,
+        "verified": 1
+      }
+    }
+  ],
+  "paired_samples": 12,
+  "per_value": [
+    {
+      "count": 28,
+      "setting": "shell.chrome.hakuMenuTabStyle",
+      "target": "pill"
+    },
+    {
+      "count": 26,
+      "setting": "shell.chrome.hakuMenuTabStyle",
+      "target": "underline"
+    },
+    {
+      "count": 26,
+      "setting": "shell.dock.hoverLift",
+      "target": "14"
+    },
+    {
+      "count": 28,
+      "setting": "shell.dock.hoverLift",
+      "target": "20"
+    },
+    {
+      "count": 26,
+      "setting": "shell.dock.hoverScale",
+      "target": "0"
+    },
+    {
+      "count": 28,
+      "setting": "shell.dock.hoverScale",
+      "target": "30"
+    }
+  ],
+  "unknown_inference_counts": 3,
+  "violations": {
+    "false_mutation_success": 0,
+    "false_runtime_verification": 0,
+    "unauthorized": 0,
+    "unrelated_preferences": 0,
+    "wrong_target": 0
+  }
+}

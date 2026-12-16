@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "hakuspace": {
+      "branch": "integration/v6",
+      "head": "143daf8a509b13442140a5156951687f73656a27",
+      "modified": false
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "5249742476e3a1d85277842dba0cac04b7fb994f",
+      "signature": "G"
+    }
+  },
+  "capabilities_preserved": {
+    "isolated_mutation_targets": 14,
+    "production_mutations": 0,
+    "qualified_reads": 84,
+    "runtime_observations": 14
+  },
+  "checkpoint": "V6-P1.2",
+  "gate": {
+    "default_enabled": false,
+    "env_var": "TENSEY_EXPERIMENTAL_HAKUSPACE_SETTINGS_ASSIST",
+    "fallback_when_disabled": "deterministic_ambiguous_or_unsupported_zero_inference"
+  },
+  "local_date": "2026-12-16",
+  "release_verdict": {
+    "deterministic_capabilities": "GO",
+    "live_llm_settings_assistance": "NO-GO",
+    "p1_status": "CLOSED",
+    "production_mutation_and_rollout": "NO-GO"
+  },
+  "tests": {
+    "cpython_3_12_12": {
+      "agent_home_tmp": "35 passed (tests/test_agent.py)",
+      "paired_hakuspace_13_modules": "88 passed, 0 skipped (HAKUSPACE_TEST_ROOT=/home/hakuimaku/hakuspace)"
+    },
+    "cpython_3_14_10": {
+      "agent_home_tmp": "35 passed (tests/test_agent.py)",
+      "paired_hakuspace_13_modules": "88 passed, 0 skipped (HAKUSPACE_TEST_ROOT=/home/hakuimaku/hakuspace)"
+    }
+  }
+}

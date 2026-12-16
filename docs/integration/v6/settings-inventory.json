@@ -1,0 +1,4620 @@
+{
+  "inventory_version": 1,
+  "source_revision": "0cf0ddc22ffb6fcba2eb2ed2dbe158cdd5f1d55f",
+  "catalog": "src/home/.config/quickshell/hakuspace/config/SettingsCatalog.js",
+  "coordinator": "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+  "panel": "src/home/.config/quickshell/hakuspace/components/SettingsPanel.qml",
+  "purpose": "V6-P0 source audit. UI constraints are copied from the presentation catalog. Provider facts below are a snapshot, not the future authoritative schema.",
+  "counts": {
+    "catalog_rows": 102,
+    "by_page": {
+      "Look": 12,
+      "Shell": 41,
+      "Agent": 14,
+      "Wallpaper": 14,
+      "Power & Session": 16,
+      "Capture": 3,
+      "Advanced": 2,
+      "About": 0
+    },
+    "by_provider": {
+      "agent": 13,
+      "general": 17,
+      "runtime-state": 8,
+      "shell": 51,
+      "theme": 2,
+      "wallpaper": 11
+    },
+    "templates": 10,
+    "non_catalog_shell_wallpaper_fields": 4,
+    "retired_values": 1
+  },
+  "pages": [
+    {
+      "name": "Look",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/LookSettingsPage.qml"
+    },
+    {
+      "name": "Shell",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/ShellSettingsPage.qml"
+    },
+    {
+      "name": "Agent",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/AgentSettingsPage.qml"
+    },
+    {
+      "name": "Wallpaper",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/WallpaperSettingsPage.qml"
+    },
+    {
+      "name": "Power & Session",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/PowerSessionSettingsPage.qml"
+    },
+    {
+      "name": "Capture",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/CaptureSettingsPage.qml"
+    },
+    {
+      "name": "Advanced",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/AdvancedSettingsPage.qml"
+    },
+    {
+      "name": "About",
+      "file": "src/home/.config/quickshell/hakuspace/components/settings/InfoPage.qml"
+    }
+  ],
+  "other_page_components": [
+    "src/home/.config/quickshell/hakuspace/components/settings/GeneralSettingsPage.qml",
+    "src/home/.config/quickshell/hakuspace/components/settings/SessionSettingsPage.qml",
+    "src/home/.config/quickshell/hakuspace/components/settings/SettingsCategoryPage.qml",
+    "src/home/.config/quickshell/hakuspace/components/settings/ConfigEditorPage.qml",
+    "src/home/.config/quickshell/hakuspace/components/settings/WallpaperCachePanel.qml"
+  ],
+  "supporting_components_and_state": {
+    "search_navigation": [
+      "src/home/.config/quickshell/hakuspace/config/SettingsCatalog.js",
+      "src/home/.config/quickshell/hakuspace/components/settings/SettingsNavigation.js",
+      "src/home/.config/quickshell/hakuspace/config/UiCatalog.js"
+    ],
+    "frontend_validation": [
+      "src/home/.config/quickshell/hakuspace/components/settings/SettingsValueLogic.js",
+      "src/home/.config/quickshell/hakuspace/components/settings/SettingsArguments.js",
+      "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml"
+    ],
+    "additional_stores": [
+      "src/home/.config/quickshell/hakuspace/services/ConfigEditorStore.qml",
+      "src/home/.config/quickshell/hakuspace/services/InfoStore.qml",
+      "src/home/.config/quickshell/hakuspace/services/WallpaperLibrary.qml",
+      "src/home/.config/quickshell/hakuspace/services/Theme.qml",
+      "src/home/.config/quickshell/hakuspace/services/Env.qml",
+      "src/home/.config/quickshell/hakuspace/services/DesktopColorScheme.qml",
+      "src/home/.config/quickshell/hakuspace/services/IdleService.qml",
+      "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+    ],
+    "runtime_policy": [
+      "src/core/lib/haku_state.py",
+      "src/core/lib/haku_state.sh",
+      "src/core/hikai/hikai_chrome_state_ctl.py",
+      "src/core/shared/cava_manager.sh",
+      "src/core/shared/idle_inhibit.sh"
+    ]
+  },
+  "providers": {
+    "general": {
+      "store": "src/home/.config/quickshell/hakuspace/services/SettingsStore.qml",
+      "controller": "src/core/shared/setting_ctl.py",
+      "validation_symbol": "validate, inspect, parse_value, run",
+      "storage": "~/hakucfg/setting.sh",
+      "path_override": "HAKUSPACE_SETTING_FILE",
+      "read": [
+        "read"
+      ],
+      "write": [
+        "write"
+      ],
+      "write_payload": "HAKUSPACE_SETTINGS_JSON maps one known assignment to a typed value",
+      "validation_notes": "Existing literal assignment required. A missing or unsupported managed assignment blocks editing that key; any duplicate managed assignment blocks writes. check and write can invoke bash -n. File replacement is atomic but read-modify-write has no provider lock or expected revision."
+    },
+    "theme": {
+      "store": "src/home/.config/quickshell/hakuspace/services/SettingsStore.qml",
+      "controller": "src/core/shared/theme_ctl.sh",
+      "validation_symbol": "validate_font, validate_size, save_and_apply",
+      "storage": "~/.local/state/hakuspace/state/[theme].appearance.env",
+      "read": [
+        "status",
+        "list-fonts"
+      ],
+      "write": [
+        "set-font NAME",
+        "set-size PX"
+      ],
+      "write_payload": "Separate argument-vector values",
+      "validation_notes": "Shell writer validates nonempty font and positive integer size. The UI uses the installed monospace catalog and 8–32 px. Save can precede render/apply failure. No multi-setting transaction."
+    },
+    "shell": {
+      "store": "src/home/.config/quickshell/hakuspace/services/ShellSettingsStore.qml",
+      "controller": "src/core/hikai/hikai_settings_ctl.py",
+      "validation_symbol": "DEFAULTS, CHROME_ALLOWED, validate, migrate, run",
+      "storage": "~/hakucfg/hikai/hikai-shell.json",
+      "path_override": "HAKUSPACE_HIKAI_SETTINGS_FILE",
+      "schema_version": 16,
+      "read": [
+        "read",
+        "check"
+      ],
+      "write": [
+        "write",
+        "reset"
+      ],
+      "write_payload": "HAKUSPACE_HIKAI_SETTINGS_JSON nested section patch",
+      "validation_notes": "Exact field names and JSON types. Unknown sections and keys rejected. Lock and atomic JSON replacement. Dock icon-size changes also update the pin document. QML can render drafts before persistence."
+    },
+    "agent": {
+      "store": "src/home/.config/quickshell/hakuspace/services/AgentSettingsStore.qml",
+      "controller": "src/core/hikai/hikai_agent_ctl.py",
+      "validation_symbol": "validate_env_patch, validate_repo_target, read_env_values, write_env_updates",
+      "storage": "$XDG_CONFIG_HOME/tensey/.env (default ~/.config); repo path in ~/hakucfg/hikai/hikai-agent.json",
+      "path_override": [
+        "HAKUSPACE_TENSEY_ENV_FILE",
+        "HAKUSPACE_AGENT_SETTINGS_FILE"
+      ],
+      "read": [
+        "read"
+      ],
+      "write": [
+        "write",
+        "move-repo"
+      ],
+      "write_payload": "HAKUSPACE_AGENT_SETTINGS_JSON with env patch; HAKUSPACE_AGENT_REPO_PATH for relocation",
+      "validation_notes": "Checkout-aware model validation and legacy fallback. Env writes preserve unrelated keys and use replacement. Tensey process environment can override persisted values. Repo actions have different validation and can run Git or move files."
+    },
+    "wallpaper": {
+      "store": "src/home/.config/quickshell/hakuspace/services/WallpaperSettingsStore.qml",
+      "controller": "src/core/hikai/hikai_wallpaper_settings_ctl.py",
+      "validation_symbol": "DEFAULTS, CHOICES, BOUNDS, validate, run",
+      "storage": "~/hakucfg/hikai/hikai-wallpaper.json",
+      "path_override": "HAKUSPACE_WALLPAPER_SETTINGS_FILE",
+      "schema_version": 1,
+      "read": [
+        "read"
+      ],
+      "write": [
+        "write"
+      ],
+      "write_payload": "HAKUSPACE_WALLPAPER_SETTINGS_JSON nested section patch",
+      "validation_notes": "Exact JSON types. Lock and atomic JSON replacement. Read maps legacy browser filter all to static and may create a lock file when a parent directory exists."
+    },
+    "runtime-state": {
+      "store": [
+        "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+        "src/home/.config/quickshell/hakuspace/services/AppState.qml"
+      ],
+      "controller": "Per-row Runtime mapping",
+      "validation_symbol": "SettingsCoordinator.runtimeCommand plus controller dispatch",
+      "storage": "~/.local/state/hakuspace/state, except layout and Cava color companion writes",
+      "read": [
+        "AppState FileView and ShellSettingsStore edge for layout"
+      ],
+      "write": [
+        "Explicit target argv via Bash"
+      ],
+      "validation_notes": "Availability and UI dependencies are distinct from hard checks. Cava position/color argument fallbacks can toggle on invalid/omitted input. Directly verify effective state after any approved future action."
+    }
+  },
+  "settings": [
+    {
+      "id": "colorMode",
+      "page": "Look",
+      "group": "Theme",
+      "label": "Theme Mode",
+      "provider": "shell",
+      "storage_key": "appearance.colorMode",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "dark",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "dark",
+          "light"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "values": [
+          "dark",
+          "light"
+        ]
+      },
+      "application": "Live QML style binding from shell preference/draft. DesktopColorScheme may also apply GTK/icon variants, gsettings and related appearance updates.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/Theme.qml",
+        "src/home/.config/quickshell/hakuspace/services/DesktopColorScheme.qml",
+        "src/core/shared/appearance_ctl.sh"
+      ]
+    },
+    {
+      "id": "ACCENT_COLOR_BASED_ON_WALLPAPER",
+      "page": "Look",
+      "group": "Theme",
+      "label": "Accent from wallpaper",
+      "provider": "general",
+      "storage_key": "ACCENT_COLOR_BASED_ON_WALLPAPER",
+      "ui": {
+        "control": "switch",
+        "unit": "",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "consumers": [
+        "src/core/shared/wallpaper_ctl.sh"
+      ],
+      "application": "Read in wallpaper accent sync; gates color extraction."
+    },
+    {
+      "id": "ACCENT_COLOR_MODE",
+      "page": "Look",
+      "group": "Theme",
+      "label": "Wallpaper accent color",
+      "provider": "general",
+      "storage_key": "ACCENT_COLOR_MODE",
+      "ui": {
+        "control": "choice",
+        "unit": "",
+        "defaultValue": "vivid",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "ACCENT_COLOR_BASED_ON_WALLPAPER",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "next-action",
+        "values": [
+          "vivid",
+          "dominant",
+          "brightest",
+          "saturated"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "vivid",
+          "dominant",
+          "brightest",
+          "saturated"
+        ]
+      },
+      "consumers": [
+        "src/core/shared/wallpaper_ctl.sh",
+        "src/core/shared/get_accent_color.py"
+      ],
+      "application": "Read when wallpaper accent is synchronized; only matters with accent-from-wallpaper enabled."
+    },
+    {
+      "id": "surface",
+      "page": "Look",
+      "group": "Theme",
+      "label": "Surface tone",
+      "provider": "shell",
+      "storage_key": "appearance.surfaceTone",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "dark",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "ink",
+          "dark",
+          "soft"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "ink",
+          "dark",
+          "soft"
+        ]
+      },
+      "application": "Live QML style binding from shell preference/draft. DesktopColorScheme can propagate the palette to Kitty.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/Theme.qml",
+        "src/home/.config/quickshell/hakuspace/services/DesktopColorScheme.qml"
+      ]
+    },
+    {
+      "id": "radius",
+      "page": "Look",
+      "group": "Shape",
+      "label": "Shell radius",
+      "provider": "shell",
+      "storage_key": "appearance.baseRadius",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 0,
+        "max": 24,
+        "defaultValue": 12,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 24
+      },
+      "application": "Live QML style binding from shell preference/draft.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/Theme.qml"
+      ]
+    },
+    {
+      "id": "shell.roundedScreen.radius",
+      "page": "Look",
+      "group": "Rounded Screen",
+      "label": "Screen corner radius",
+      "provider": "shell",
+      "storage_key": "roundedScreen.radius",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 0,
+        "max": 24,
+        "defaultValue": 20,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 24
+      },
+      "application": "Live QML shape binding.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/ScreenGeometry.qml"
+      ]
+    },
+    {
+      "id": "shell.roundedScreen.borderThickness",
+      "page": "Look",
+      "group": "Rounded Screen",
+      "label": "Screen border",
+      "provider": "shell",
+      "storage_key": "roundedScreen.borderThickness",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 0,
+        "max": 6,
+        "defaultValue": 4,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 6
+      },
+      "application": "Live QML shape binding.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/ScreenGeometry.qml"
+      ]
+    },
+    {
+      "id": "font-family",
+      "page": "Look",
+      "group": "Typography",
+      "label": "Font family",
+      "provider": "theme",
+      "storage_key": "family",
+      "ui": {
+        "control": "choice",
+        "unit": "",
+        "defaultValue": "monospace",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "min_length": 1,
+        "choice_source": "theme_ctl.sh list-fonts (UI; controller accepts any nonempty name)"
+      },
+      "application": "Persist theme state, run gen_style.sh and apply_style.sh; Hikai Theme observes rendered quickshell.json.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/Theme.qml",
+        "src/core/shared/gen_style.sh",
+        "src/core/shared/apply_style.sh"
+      ]
+    },
+    {
+      "id": "font-size",
+      "page": "Look",
+      "group": "Typography",
+      "label": "Font size",
+      "provider": "theme",
+      "storage_key": "size",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 8,
+        "max": 32,
+        "step": 1,
+        "defaultValue": 14,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1
+      },
+      "application": "Persist theme state, run gen_style.sh and apply_style.sh; Hikai Theme observes rendered quickshell.json.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/Theme.qml",
+        "src/core/shared/gen_style.sh",
+        "src/core/shared/apply_style.sh"
+      ]
+    },
+    {
+      "id": "HAKU_CLOCK_FONT_SIZE",
+      "page": "Look",
+      "group": "Typography",
+      "label": "Widget clock size",
+      "provider": "general",
+      "storage_key": "HAKU_CLOCK_FONT_SIZE",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 1,
+        "max": 256,
+        "step": 1,
+        "defaultValue": 10,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1
+      },
+      "consumers": [
+        "src/core/facade/haku.sh"
+      ],
+      "application": "Next Haku widget launch passes size to Kitty for the clock."
+    },
+    {
+      "id": "HAKU_GENERAL_FONT_SIZE",
+      "page": "Look",
+      "group": "Typography",
+      "label": "Widget text size",
+      "provider": "general",
+      "storage_key": "HAKU_GENERAL_FONT_SIZE",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 1,
+        "max": 256,
+        "step": 1,
+        "defaultValue": 11,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1
+      },
+      "consumers": [
+        "src/core/facade/haku.sh"
+      ],
+      "application": "Next Haku widget launch passes size to Kitty for the Cava and Lavat widgets."
+    },
+    {
+      "id": "HAKU_TERMINAL_FONT_SIZE",
+      "page": "Look",
+      "group": "Typography",
+      "label": "Widget terminal size",
+      "provider": "general",
+      "storage_key": "HAKU_TERMINAL_FONT_SIZE",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 1,
+        "max": 256,
+        "step": 1,
+        "defaultValue": 14,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1
+      },
+      "consumers": [
+        "src/core/facade/haku.sh"
+      ],
+      "application": "Next Haku widget launch passes size to Kitty for the terminal widget."
+    },
+    {
+      "id": "layout",
+      "page": "Shell",
+      "group": "Layout",
+      "label": "Shell layout",
+      "provider": "runtime-state",
+      "storage_key": "[desktop].taskbar.requested + hikai-shell.json chrome.statusEdge",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "topbar",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "topbar",
+          "leftbar",
+          "taskbar"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--layout VALUE",
+      "controllers": [
+        "src/core/facade/taskbar_manager.sh",
+        "src/core/shared/taskbar_ctl.sh",
+        "src/core/hikai/hikai_chrome_state_ctl.py"
+      ],
+      "validation": {
+        "rule": "Explicit topbar, leftbar, taskbar UI targets; backend also has internal compatibility and recovery forms."
+      },
+      "application": "Applies Hikai chrome layout through serialized publication with recovery/rollback; may trigger dynamic Cava repositioning."
+    },
+    {
+      "id": "dockbar",
+      "page": "Shell",
+      "group": "Dockbar",
+      "label": "Enable Dockbar",
+      "provider": "runtime-state",
+      "storage_key": "[desktop].dockbar.requested",
+      "ui": {
+        "control": "switch",
+        "defaultValue": false,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "layout",
+            "oneOf": [
+              "topbar",
+              "leftbar"
+            ],
+            "behavior": "disable",
+            "action": "layout"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--enable or --disable",
+      "controllers": [
+        "src/core/facade/dockbar_manager.sh",
+        "src/core/hikai/dockbar_ctl.sh"
+      ],
+      "validation": {
+        "rule": "Explicit boolean; controller also implements status and toggle."
+      },
+      "application": "Native Dockbar request. Top/left layout dependency is a UI rule and does not erase an existing persisted request."
+    },
+    {
+      "id": "cava",
+      "page": "Shell",
+      "group": "Cava Underbar",
+      "label": "Cava Underbar",
+      "provider": "runtime-state",
+      "storage_key": "[cava].enabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": false,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--enabled on/off",
+      "controllers": [
+        "src/core/shared/cava_manager.sh"
+      ],
+      "validation": {
+        "rule": "Only on/off accepted for this option."
+      },
+      "application": "Native Cava renderer observes saved state; Classic controller uses process lifecycle."
+    },
+    {
+      "id": "cava-color",
+      "page": "Shell",
+      "group": "Cava Underbar",
+      "label": "Color mode",
+      "provider": "runtime-state",
+      "storage_key": "[cava].color-mode (+ existing ~/hakucfg/config/cava-layer)",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "accent",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "cava",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "surface",
+          "accent"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--color-mode VALUE",
+      "controllers": [
+        "src/core/shared/cava_manager.sh"
+      ],
+      "validation": {
+        "rule": "UI surface/accent. Controller accepts 0/black and 1/white aliases and toggles on unknown input."
+      },
+      "application": "May rewrite Cava config foreground. Controller can restart a running Classic visualizer."
+    },
+    {
+      "id": "cava-dynamic",
+      "page": "Shell",
+      "group": "Cava Underbar",
+      "label": "Dynamic position",
+      "provider": "runtime-state",
+      "storage_key": "[cava].dynamic-position",
+      "ui": {
+        "control": "switch",
+        "defaultValue": false,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "cava",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--dynamic on/off",
+      "controllers": [
+        "src/core/shared/cava_manager.sh"
+      ],
+      "validation": {
+        "rule": "Boolean aliases on/off, true/false, 1/0. Non-Hikai can return success without changing state."
+      },
+      "application": "Enabling synchronizes current position to Hikai layout."
+    },
+    {
+      "id": "cava-position",
+      "page": "Shell",
+      "group": "Cava Underbar",
+      "label": "Fixed position",
+      "provider": "runtime-state",
+      "storage_key": "[cava].position and [cava].dynamic-position",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "top",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "cava",
+            "equals": true,
+            "behavior": "collapse"
+          },
+          {
+            "id": "cava-dynamic",
+            "equals": false,
+            "behavior": "hide"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--position VALUE",
+      "controllers": [
+        "src/core/shared/cava_manager.sh"
+      ],
+      "validation": {
+        "rule": "Explicit top, bottom, left, right. Unknown or omitted input can toggle. Non-Hikai can succeed without changing state."
+      },
+      "application": "Explicit fixed position also disables dynamic mode."
+    },
+    {
+      "id": "cava-height",
+      "page": "Shell",
+      "group": "Cava Underbar",
+      "label": "Layer height",
+      "provider": "runtime-state",
+      "storage_key": "[cava].height",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 32,
+        "max": 300,
+        "step": 1,
+        "defaultValue": 72,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "cava",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--height PX",
+      "controllers": [
+        "src/core/shared/cava_manager.sh"
+      ],
+      "validation": {
+        "rule": "Digits for integer 32–300."
+      },
+      "application": "Native service observes height; Classic may restart renderer."
+    },
+    {
+      "id": "shell.chrome.barVisibilityMode",
+      "page": "Shell",
+      "group": "Layout",
+      "label": "Shell visibility",
+      "provider": "shell",
+      "storage_key": "chrome.barVisibilityMode",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "always",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "always",
+          "autohide"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "always",
+          "autohide"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/ChromeLayout.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.workspaces",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Workspaces",
+      "provider": "shell",
+      "storage_key": "topbar.workspaces",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.windowTitle",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Window title",
+      "provider": "shell",
+      "storage_key": "topbar.windowTitle",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.center",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Center module",
+      "provider": "shell",
+      "storage_key": "topbar.center",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "layout",
+            "oneOf": [
+              "topbar"
+            ],
+            "behavior": "disable",
+            "reason": "Available with Top Bar layout"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.centerPromptEnabled",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Center periodic messages",
+      "provider": "shell",
+      "storage_key": "topbar.centerPromptEnabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.topbar.center",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/CenterState.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.centerPromptList",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Periodic message list",
+      "provider": "shell",
+      "storage_key": "topbar.centerPromptList",
+      "ui": {
+        "control": "list",
+        "defaultValue": [
+          "Chào ngày mới! Uống ngụm nước rồi chiến tiếp.",
+          "Cố lên, bug rồi cũng sẽ tự đầu hàng thôi.",
+          "Chúc bạn hôm nay code mượt, không đụng conflict.",
+          "Lại lướt tab nữa à? Quay lại làm việc đi.",
+          "Nghỉ mắt 20 giây đi, màn hình không chạy mất đâu."
+        ],
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.topbar.center",
+            "equals": true,
+            "behavior": "disable"
+          },
+          {
+            "id": "shell.topbar.centerPromptEnabled",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "audit_note": "The displayed reset list in SettingsCatalog.js differs from the default loaded from shell preferences when absent or reset by the controller.",
+      "validation": {
+        "type": "array",
+        "items": "unique nonblank strings without CR/LF/NUL"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/CenterState.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.cava",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Cava",
+      "provider": "shell",
+      "storage_key": "topbar.cava",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "layout",
+            "oneOf": [
+              "topbar"
+            ],
+            "behavior": "disable",
+            "reason": "Available with Top Bar layout"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.cavaStyle",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Cava style",
+      "provider": "shell",
+      "storage_key": "topbar.cavaStyle",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "box",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.topbar.cava",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "box",
+          "pill",
+          "fluid"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "box",
+          "pill",
+          "fluid"
+        ]
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/top/CavaGroup.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.tray",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "System tray",
+      "provider": "shell",
+      "storage_key": "topbar.tray",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.quickControls",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Quick controls",
+      "provider": "shell",
+      "storage_key": "topbar.quickControls",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.drawerOptions",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Drawer options",
+      "provider": "shell",
+      "storage_key": "topbar.drawerOptions",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.clock",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Clock",
+      "provider": "shell",
+      "storage_key": "topbar.clock",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.topbar.notifications",
+      "page": "Shell",
+      "group": "Top Bar",
+      "label": "Notifications",
+      "provider": "shell",
+      "storage_key": "topbar.notifications",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live bar modules and center-widget bindings. Layout-specific dependencies are listed in UI rules.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/bar/StatusModules.qml",
+        "src/home/.config/quickshell/hakuspace/components/bar/LeftStatusModules.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.notificationPopupPosition",
+      "page": "Shell",
+      "group": "Notifications",
+      "label": "Popup position",
+      "provider": "shell",
+      "storage_key": "chrome.notificationPopupPosition",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "center",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "center",
+          "anchor"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "center",
+          "anchor"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/NotificationPopup.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.navigationOpenTrigger",
+      "page": "Shell",
+      "group": "Navigation",
+      "label": "Logo trigger",
+      "provider": "shell",
+      "storage_key": "chrome.navigationOpenTrigger",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "hover",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/top/Logo.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.hakuMenuOpenTrigger",
+      "page": "Shell",
+      "group": "HakuMenu",
+      "label": "Top edge trigger",
+      "provider": "shell",
+      "storage_key": "chrome.hakuMenuOpenTrigger",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "hover",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuTrigger.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.hakuMenuHoverScale",
+      "page": "Shell",
+      "group": "HakuMenu",
+      "label": "Hover scale",
+      "provider": "shell",
+      "storage_key": "chrome.hakuMenuHoverScale",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "1.05",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "1.00",
+          "1.05",
+          "1.10"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "1.00",
+          "1.05",
+          "1.10"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/Theme.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.hakuMenuTabStyle",
+      "page": "Shell",
+      "group": "HakuMenu",
+      "label": "Tab style",
+      "provider": "shell",
+      "storage_key": "chrome.hakuMenuTabStyle",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "underline",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "underline",
+          "pill"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "underline",
+          "pill"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuRoot.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.hakuMenuAnimation",
+      "page": "Shell",
+      "group": "HakuMenu",
+      "label": "Open and close animation",
+      "provider": "shell",
+      "storage_key": "chrome.hakuMenuAnimation",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "expand",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "expand",
+          "slide",
+          "reveal"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "expand",
+          "slide",
+          "reveal"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/hakumenu/HakuMenuAttachedFlare.qml"
+      ]
+    },
+    {
+      "id": "shell.chrome.actionLayerAnimation",
+      "page": "Shell",
+      "group": "Action Layer",
+      "label": "Open and close animation",
+      "provider": "shell",
+      "storage_key": "chrome.actionLayerAnimation",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "scale",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "scale",
+          "fade",
+          "unfold",
+          "blur",
+          "slide"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "scale",
+          "fade",
+          "unfold",
+          "blur",
+          "slide"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/actionmenu/ActionMenuSurface.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.iconSize",
+      "page": "Shell",
+      "group": "App Bar",
+      "label": "Icon size",
+      "provider": "shell",
+      "storage_key": "dock.iconSize",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 24,
+        "max": 72,
+        "step": 4,
+        "defaultValue": 36,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 24,
+        "max": 72,
+        "multiple_of": 4
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable. Persists pin-document icon size before publishing shell JSON.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.hoverLift",
+      "page": "Shell",
+      "group": "App Bar",
+      "label": "Hover lift",
+      "provider": "shell",
+      "storage_key": "dock.hoverLift",
+      "ui": {
+        "control": "number",
+        "unit": "px",
+        "min": 0,
+        "max": 48,
+        "step": 1,
+        "defaultValue": 14,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 48
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.hoverScale",
+      "page": "Shell",
+      "group": "App Bar",
+      "label": "Hover scale",
+      "provider": "shell",
+      "storage_key": "dock.hoverScale",
+      "ui": {
+        "control": "number",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 0,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 100
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.showTrash",
+      "page": "Shell",
+      "group": "App Bar",
+      "label": "Show Trash",
+      "provider": "shell",
+      "storage_key": "dock.showTrash",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.showDevices",
+      "page": "Shell",
+      "group": "App Bar",
+      "label": "Show mounted devices",
+      "provider": "shell",
+      "storage_key": "dock.showDevices",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.visibilityMode",
+      "page": "Shell",
+      "group": "Dockbar",
+      "label": "Dockbar visibility",
+      "provider": "shell",
+      "storage_key": "dock.visibilityMode",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "autohide",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "layout",
+            "oneOf": [
+              "topbar",
+              "leftbar"
+            ],
+            "behavior": "disable",
+            "action": "layout"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "autohide",
+          "always"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "autohide",
+          "always"
+        ]
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.dock.exclusiveSpace",
+      "page": "Shell",
+      "group": "Dockbar",
+      "label": "Reserve screen space",
+      "provider": "shell",
+      "storage_key": "dock.exclusiveSpace",
+      "ui": {
+        "control": "switch",
+        "defaultValue": false,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "layout",
+            "oneOf": [
+              "topbar",
+              "leftbar"
+            ],
+            "behavior": "disable",
+            "action": "layout"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live common app-bar or Dockbar binding, when applicable.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/DockBar.qml",
+        "src/home/.config/quickshell/hakuspace/components/appbar/AppBarContent.qml",
+        "src/home/.config/quickshell/hakuspace/components/dock/DockItem.qml"
+      ]
+    },
+    {
+      "id": "shell.sound.enabled",
+      "page": "Shell",
+      "group": "Sound Effects",
+      "label": "Sound effects",
+      "provider": "shell",
+      "storage_key": "sound.enabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live Hikai sound-event behavior and gain.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml"
+      ]
+    },
+    {
+      "id": "shell.sound.volume",
+      "page": "Shell",
+      "group": "Sound Effects",
+      "label": "Volume",
+      "provider": "shell",
+      "storage_key": "sound.volume",
+      "ui": {
+        "control": "number",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "defaultValue": 70,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 100
+      },
+      "application": "Live Hikai sound-event behavior and gain.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml"
+      ]
+    },
+    {
+      "id": "shell.sound.system",
+      "page": "Shell",
+      "group": "Sound Effects",
+      "label": "System & alerts",
+      "provider": "shell",
+      "storage_key": "sound.system",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live Hikai sound-event behavior and gain.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml"
+      ]
+    },
+    {
+      "id": "shell.sound.panels",
+      "page": "Shell",
+      "group": "Sound Effects",
+      "label": "Drawers & navigation",
+      "provider": "shell",
+      "storage_key": "sound.panels",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live Hikai sound-event behavior and gain.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml"
+      ]
+    },
+    {
+      "id": "shell.sound.controls",
+      "page": "Shell",
+      "group": "Sound Effects",
+      "label": "Buttons & controls",
+      "provider": "shell",
+      "storage_key": "sound.controls",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live Hikai sound-event behavior and gain.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml"
+      ]
+    },
+    {
+      "id": "shell.sound.hover",
+      "page": "Shell",
+      "group": "Sound Effects",
+      "label": "Hover feedback",
+      "provider": "shell",
+      "storage_key": "sound.hover",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "shell.sound.enabled",
+            "equals": true,
+            "behavior": "collapse"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live Hikai sound-event behavior and gain.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/SoundEffects.qml"
+      ]
+    },
+    {
+      "id": "WELCOME_MSG",
+      "page": "Shell",
+      "group": "Startup",
+      "label": "Welcome message",
+      "provider": "general",
+      "storage_key": "WELCOME_MSG",
+      "ui": {
+        "control": "switch",
+        "unit": "",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-session"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "consumers": [
+        "src/core/shared/welcome.sh"
+      ],
+      "application": "Next session welcome notification; waits for notification service."
+    },
+    {
+      "id": "shell.chrome.agentOpenTrigger",
+      "page": "Agent",
+      "group": "Trigger",
+      "label": "Bottom edge trigger",
+      "provider": "shell",
+      "storage_key": "chrome.agentOpenTrigger",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "hover",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "hover",
+          "click"
+        ]
+      },
+      "application": "Live native shell surface binding. Exact effect depends on the setting and active layout.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/agent/AgentTrigger.qml"
+      ]
+    },
+    {
+      "id": "agent.repo.repoPath",
+      "page": "Agent",
+      "group": "Repository",
+      "label": "Tensey repository path",
+      "provider": "agent",
+      "storage_key": "repo.repoPath",
+      "ui": {
+        "control": "path",
+        "defaultValue": "~/.local/share/hakuspace/tensey",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": false,
+        "effectMode": "live"
+      },
+      "status": "dedicated-operation-exclude-from-settings-mutation",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "string",
+        "nonempty": true,
+        "path_policy": "Resolve/expand; reject protected paths and home root; minimum depth and checkout/destination checks in action_move_repo."
+      },
+      "application": "Move or set the checkout and may recreate the wrapper; this is a separate Agent operation.",
+      "read_interface": "hikai_agent_ctl.py read → values.repo.repoPath",
+      "write_interface": "hikai_agent_ctl.py move-repo with HAKUSPACE_AGENT_REPO_PATH",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.storageDir",
+      "page": "Agent",
+      "group": "LLM Storage",
+      "label": "LLM storage path",
+      "provider": "agent",
+      "storage_key": "TENSEY_STORAGE_DIR",
+      "ui": {
+        "control": "path",
+        "defaultValue": "",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "allowEmpty": true
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": true,
+        "normalization": "trim and expand to absolute path; reject strings containing both quote types"
+      },
+      "application": "Changes paths for next Tensey operations; does not migrate weights.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.llamaServer",
+      "page": "Agent",
+      "group": "LLM Storage",
+      "label": "llama-server binary path",
+      "provider": "agent",
+      "storage_key": "TENSEY_LLAMA_SERVER",
+      "ui": {
+        "control": "text",
+        "defaultValue": "",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": true,
+        "normalization": "trim and expand to absolute path; reject strings containing both quote types"
+      },
+      "application": "Changes executable discovery on next operation; blank uses discovery.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.model",
+      "page": "Agent",
+      "group": "Defaults",
+      "label": "Default model",
+      "provider": "agent",
+      "storage_key": "TENSEY_MODEL",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "balanced",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "fast",
+          "balanced",
+          "power"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "source": "selected checkout registry and aliases; fallback fast/balanced/power and 1.5b/3b/7b"
+      },
+      "application": "Changes the default selector. Current UI selection and installed artifact availability also apply.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ],
+      "audit_note": "Controller file fallback is the legacy 3b selector. The catalog shows balanced, its canonical equivalent when the registry resolves it."
+    },
+    {
+      "id": "agent.env.level",
+      "page": "Agent",
+      "group": "Defaults",
+      "label": "Default reasoning level",
+      "provider": "agent",
+      "storage_key": "TENSEY_LEVEL",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "medium",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "values": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "application": "Changes the default resource/reasoning profile for future invocations.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.port",
+      "page": "Agent",
+      "group": "Server & Hardware Guard",
+      "label": "Server port",
+      "provider": "agent",
+      "storage_key": "TENSEY_PORT",
+      "ui": {
+        "control": "integer",
+        "unit": "",
+        "min": 1024,
+        "max": 65535,
+        "step": 1,
+        "defaultValue": 8089,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 1024,
+        "max": 65535
+      },
+      "application": "Changes endpoint/managed service profile for future invocations.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.maxTempC",
+      "page": "Agent",
+      "group": "Server & Hardware Guard",
+      "label": "Max CPU temperature",
+      "provider": "agent",
+      "storage_key": "TENSEY_MAX_TEMP_C",
+      "ui": {
+        "control": "number",
+        "unit": "°C",
+        "min": 50,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 82,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "integer",
+        "min": 50,
+        "max": 100
+      },
+      "application": "Changes future hardware thermal guard threshold.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.minAvailRamMb",
+      "page": "Agent",
+      "group": "Server & Hardware Guard",
+      "label": "Minimum available RAM",
+      "provider": "agent",
+      "storage_key": "TENSEY_MIN_AVAIL_RAM_MB",
+      "ui": {
+        "control": "number",
+        "unit": "MB",
+        "min": 512,
+        "max": 65536,
+        "step": 256,
+        "defaultValue": 3072,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "integer",
+        "min": 512,
+        "max": 65536
+      },
+      "application": "Changes future reserve guard; Tensey also applies model-specific requirements.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.threads",
+      "page": "Agent",
+      "group": "Server & Hardware Guard",
+      "label": "CPU threads",
+      "provider": "agent",
+      "storage_key": "TENSEY_THREADS",
+      "ui": {
+        "control": "number",
+        "unit": "",
+        "min": 0,
+        "max": 128,
+        "step": 1,
+        "defaultValue": 0,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 128
+      },
+      "application": "Changes future server thread configuration; zero delegates to Tensey. Positive choices override automatic thread selection. Preserve existing Tensey profile behavior.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.gpuLayers",
+      "page": "Agent",
+      "group": "GPU Offload",
+      "label": "Default GPU layers",
+      "provider": "agent",
+      "storage_key": "TENSEY_GPU_LAYERS",
+      "ui": {
+        "control": "text",
+        "defaultValue": "0",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "nonNegativeInteger": true
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "format": "one or more ASCII digits; no upper bound enforced by HakuSpace writer",
+        "null_removes_assignment": false
+      },
+      "application": "Global GPU offload default; takes effect on applicable future managed profile.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.fastGpuLayers",
+      "page": "Agent",
+      "group": "GPU Offload",
+      "label": "Fast GPU layers",
+      "provider": "agent",
+      "storage_key": "TENSEY_FAST_GPU_LAYERS",
+      "ui": {
+        "control": "text",
+        "defaultValue": null,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "allowUnset": true,
+        "nonNegativeInteger": true
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "one or more ASCII digits; no upper bound enforced by HakuSpace writer",
+        "null_removes_assignment": true
+      },
+      "application": "Fast GPU offload override, with null inheriting the global value.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.balancedGpuLayers",
+      "page": "Agent",
+      "group": "GPU Offload",
+      "label": "Balanced GPU layers",
+      "provider": "agent",
+      "storage_key": "TENSEY_BALANCED_GPU_LAYERS",
+      "ui": {
+        "control": "text",
+        "defaultValue": null,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "allowUnset": true,
+        "nonNegativeInteger": true
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "one or more ASCII digits; no upper bound enforced by HakuSpace writer",
+        "null_removes_assignment": true
+      },
+      "application": "Balanced GPU offload override, with null inheriting the global value.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "agent.env.powerGpuLayers",
+      "page": "Agent",
+      "group": "GPU Offload",
+      "label": "Power GPU layers",
+      "provider": "agent",
+      "storage_key": "TENSEY_POWER_GPU_LAYERS",
+      "ui": {
+        "control": "text",
+        "defaultValue": null,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "allowUnset": true,
+        "nonNegativeInteger": true
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "one or more ASCII digits; no upper bound enforced by HakuSpace writer",
+        "null_removes_assignment": true
+      },
+      "application": "Power GPU offload override, with null inheriting the global value.",
+      "consumers": [
+        "Tensey repository: tensey/config.py",
+        "src/home/.config/quickshell/hakuspace/services/AgentService.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.playback.profile",
+      "page": "Wallpaper",
+      "group": "Video playback",
+      "label": "Video quality",
+      "provider": "wallpaper",
+      "storage_key": "playback.profile",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "screen",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "low-memory",
+          "screen",
+          "original"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "values": [
+          "low-memory",
+          "screen",
+          "original"
+        ]
+      },
+      "application": "Re-evaluates active video proxy profile when idle and changes future preparation requests.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/WallpaperService.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.playback.hardwareDecode",
+      "page": "Wallpaper",
+      "group": "Video playback",
+      "label": "Video decoder",
+      "provider": "wallpaper",
+      "storage_key": "playback.hardwareDecode",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "auto",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "restart-hikai",
+        "values": [
+          "auto",
+          "prefer",
+          "software"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "values": [
+          "auto",
+          "prefer",
+          "software"
+        ]
+      },
+      "application": "Decoder environment is selected by controller launch; the UI indicates a Hikai restart to apply.",
+      "consumers": [
+        "src/core/hikai/wallpaper_ctl.py"
+      ]
+    },
+    {
+      "id": "wallpaper.playback.pauseWhenFullscreen",
+      "page": "Wallpaper",
+      "group": "Video playback",
+      "label": "Pause over fullscreen windows",
+      "provider": "wallpaper",
+      "storage_key": "playback.pauseWhenFullscreen",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live, across fullscreen output visibility changes.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/wallpaper/NativeWallpaperWindow.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.playback.unloadWhenHidden",
+      "page": "Wallpaper",
+      "group": "Video playback",
+      "label": "Free memory when hidden",
+      "provider": "wallpaper",
+      "storage_key": "playback.unloadWhenHidden",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live, controls release of hidden players.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/wallpaper/NativeWallpaperWindow.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.playback.unloadDelaySec",
+      "page": "Wallpaper",
+      "group": "Video playback",
+      "label": "Free hidden video after",
+      "provider": "wallpaper",
+      "storage_key": "playback.unloadDelaySec",
+      "ui": {
+        "control": "duration",
+        "unit": "s",
+        "min": 1,
+        "max": 600,
+        "step": 1,
+        "defaultValue": 20,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "wallpaper.playback.unloadWhenHidden",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1,
+        "max": 600
+      },
+      "application": "Live, configures the hidden-player release timer.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/wallpaper/NativeWallpaperWindow.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.playback.loop",
+      "page": "Wallpaper",
+      "group": "Video playback",
+      "label": "Loop video",
+      "provider": "wallpaper",
+      "storage_key": "playback.loop",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Live video loop binding.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/components/wallpaper/VideoWallpaperSurface.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.proxy.buildPolicy",
+      "page": "Wallpaper",
+      "group": "Video preparation",
+      "label": "Prepare videos",
+      "provider": "wallpaper",
+      "storage_key": "proxy.buildPolicy",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "on-select",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "on-select",
+          "background",
+          "manual"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "values": [
+          "on-select",
+          "background",
+          "manual"
+        ]
+      },
+      "application": "Controls preparation behavior when source/library selection or preload triggers fire.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/WallpaperService.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.proxy.maxCacheMiB",
+      "page": "Wallpaper",
+      "group": "Video preparation",
+      "label": "Cache limit",
+      "provider": "wallpaper",
+      "storage_key": "proxy.maxCacheMiB",
+      "ui": {
+        "control": "number",
+        "unit": "MiB",
+        "min": 64,
+        "max": 65536,
+        "step": 64,
+        "defaultValue": 4096,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 64,
+        "max": 65536
+      },
+      "application": "Read for proxy cache maintenance/eviction; no immediate physical cache resize guarantee.",
+      "consumers": [
+        "src/core/hikai/wallpaper_ctl.py"
+      ]
+    },
+    {
+      "id": "wallpaper.browser.filter",
+      "page": "Wallpaper",
+      "group": "Browser",
+      "label": "Default filter",
+      "provider": "wallpaper",
+      "storage_key": "browser.filter",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "static",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "static",
+          "video"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "static",
+          "video"
+        ]
+      },
+      "application": "Initial/saved library filter; the open browser can maintain a selection.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/WallpaperLibrary.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.browser.sort",
+      "page": "Wallpaper",
+      "group": "Browser",
+      "label": "Sort order",
+      "provider": "wallpaper",
+      "storage_key": "browser.sort",
+      "ui": {
+        "control": "choice",
+        "defaultValue": "name",
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live",
+        "values": [
+          "name",
+          "name-desc",
+          "newest"
+        ]
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "string",
+        "values": [
+          "name",
+          "name-desc",
+          "newest"
+        ]
+      },
+      "application": "Used in the browser library ordering.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/WallpaperLibrary.qml"
+      ]
+    },
+    {
+      "id": "wallpaper.browser.showMetadata",
+      "page": "Wallpaper",
+      "group": "Browser",
+      "label": "Show source metadata",
+      "provider": "wallpaper",
+      "storage_key": "browser.showMetadata",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "persisted-effect-unverified",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Preference is stored and returned. No consumer of this key was found in the audited UI.",
+      "consumers": []
+    },
+    {
+      "id": "WALL_DIR",
+      "page": "Wallpaper",
+      "group": "Folders & rotation",
+      "label": "Image wallpaper folder",
+      "provider": "general",
+      "storage_key": "WALL_DIR",
+      "ui": {
+        "control": "path",
+        "unit": "",
+        "defaultValue": "$HOME/Pictures/Wallpapers",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": false,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/wallpaper_ctl.sh",
+        "src/core/hikai/wallpaper_ctl.py",
+        "src/core/shared/random_wallpaper.sh"
+      ],
+      "application": "Next image discovery/rotation reads this location."
+    },
+    {
+      "id": "WALL_MPV_DIR",
+      "page": "Wallpaper",
+      "group": "Folders & rotation",
+      "label": "Video wallpaper folder",
+      "provider": "general",
+      "storage_key": "WALL_MPV_DIR",
+      "ui": {
+        "control": "path",
+        "unit": "",
+        "defaultValue": "$HOME/Videos/Wallpapers",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": false,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/wallpaper_ctl.sh",
+        "src/core/hikai/wallpaper_ctl.py",
+        "src/core/shared/random_wallpaper.sh"
+      ],
+      "application": "Next video discovery/rotation reads this location."
+    },
+    {
+      "id": "WALL_INTERVAL",
+      "page": "Wallpaper",
+      "group": "Folders & rotation",
+      "label": "Change wallpaper every",
+      "provider": "general",
+      "storage_key": "WALL_INTERVAL",
+      "ui": {
+        "control": "duration",
+        "unit": "s",
+        "min": 1,
+        "max": 86400,
+        "step": 1,
+        "defaultValue": 300,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1
+      },
+      "consumers": [
+        "src/core/shared/random_wallpaper.sh"
+      ],
+      "application": "Read when the rotation script starts. This option does not start a timer and an existing loop was not verified to re-read it."
+    },
+    {
+      "id": "idle-keep-awake",
+      "page": "Power & Session",
+      "group": "Keep Awake",
+      "label": "Keep Awake",
+      "provider": "runtime-state",
+      "storage_key": "[system].idle-inhibit.enabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": false,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": false,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "read_interface": "AppState plus ShellSettingsStore for layout",
+      "write_interface": "--set on/off",
+      "controllers": [
+        "src/core/shared/idle_inhibit.sh"
+      ],
+      "validation": {
+        "rule": "Explicit on/off; saved manual state is independent of audio and system inhibitors."
+      },
+      "application": "Changes idle dim, lock, output-off and suspend eligibility."
+    },
+    {
+      "id": "idle-enabled",
+      "page": "Power & Session",
+      "group": "Idle policy",
+      "label": "Idle management",
+      "provider": "shell",
+      "storage_key": "idle.enabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-dimEnabled",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Screen dim",
+      "provider": "shell",
+      "storage_key": "idle.dimEnabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-dimTimeout",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Dim after",
+      "provider": "shell",
+      "storage_key": "idle.dimTimeout",
+      "ui": {
+        "control": "duration",
+        "unit": "s",
+        "min": 10,
+        "max": 86400,
+        "step": 10,
+        "defaultValue": 300,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "idle-dimEnabled",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 10,
+        "max": 86400,
+        "multiple_of": 10
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-dimPercent",
+      "page": "Power & Session",
+      "group": "Idle policy",
+      "label": "Dim brightness",
+      "provider": "shell",
+      "storage_key": "idle.dimPercent",
+      "ui": {
+        "control": "number",
+        "unit": "%",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "defaultValue": 10,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 1,
+        "max": 100
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-lockEnabled",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Lock session",
+      "provider": "shell",
+      "storage_key": "idle.lockEnabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-lockTimeout",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Lock after dim",
+      "provider": "shell",
+      "storage_key": "idle.lockTimeout",
+      "ui": {
+        "control": "duration",
+        "unit": "s",
+        "min": 10,
+        "max": 86400,
+        "step": 10,
+        "defaultValue": 30,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "idle-lockEnabled",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 10,
+        "max": 86400,
+        "multiple_of": 10
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-displayOffEnabled",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Turn displays off",
+      "provider": "shell",
+      "storage_key": "idle.displayOffEnabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-displayOffTimeout",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Screen off after lock",
+      "provider": "shell",
+      "storage_key": "idle.displayOffTimeout",
+      "ui": {
+        "control": "duration",
+        "unit": "s",
+        "min": 10,
+        "max": 86400,
+        "step": 10,
+        "defaultValue": 30,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "idle-displayOffEnabled",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 10,
+        "max": 86400,
+        "multiple_of": 10
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-suspendEnabled",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Suspend",
+      "provider": "shell",
+      "storage_key": "idle.suspendEnabled",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-suspendTimeout",
+      "page": "Power & Session",
+      "group": "Idle timeline",
+      "label": "Suspend after screen off",
+      "provider": "shell",
+      "storage_key": "idle.suspendTimeout",
+      "ui": {
+        "control": "duration",
+        "unit": "s",
+        "min": 10,
+        "max": 86400,
+        "step": 10,
+        "defaultValue": 300,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [
+          {
+            "id": "idle-suspendEnabled",
+            "equals": true,
+            "behavior": "disable"
+          }
+        ],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 10,
+        "max": 86400,
+        "multiple_of": 10
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-respectAppInhibitors",
+      "page": "Power & Session",
+      "group": "Idle policy",
+      "label": "Respect application inhibitors",
+      "provider": "shell",
+      "storage_key": "idle.respectAppInhibitors",
+      "ui": {
+        "control": "switch",
+        "defaultValue": true,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "idle-inhibitOnAudio",
+      "page": "Power & Session",
+      "group": "Idle policy",
+      "label": "Keep awake while audio is playing",
+      "provider": "shell",
+      "storage_key": "idle.inhibitOnAudio",
+      "ui": {
+        "control": "switch",
+        "defaultValue": false,
+        "availability": {
+          "shell": [
+            "hikai"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "live"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "boolean"
+      },
+      "application": "Reconfigures native idle policy/listeners. Consequences include earlier or later dim, lock, display off and suspend.",
+      "consumers": [
+        "src/home/.config/quickshell/hakuspace/services/IdleService.qml"
+      ]
+    },
+    {
+      "id": "NIGHT_LIGHT_TEMPERATURE",
+      "page": "Power & Session",
+      "group": "Night Light",
+      "label": "Night light warmth",
+      "provider": "general",
+      "storage_key": "NIGHT_LIGHT_TEMPERATURE",
+      "ui": {
+        "control": "number",
+        "unit": "K",
+        "min": 1000,
+        "max": 6500,
+        "step": 100,
+        "defaultValue": 4000,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "standard",
+      "validation": {
+        "type": "integer",
+        "min": 1
+      },
+      "consumers": [
+        "src/core/shared/nightlight_toggle.sh"
+      ],
+      "application": "Next enable/restore uses configured Kelvin with hyprsunset on Hyprland or gammastep otherwise. Existing process may still use the old value."
+    },
+    {
+      "id": "RAM_THRESHOLD_MB",
+      "page": "Power & Session",
+      "group": "Session Exit",
+      "label": "RAM warning threshold",
+      "provider": "general",
+      "storage_key": "RAM_THRESHOLD_MB",
+      "ui": {
+        "control": "number",
+        "unit": "MB",
+        "min": 0,
+        "max": 2048,
+        "step": 1,
+        "defaultValue": 300,
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "integer",
+        "min": 0,
+        "max": 2048
+      },
+      "consumers": [
+        "src/core/shared/session_exit_ctl.sh",
+        "src/core/hikai/dock_app_ctl.py"
+      ],
+      "application": "Used in process reports and Hikai Dock RAM-related termination checks."
+    },
+    {
+      "id": "EXIT_APP_LIST_USER",
+      "page": "Power & Session",
+      "group": "Session Exit",
+      "label": "Apps to close on exit",
+      "provider": "general",
+      "storage_key": "EXIT_APP_LIST_USER",
+      "ui": {
+        "control": "list",
+        "unit": "",
+        "defaultValue": [],
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "array",
+        "items": "nonempty single-line strings without NUL",
+        "duplicates_allowed_by_provider": true
+      },
+      "consumers": [
+        "src/core/shared/session_exit_ctl.sh"
+      ],
+      "application": "Used on session exit when selecting user-configured application names."
+    },
+    {
+      "id": "SCREENSHOT_DIR",
+      "page": "Capture",
+      "group": "Folders",
+      "label": "Screenshot folder",
+      "provider": "general",
+      "storage_key": "SCREENSHOT_DIR",
+      "ui": {
+        "control": "path",
+        "unit": "",
+        "defaultValue": "$HOME/Pictures/Screenshots",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": false,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/screenshot.sh"
+      ],
+      "application": "Next capture creates/uses destination and writes a screenshot."
+    },
+    {
+      "id": "SCREENREC_SAVE_DIR",
+      "page": "Capture",
+      "group": "Folders",
+      "label": "Recording folder",
+      "provider": "general",
+      "storage_key": "SCREENREC_SAVE_DIR",
+      "ui": {
+        "control": "path",
+        "unit": "",
+        "defaultValue": "$HOME/Videos",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "available-when-provider-ready",
+      "future_write_risk": "elevated",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": false,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/record_ctl.sh"
+      ],
+      "application": "Next recording sets output destination."
+    },
+    {
+      "id": "REC_COMMAND",
+      "page": "Capture",
+      "group": "Recorder",
+      "label": "Recorder command",
+      "provider": "general",
+      "storage_key": "REC_COMMAND",
+      "ui": {
+        "control": "text",
+        "unit": "",
+        "defaultValue": "gpu-screen-recorder",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "supported-in-current-ui-exclude-from-settings-mutation",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": false,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/record_ctl.sh"
+      ],
+      "application": "Controls the executable on the next recording; Capture page only probes command availability."
+    },
+    {
+      "id": "AWWW_OPTS",
+      "page": "Advanced",
+      "group": "Extra arguments",
+      "label": "Wallpaper transition options",
+      "provider": "general",
+      "storage_key": "AWWW_OPTS",
+      "ui": {
+        "control": "text",
+        "unit": "",
+        "defaultValue": "--transition-type random --transition-step 90 --transition-fps 60",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "supported-in-current-ui-exclude-from-settings-mutation",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": true,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/wallpaper_set.sh"
+      ],
+      "application": "Word-split in awww image application. Available words depend on installed awww."
+    },
+    {
+      "id": "REC_OPTS",
+      "page": "Advanced",
+      "group": "Extra arguments",
+      "label": "Recording options",
+      "provider": "general",
+      "storage_key": "REC_OPTS",
+      "ui": {
+        "control": "text",
+        "unit": "",
+        "defaultValue": "-f 60",
+        "availability": {
+          "shell": [
+            "hikai",
+            "classic"
+          ],
+          "wm": [
+            "hyprland",
+            "niri",
+            "mango"
+          ]
+        },
+        "dependsOn": [],
+        "resettable": true,
+        "effectMode": "next-action"
+      },
+      "status": "supported-in-current-ui-exclude-from-settings-mutation",
+      "future_write_risk": "excluded",
+      "validation": {
+        "type": "string",
+        "single_line": true,
+        "allow_empty": true,
+        "path_or_command_existence_checked": false
+      },
+      "consumers": [
+        "src/core/shared/record_ctl.sh"
+      ],
+      "application": "Additional shell-split arguments at the next recording; renderer semantics depend on the configured recorder."
+    }
+  ],
+  "non_catalog_fields": [
+    {
+      "id": "shell.chrome.statusEdge",
+      "provider": "shell",
+      "default": "top",
+      "validation": {
+        "type": "string",
+        "values": [
+          "top",
+          "left"
+        ]
+      },
+      "status": "managed via layout compound operation",
+      "application": "Controls native bar edge when Taskbar is off. Expose layout instead of the raw preference."
+    },
+    {
+      "id": "shell.topbar.centerPromptInterval",
+      "provider": "shell",
+      "default": 300,
+      "validation": {
+        "type": "integer",
+        "min": 10,
+        "max": 86400
+      },
+      "status": "backend-only, no catalog row",
+      "application": "CenterState prompt schedule in seconds."
+    },
+    {
+      "id": "shell.topbar.centerPromptDuration",
+      "provider": "shell",
+      "default": 20,
+      "validation": {
+        "type": "integer",
+        "min": 3,
+        "max": 120
+      },
+      "status": "backend-only, no catalog row",
+      "application": "CenterState display duration in seconds."
+    },
+    {
+      "id": "wallpaper.browser.motionPreview",
+      "provider": "wallpaper",
+      "default": false,
+      "validation": {
+        "constant": false
+      },
+      "status": "enablement unsupported",
+      "application": "Controller rejects true."
+    }
+  ],
+  "configs": [
+    {
+      "path": "setting.sh",
+      "access": "dedicated typed assignments only",
+      "owner": "src/core/shared/setting_ctl.py",
+      "notes": "See general provider and exact per-key definitions. SETTING_VERSION is read-only migration metadata.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/hakumenu-general.json",
+      "access": "raw editor and dedicated General menu owner",
+      "owner": "src/core/shared/general_menu_ctl.py",
+      "notes": "Dedicated JSON schema and revisioned edits; entries can launch configured programs. Raw editor lacks that semantic validation.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/taskbar-pin-apps",
+      "access": "raw editor and dedicated pin owner",
+      "owner": "src/core/shared/pinned_apps_ctl.py",
+      "notes": "Shared Classic/Hikai JSONC pin document. Dedicated controller validates pin/size edits.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/kitty.conf",
+      "access": "raw editor",
+      "owner": "src/core/hikai/hakucfg_editor_ctl.py",
+      "notes": "Kitty user snippet; generic editor bounds text. Read/reload effect depends on Kitty configuration.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/shell.fish",
+      "access": "raw editor",
+      "owner": "src/core/hikai/hakucfg_editor_ctl.py",
+      "notes": "Fish user snippet; future shell startup can execute the content. Generic editor does not validate Fish syntax.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/hypridle.conf",
+      "access": "excluded in Hikai editor",
+      "owner": "src/core/shared/idle_backend_ctl.sh",
+      "notes": "Classic hypridle configuration and command hooks.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/hyprlock.conf",
+      "access": "excluded in Hikai editor",
+      "owner": "src/core/shared/lock.sh",
+      "notes": "Classic or fallback hyprlock configuration.",
+      "tracked_template": true
+    },
+    {
+      "path": "wm/hyprland-custom.lua",
+      "access": "raw editor, active WM reload",
+      "owner": "src/core/hikai/hakucfg_editor_ctl.py",
+      "notes": "Guarded reload checks hyprctl configerrors. No independent pre-write Lua validator here.",
+      "tracked_template": true
+    },
+    {
+      "path": "wm/niri-custom.kdl",
+      "access": "raw editor, active WM reload",
+      "owner": "src/core/hikai/hakucfg_editor_ctl.py",
+      "notes": "Standalone niri validate when supported. Save/reload uses backup and revision checks.",
+      "tracked_template": true
+    },
+    {
+      "path": "wm/mango-custom.conf",
+      "access": "raw editor, active WM reload",
+      "owner": "src/core/hikai/hakucfg_editor_ctl.py",
+      "notes": "Guarded mmsg reload. No standalone validator.",
+      "tracked_template": true
+    },
+    {
+      "path": "config/cava-layer",
+      "access": "optional raw editor and Cava color owner",
+      "owner": "src/core/shared/cava_manager.sh",
+      "notes": "Listed dynamically if file exists; a color change can edit the foreground entry.",
+      "tracked_template": false
+    },
+    {
+      "path": "config/desktop-icons.conf",
+      "access": "optional raw editor",
+      "owner": "src/core/shared/desktop_icons.py",
+      "notes": "Listed dynamically if file exists. User file is consumed by the desktop icon manager.",
+      "tracked_template": false
+    },
+    {
+      "path": "config/rounded-screen.conf",
+      "access": "excluded in Hikai editor",
+      "owner": "src/core/hikai/hikai_settings_ctl.py",
+      "notes": "Legacy/classic Rounded Screen config; Hikai radius and border are shell settings.",
+      "tracked_template": false
+    },
+    {
+      "path": "hikai/hikai-shell.json",
+      "access": "typed provider only",
+      "owner": "src/core/hikai/hikai_settings_ctl.py",
+      "notes": "Runtime-generated/version 16.",
+      "tracked_template": false
+    },
+    {
+      "path": "hikai/hikai-wallpaper.json",
+      "access": "typed provider only",
+      "owner": "src/core/hikai/hikai_wallpaper_settings_ctl.py",
+      "notes": "Runtime-generated/version 1.",
+      "tracked_template": false
+    },
+    {
+      "path": "hikai/hikai-agent.json",
+      "access": "separate Agent repo management",
+      "owner": "src/core/hikai/hikai_agent_ctl.py",
+      "notes": "Runtime-generated repository settings.",
+      "tracked_template": false
+    },
+    {
+      "path": "$XDG_CONFIG_HOME/tensey/.env",
+      "access": "typed subset via Agent provider",
+      "owner": "src/core/hikai/hikai_agent_ctl.py",
+      "notes": "External env variables override values; unmanaged TENSEY_* settings remain outside Hikai settings.",
+      "tracked_template": false
+    }
+  ],
+  "non_setting_actions": [
+    {
+      "owner": "src/home/.config/quickshell/hakuspace/services/AgentSettingsStore.qml",
+      "operations": [
+        "clone",
+        "clone-stream (Agent setup path)",
+        "move-repo",
+        "update-repo"
+      ],
+      "future_write_risk": "excluded",
+      "effect": "Network/Git, filesystem moves, wrapper changes and possibly different future executable code."
+    },
+    {
+      "owner": "src/home/.config/quickshell/hakuspace/services/ConfigEditorStore.qml",
+      "operations": [
+        "list",
+        "read",
+        "validate",
+        "write",
+        "save-reload",
+        "restore-backup",
+        "open-vscode"
+      ],
+      "future_write_risk": "excluded",
+      "effect": "Arbitrary scoped file text or local editor launch. Selector also hides dotfiles, config/hypridle.conf, config/hyprlock.conf, config/rounded-screen.conf and config/waybar/ and config/rofi/ subtrees."
+    },
+    {
+      "owner": "src/home/.config/quickshell/hakuspace/services/WallpaperService.qml",
+      "operations": [
+        "status",
+        "refresh",
+        "warm",
+        "proxy rebuild-current",
+        "proxy clear-unused",
+        "open-cache"
+      ],
+      "future_write_risk": "excluded",
+      "effect": "Cache and media preparation actions can spend CPU/disk, delete caches, or launch a file manager."
+    },
+    {
+      "owner": "src/home/.config/quickshell/hakuspace/services/SettingsCoordinator.qml",
+      "operations": [
+        "Retry",
+        "Revert",
+        "Restart Hikai"
+      ],
+      "future_write_risk": "excluded",
+      "effect": "Coordinator retry/discard is UI-local state. Restart affects the desktop process and is blocked in affected UI states."
+    },
+    {
+      "owner": "src/home/.config/quickshell/hakuspace/services/InfoStore.qml",
+      "operations": [
+        "read/refresh system info"
+      ],
+      "future_write_risk": "read-only diagnostic",
+      "effect": "Uses hakuspace_info_ctl.py; content includes local environment and system details."
+    },
+    {
+      "owner": "src/home/.config/quickshell/hakuspace/components/settings/CaptureSettingsPage.qml",
+      "operations": [
+        "recorder executable probe"
+      ],
+      "future_write_risk": "read-only diagnostic",
+      "effect": "command -v for current configured executable."
+    }
+  ],
+  "unresolved": [
+    "A backend-side provider revision/capability handshake, shared validation export and effective-state acknowledgement are future work.",
+    "wallpaper.browser.showMetadata has persisted plumbing but no verified consumer. The backend-only motionPreview toggle rejects true.",
+    "Bounds/steps and reset defaults in SettingsCatalog.js are UI presentation. Platform subprocesses and externally edited files can produce different or unavailable effective values.",
+    "Availability is a catalog constraint plus runtime evidence. Current Hikai catalog lists Hyprland, Niri and MangoWM. Labwc Classic adapters do not imply Hikai Settings support.",
+    "Live apply on all supported compositors is unverified. This inventory records implementation and callers, not runtime hardware behavior."
+  ],
+  "retired_values": [
+    {
+      "id": "wallpaper.browser.filter.all",
+      "provider": "wallpaper",
+      "default": null,
+      "validation": {
+        "status": "rejected in patches"
+      },
+      "status": "retired value, read compatibility only",
+      "application": "Legacy stored all is normalized to static on read."
+    }
+  ]
+}

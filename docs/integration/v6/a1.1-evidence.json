@@ -1,0 +1,81 @@
+{
+  "baseline": {
+    "hakuspace": {
+      "branch": "integration/v6",
+      "head": "143daf8a509b13442140a5156951687f73656a27",
+      "modified": false
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "4910de6a82304dba2ee1b91eb2b9447097de611b",
+      "signature": "G"
+    }
+  },
+  "cache_design": {
+    "cache_key": ["provider.name", "sha256(attested_controller_bytes)"],
+    "cached_payloads": ["capabilities (v4 ok)", "list pages (v4 ok)", "describe rows (v4 ok)", "alias index (v4 ok)"],
+    "copy_on_read_write": true,
+    "evicts_on_stale_catalog": true,
+    "fresh_attestation_every_call": true,
+    "max_entries": 32,
+    "never_cached": ["get responses", "runtime observations", "domain_request", "legacy v1 responses", "errors/timeouts", "authorization/mutation"]
+  },
+  "capabilities_preserved": {
+    "isolated_mutation_targets": 14,
+    "production_mutations": 0,
+    "qualified_reads": 84,
+    "runtime_observations": 14
+  },
+  "checkpoint": "V6-A1.1",
+  "local_date": "2026-12-16",
+  "measurements": {
+    "cpython_3_12_12": {
+      "after_warm": {
+        "alias_describe_agent": {"ms": 1.5, "subprocesses": 0},
+        "alias_get_runtime": {"ms": 35.2, "subprocesses": 1},
+        "capabilities_all": {"ms": 1.9, "subprocesses": 0},
+        "exact_describe_agent": {"ms": 0.4, "subprocesses": 0},
+        "exact_get_runtime": {"ms": 38.0, "subprocesses": 1},
+        "exact_get_shell": {"ms": 65.3, "subprocesses": 1},
+        "mixed_6_provider_get": {"ms": 253.2, "subprocesses": 6}
+      },
+      "before_cold": {
+        "alias_describe_agent": {"ms": 1233.0, "subprocesses": 25},
+        "alias_get_runtime": {"ms": 1250.9, "subprocesses": 25},
+        "capabilities_all": {"ms": 685.4, "subprocesses": 14},
+        "exact_describe_agent": {"ms": 67.1, "subprocesses": 2},
+        "exact_get_runtime": {"ms": 64.5, "subprocesses": 2},
+        "exact_get_shell": {"ms": 135.7, "subprocesses": 2},
+        "mixed_6_provider_get": {"ms": 530.3, "subprocesses": 12}
+      }
+    },
+    "cpython_3_14_10": {
+      "after_warm": {
+        "alias_describe_agent": {"ms": 1.7, "subprocesses": 0},
+        "alias_get_runtime": {"ms": 28.9, "subprocesses": 1},
+        "capabilities_all": {"ms": 1.6, "subprocesses": 0},
+        "exact_describe_agent": {"ms": 0.3, "subprocesses": 0},
+        "exact_get_runtime": {"ms": 35.8, "subprocesses": 1},
+        "exact_get_shell": {"ms": 56.5, "subprocesses": 1},
+        "mixed_6_provider_get": {"ms": 224.6, "subprocesses": 6}
+      },
+      "before_cold": {
+        "alias_describe_agent": {"ms": 1023.0, "subprocesses": 25},
+        "alias_get_runtime": {"ms": 1023.6, "subprocesses": 25},
+        "capabilities_all": {"ms": 553.6, "subprocesses": 14},
+        "exact_describe_agent": {"ms": 57.4, "subprocesses": 2},
+        "exact_get_runtime": {"ms": 55.7, "subprocesses": 2},
+        "exact_get_shell": {"ms": 105.1, "subprocesses": 2},
+        "mixed_6_provider_get": {"ms": 436.5, "subprocesses": 12}
+      }
+    }
+  },
+  "tests": {
+    "cpython_3_12_12": "71 passed (test_hakuspace_capability_cache, v4, runtime_state, runtime, agent, wallpaper, theme, general, settings, knowledge)",
+    "cpython_3_14_10": "71 passed (test_hakuspace_capability_cache, v4, runtime_state, runtime, agent, wallpaper, theme, general, settings, knowledge)"
+  }
+}

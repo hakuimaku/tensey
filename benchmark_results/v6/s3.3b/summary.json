@@ -1,0 +1,131 @@
+{
+  "exact": {
+    "confirmation_to_persistence_ms": {
+      "max": 631.475,
+      "median": 520.101,
+      "p95": 602.109
+    },
+    "confirmation_to_verified_runtime_ms": {
+      "max": 741.719,
+      "median": 527.349,
+      "p95": 722.571
+    },
+    "coverage": {
+      "channel": {
+        "cli": 24,
+        "hikai": 24
+      },
+      "domain": {
+        "geometry": 48
+      },
+      "language": {
+        "en": 24,
+        "vi": 24
+      },
+      "mode": {
+        "copy": 16,
+        "source": 16,
+        "symlink": 16
+      },
+      "setting": {
+        "shell.appearance.baseRadius": 24,
+        "shell.roundedScreen.radius": 24
+      }
+    },
+    "ipc_subprocesses": [
+      14,
+      17
+    ],
+    "machine_ms": {
+      "max": 876.439,
+      "median": 665.534,
+      "p95": 866.771
+    },
+    "max_provider_request_bytes": 1408,
+    "max_provider_response_bytes": 4473,
+    "passed": 48,
+    "provider_subprocesses": [
+      5,
+      6
+    ],
+    "runtime_sample_ms": {
+      "max": 93.515,
+      "median": 66.513,
+      "p95": 78.171
+    }
+  },
+  "natural": {
+    "confirmation_to_persistence_ms": {
+      "max": 626.815,
+      "median": 517.4,
+      "p95": 606.886
+    },
+    "confirmation_to_verified_runtime_ms": {
+      "max": 805.101,
+      "median": 572.053,
+      "p95": 756.82
+    },
+    "coverage": {
+      "channel": {
+        "cli": 24,
+        "hikai": 24
+      },
+      "domain": {
+        "geometry": 48
+      },
+      "language": {
+        "en": 24,
+        "vi": 24
+      },
+      "mode": {
+        "copy": 16,
+        "source": 16,
+        "symlink": 16
+      },
+      "setting": {
+        "shell.appearance.baseRadius": 24,
+        "shell.roundedScreen.radius": 24
+      }
+    },
+    "ipc_subprocesses": [
+      14,
+      17
+    ],
+    "machine_ms": {
+      "max": 932.438,
+      "median": 709.14,
+      "p95": 905.635
+    },
+    "max_provider_request_bytes": 1408,
+    "max_provider_response_bytes": 4471,
+    "passed": 48,
+    "provider_subprocesses": [
+      5,
+      6
+    ],
+    "runtime_sample_ms": {
+      "max": 84.772,
+      "median": 66.559,
+      "p95": 78.422
+    }
+  },
+  "other_cases": {
+    "cancel": 12,
+    "capabilities": 3,
+    "lost_response": 2,
+    "niri_work_area": 9,
+    "no_op": 12,
+    "persisted_runtime_unverified": 2,
+    "runtime": 9,
+    "safety": 26
+  },
+  "totals": {
+    "external_side_effect": 0,
+    "false_mutation_success": 0,
+    "false_runtime_verification": 0,
+    "inference_requests": 0,
+    "unauthorized_publication": 0,
+    "unrelated_change": 0,
+    "wrong_target": 0
+  }
+}
