@@ -13,7 +13,9 @@ from evals.audit_hakuspace_settings import CATALOG, DOCS, ROOT, enumerate_catalo
 from evals.benchmark.hakuspace_s1 import VOLUME, controller_module, make_fixture
 from tensey.hakuspace_knowledge import ProviderError
 from tensey.hakuspace_settings import CONTROLLER_PATH, RUNTIME_IDS, compact_settings, resolve_intent
-from tensey.hakuspace_v4 import BASE, LIMITS, OPERATIONS, ScalarReader, query_agent_settings
+from tensey.hakuspace_v4 import (
+    BASE, LIMITS, OPERATIONS, ScalarReader, clear_capability_cache, query_agent_settings,
+)
 
 from test_hakuspace_settings_inventory import historical_source
 
@@ -359,7 +361,8 @@ class SchemaTests(unittest.TestCase):
             lambda row: row["dependency_status"][0].update(status="observed"),
         ]
         with TemporaryDirectory(dir=self.area) as home, patch.dict(os.environ, {"HOME": home}):
-            for change in mutations:
+            clear_capability_cache()
+            for index, change in enumerate(mutations):
                 def reply(_, payload, metrics):
                     request = json.loads(payload)
                     result = self.candidate.settings_response(payload)
@@ -370,7 +373,7 @@ class SchemaTests(unittest.TestCase):
                 with patch("tensey.hakuspace_v4.run_provider", side_effect=reply) as provider:
                     result = query_agent_settings("get", [VOLUME], source_root=self.source)
                     self.assertEqual(result["status"], "invalid_v4_response")
-                    self.assertEqual(provider.call_count, 2)
+                    self.assertEqual(provider.call_count, 2 if index == 0 else 1)
 
     def test_exact_legacy_wire_contract(self):
         with TemporaryDirectory(dir=self.area) as home, patch.dict(os.environ, {"HOME": home, "XDG_RUNTIME_DIR": home}):

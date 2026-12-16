@@ -1,7 +1,11 @@
 """Bounded validation and selection for the attested Shell Settings v4 reader."""
 
+from collections import OrderedDict
+import copy
+import hashlib
 import json
 import re
+import threading
 from uuid import uuid4
 
 from tensey.deadline import check_deadline
@@ -28,6 +32,9 @@ LIMITS = {"catalog_ids": 256, "page_rows": 24, "request_ids": MAX_IDS, "id_bytes
           "request_bytes": MAX_REQUEST, "response_bytes": MAX_RESPONSE}
 MAX_PAGES = 11
 MAX_ENUMERATION_BYTES = 128 * 1024
+MAX_CAPABILITY_CACHE_ENTRIES = 32
+_CACHE_LOCK = threading.Lock()
+_CAPABILITY_CACHE: OrderedDict[tuple[str, str], dict] = OrderedDict()
 BASE = "version preference_schema provider request_id op status"
 TYPES = ("boolean", "integer", "enum")
 ERRORS_V4 = ERRORS | {"stale_catalog", "invalid_page_limit", "invalid_prefix", "unsupported_prefix",
@@ -252,18 +259,82 @@ def validate_response(raw, request, catalog_size=None, provider=SHELL_PROVIDER):
     return reply
 
 
+def clear_capability_cache():
+    """Discard cached attested capability and static schema entries."""
+    with _CACHE_LOCK:
+        _CAPABILITY_CACHE.clear()
+
+
+def capability_cache_info():
+    """Report current and maximum entries in the bounded capability cache."""
+    with _CACHE_LOCK:
+        return {"entries": len(_CAPABILITY_CACHE), "max_entries": MAX_CAPABILITY_CACHE_ENTRIES}
+
+
+def _cache_entry(key):
+    entry = _CAPABILITY_CACHE.get(key)
+    if entry is not None:
+        _CAPABILITY_CACHE.move_to_end(key)
+    return entry
+
+
+def _ensure_cache_entry(key):
+    entry = _CAPABILITY_CACHE.get(key)
+    if entry is None:
+        while len(_CAPABILITY_CACHE) >= MAX_CAPABILITY_CACHE_ENTRIES:
+            _CAPABILITY_CACHE.popitem(last=False)
+        entry = {"capability": None, "pages": {}, "definitions": {}, "alias_index": None}
+        _CAPABILITY_CACHE[key] = entry
+    else:
+        _CAPABILITY_CACHE.move_to_end(key)
+    return entry
+
+
 class ScalarReader:
     """Keep one attested executable snapshot across negotiation and pagination."""
 
-    def __init__(self, controller, metrics=None, provider=SHELL_PROVIDER):
+    def __init__(self, controller, metrics=None, provider=SHELL_PROVIDER, *, use_cache=False):
         self.controller = controller
         self.metrics = metrics
         self.provider = provider
         self.received = 0
-        self.capability = self.request("capabilities")
+        self._use_cache = use_cache
+        self._cache_key = (provider.name, hashlib.sha256(controller).hexdigest()) if use_cache else None
+        cached_cap = None
+        if self._use_cache:
+            with _CACHE_LOCK:
+                entry = _cache_entry(self._cache_key)
+                if entry is not None and entry["capability"] is not None:
+                    cached_cap = copy.deepcopy(entry["capability"])
+        if cached_cap is not None:
+            self.capability = cached_cap
+        else:
+            self.capability = self.request("capabilities")
+            if self._use_cache and self.capability.get("version") == VERSION and self.capability.get("status") == "ok":
+                with _CACHE_LOCK:
+                    _ensure_cache_entry(self._cache_key)["capability"] = copy.deepcopy(self.capability)
 
     def request(self, op, **fields):
         check_deadline()
+        if (self._use_cache and op == "describe" and set(fields) == {"ids"}
+                and self.capability.get("status") == "ok"):
+            requested_ids = list(fields["ids"])
+            with _CACHE_LOCK:
+                entry = _cache_entry(self._cache_key)
+                if (entry is not None and entry["capability"] is not None
+                        and entry["capability"].get("catalog_revision") == self.capability.get("catalog_revision")
+                        and all(name in entry["definitions"] for name in requested_ids)):
+                    cached_rows = [copy.deepcopy(entry["definitions"][name]) for name in requested_ids]
+                    return {
+                        "version": VERSION,
+                        "preference_schema": self.provider.preference_schema,
+                        "provider": self.provider.name,
+                        "request_id": uuid4().hex,
+                        "op": "describe",
+                        "status": "ok",
+                        "catalog_revision": self.capability["catalog_revision"],
+                        "settings": cached_rows,
+                    }
         request = {"version": VERSION, "request_id": uuid4().hex, "op": op, **fields}
         size = None
         if op != "capabilities":
@@ -273,13 +344,30 @@ class ScalarReader:
         raw = run_provider(self.controller, payload, self.metrics)
         self.received += len(raw)
         try:
-            return validate_response(raw, request, size, self.provider)
+            reply = validate_response(raw, request, size, self.provider)
         except (UnicodeError, TypeError, KeyError, ValueError, RecursionError) as error:
             raise ProviderError("invalid_v4_response") from error
+        if self._use_cache:
+            if reply.get("status") == "stale_catalog":
+                with _CACHE_LOCK:
+                    _CAPABILITY_CACHE.pop(self._cache_key, None)
+            elif (op == "describe" and reply.get("status") == "ok"
+                  and reply.get("catalog_revision") == self.capability.get("catalog_revision")):
+                with _CACHE_LOCK:
+                    defs = _ensure_cache_entry(self._cache_key)["definitions"]
+                    for row in reply["settings"]:
+                        defs[row["id"]] = copy.deepcopy(row)
+        return reply
 
     def pages(self, prefix=None, *, complete=True):
         if not qualified_prefix(prefix, self.provider):
             return {"status": "invalid_prefix", "op": "list"}
+        page_key = (prefix, bool(complete))
+        if self._use_cache:
+            with _CACHE_LOCK:
+                entry = _cache_entry(self._cache_key)
+                if entry is not None and page_key in entry["pages"]:
+                    return copy.deepcopy(entry["pages"][page_key])
         rows = []
         initial = self.received
         cursor = total = None
@@ -293,25 +381,51 @@ class ScalarReader:
             rows.extend(page["settings"])
             require((len(rows) < total) if page["truncated"] else len(rows) == total)
             if not complete or not page["truncated"]:
-                return {**page, "settings": rows, "ids": [row["id"] for row in rows],
-                        "pages": page_number, "page_bytes": remaining}
+                result = {**page, "settings": rows, "ids": [row["id"] for row in rows],
+                          "pages": page_number, "page_bytes": remaining}
+                if self._use_cache and result.get("status") == "ok":
+                    with _CACHE_LOCK:
+                        _ensure_cache_entry(self._cache_key)["pages"][page_key] = copy.deepcopy(result)
+                return result
             cursor = page["next_after_id"]
         raise ProviderError("enumeration_limit")
 
     def resolve_alias(self, alias):
         query = normalized(alias)
+        if self._use_cache:
+            with _CACHE_LOCK:
+                entry = _cache_entry(self._cache_key)
+                alias_index = entry["alias_index"] if entry is not None else None
+            if alias_index is not None:
+                found = list(alias_index.get(query, ()))
+                if len(found) != 1:
+                    return {"status": "ambiguous_setting" if found else "unsupported_setting",
+                            "candidates": found[:MAX_RENDER_ROWS]}
+                return {"status": "ok", "ids": found}
         initial = self.received
         listed = self.pages()
         if listed["status"] != "ok":
             return listed
         found = []
+        alias_map = {}
         for start in range(0, len(listed["ids"]), MAX_IDS):
             response = self.request("describe", ids=listed["ids"][start:start + MAX_IDS])
             require(self.received - initial <= MAX_ENUMERATION_BYTES)
             if response["status"] != "ok":
                 return response
-            found.extend(row["id"] for row in response["settings"]
-                         if any(normalized(text) == query for text in (row["label"], *row["aliases"])))
+            for row in response["settings"]:
+                matched = False
+                for text in (row["label"], *row["aliases"]):
+                    norm = normalized(text)
+                    alias_map.setdefault(norm, []).append(row["id"])
+                    if norm == query:
+                        matched = True
+                if matched:
+                    found.append(row["id"])
+        if self._use_cache:
+            frozen = {key: tuple(dict.fromkeys(ids)) for key, ids in alias_map.items()}
+            with _CACHE_LOCK:
+                _ensure_cache_entry(self._cache_key)["alias_index"] = frozen
         if len(found) != 1:
             return {"status": "ambiguous_setting" if found else "unsupported_setting", "candidates": found[:MAX_RENDER_ROWS]}
         return {"status": "ok", "ids": found}
@@ -506,7 +620,7 @@ def _probe_provider(spec, source_root, bin_dir, metrics):
         if str(error) == "provider_unattested":
             return None, None
         raise
-    return ScalarReader(controller, metrics, provider=spec), mode
+    return ScalarReader(controller, metrics, provider=spec, use_cache=True), mode
 
 
 def _merge_capabilities(base_result, extra_results, provider_names):
@@ -551,7 +665,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
             if len(unique_specs) == 1 and unique_specs[0] is not SHELL_PROVIDER:
                 spec = unique_specs[0]
                 controller, mode = select_provider_controller(spec, source_root, bin_dir)
-                reader = ScalarReader(controller, metrics, provider=spec)
+                reader = ScalarReader(controller, metrics, provider=spec, use_cache=True)
                 if reader.capability["status"] != "ok":
                     return {**reader.capability, "mode": mode}
                 return {**reader.request(op, ids=list(ids)), "mode": mode}
@@ -561,7 +675,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
                 results_by_id = {}
                 if SHELL_PROVIDER in unique_specs:
                     shell_ctl, mode = select_controller(source_root, bin_dir)
-                    shell_reader = ScalarReader(shell_ctl, metrics, provider=SHELL_PROVIDER)
+                    shell_reader = ScalarReader(shell_ctl, metrics, provider=SHELL_PROVIDER, use_cache=True)
                     if shell_reader.capability["version"] == 1:
                         return {"status": "unsupported_setting", "op": op, "mode": mode}
                     if shell_reader.capability["status"] != "ok":
@@ -578,7 +692,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
                     ctl, spec_mode = select_provider_controller(spec, source_root, bin_dir)
                     if mode is None:
                         mode = spec_mode
-                    spec_reader = ScalarReader(ctl, metrics, provider=spec)
+                    spec_reader = ScalarReader(ctl, metrics, provider=spec, use_cache=True)
                     if spec_reader.capability["status"] != "ok":
                         return {**spec_reader.capability, "mode": mode}
                     spec_ids = [name for name, p in zip(ids, providers, strict=True) if p is spec]
@@ -594,7 +708,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
         prefix_spec = provider_for_prefix(prefix)
         if prefix_spec is not None and prefix_spec is not SHELL_PROVIDER:
             controller, mode = select_provider_controller(prefix_spec, source_root, bin_dir)
-            reader = ScalarReader(controller, metrics, provider=prefix_spec)
+            reader = ScalarReader(controller, metrics, provider=prefix_spec, use_cache=True)
             if reader.capability["status"] != "ok":
                 return {**reader.capability, "mode": mode}
             return {**reader.pages(prefix, complete=complete), "op": op, "mode": mode}
@@ -602,7 +716,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
         controller, mode = select_controller(source_root, bin_dir)
         if runtime and op == "get" and ids and all(name in EXTENDED_RUNTIME_IDS for name in ids):
             return {**runtime_read(controller, ids, metrics), "mode": mode}
-        reader = ScalarReader(controller, metrics, provider=SHELL_PROVIDER)
+        reader = ScalarReader(controller, metrics, provider=SHELL_PROVIDER, use_cache=True)
         cap = reader.capability
         if cap["version"] == 1:
             if alias is not None or prefix is not None:
