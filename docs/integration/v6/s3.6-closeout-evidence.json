@@ -1,0 +1,181 @@
+{
+  "a1_readiness": "GO",
+  "authorization": {
+    "broad_deployment_authorized": false,
+    "installed_rollout_authorized": false,
+    "production_mutation_authorized": false,
+    "quickshell_reload_authorized": false,
+    "rollback_authorized": false
+  },
+  "baseline": {
+    "hakuspace": {
+      "branch": "integration/v6",
+      "head": "143daf8a509b13442140a5156951687f73656a27",
+      "signature": "G"
+    },
+    "installed_tensey": {
+      "branch": "main",
+      "head": "d3b2767b00bf9270d7690fc66d3c9c05325d028d"
+    },
+    "tensey_entry": {
+      "branch": "integration/v6",
+      "head": "d04845655c2631043748fb28c1638e8c74ee3022",
+      "signature": "G"
+    }
+  },
+  "capabilities": {
+    "agent_qualified_reads": 6,
+    "catalog_total_entries": 102,
+    "deferred_or_excluded_entries": 18,
+    "general_qualified_reads": 9,
+    "isolated_mutation_targets": 14,
+    "production_mutations": 0,
+    "qualified_catalog_reads": 84,
+    "runtime_observations": 14,
+    "runtime_state_qualified_reads": 7,
+    "shell_scalar_reads": 50,
+    "theme_qualified_reads": 2,
+    "wallpaper_qualified_reads": 10
+  },
+  "checkpoint": "V6-S3.6",
+  "closes": [
+    "V6-S3",
+    "V6-S3.6"
+  ],
+  "controllers": {
+    "core_metadata_entries": 134,
+    "providers": [
+      {
+        "attestation": "src/core/.hakuspace-settings.json",
+        "bytes": 121365,
+        "controller": "hikai/hikai_settings_ctl.py",
+        "id": "hakuspace.hikai.shell",
+        "reads": 50,
+        "sha256": "98cadd3a2a67e48dba68d15580d01eb1c5e8e5c726929e1c988f9270ae938a17"
+      },
+      {
+        "attestation": "src/core/.hakuspace-settings-providers.json",
+        "bytes": 24882,
+        "controller": "shared/setting_ctl.py",
+        "id": "hakuspace.general.settings",
+        "reads": 9,
+        "sha256": "7ed822a187b180ea05bc3fcab351e5bb0461d851b5615e71c1ccba9f6f20ee92"
+      },
+      {
+        "attestation": "src/core/.hakuspace-settings-providers.json",
+        "bytes": 18086,
+        "controller": "shared/theme_settings_ctl.py",
+        "id": "hakuspace.theme.settings",
+        "reads": 2,
+        "sha256": "ecf0c1f4eddabf888cd27b4c2dbe0ba295b730a5e95091236c97945fc72186ca"
+      },
+      {
+        "attestation": "src/core/.hakuspace-settings-providers.json",
+        "bytes": 21888,
+        "controller": "hikai/hikai_wallpaper_settings_ctl.py",
+        "id": "hakuspace.hikai.wallpaper",
+        "reads": 10,
+        "sha256": "1f6319aafcd22f824954eb3eb22c6bb8906d6bb3e4e7be575b4e9ba0d7732f7c"
+      },
+      {
+        "attestation": "src/core/.hakuspace-settings-providers.json",
+        "bytes": 18573,
+        "controller": "hikai/hikai_agent_settings_ctl.py",
+        "id": "hakuspace.hikai.agent",
+        "reads": 6,
+        "sha256": "b7486f7c330bac42afa645faa7b303032879e35bb4a179d5802f7c89e2cfefe9"
+      },
+      {
+        "attestation": "src/core/.hakuspace-settings-providers.json",
+        "bytes": 18890,
+        "controller": "hikai/hikai_runtime_state_ctl.py",
+        "id": "hakuspace.hikai.runtime",
+        "reads": 7,
+        "sha256": "9e1ff94c1ee4871062cad99cba8b4a67f63322acf44842cf1d1c930bb12ea8d4"
+      }
+    ]
+  },
+  "deferred_or_excluded": [
+    "agent.env.balancedGpuLayers",
+    "agent.env.fastGpuLayers",
+    "agent.env.gpuLayers",
+    "agent.env.llamaServer",
+    "agent.env.powerGpuLayers",
+    "agent.env.storageDir",
+    "agent.repo.repoPath",
+    "general.settings.awwwOpts",
+    "general.settings.exitAppListUser",
+    "general.settings.recCommand",
+    "general.settings.recOpts",
+    "general.settings.screenrecSaveDir",
+    "general.settings.screenshotDir",
+    "general.settings.wallDir",
+    "general.settings.wallMpvDir",
+    "runtime.layout.mode",
+    "shell.topbar.centerPromptList",
+    "wallpaper.browser.showMetadata"
+  ],
+  "dispositions": {
+    "a1_readiness": "GO",
+    "broad_deployment": "NO-GO",
+    "installed_tensey_rollout": "NO-GO",
+    "p2_installed_receipt_blocker": "PRESERVED",
+    "production_mutation": "NO-GO",
+    "quickshell_reload": "NO-GO",
+    "s3_status": "CLOSED",
+    "settings_rollback": "NO-GO"
+  },
+  "local_date": "2026-12-16",
+  "protected_desktop": {
+    "cava_color_mode_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "cava_dynamic_position_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "cava_enabled_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "cava_height_sha256": "95cf32708a31caa478a0e9141103ac567d85e5186e697e7e0c81f75589999e31",
+    "cava_position_sha256": "f7de2947c64cb6435e15fb2bef359d1ed5f6356b2aebb7b20535e3772904e6db",
+    "dockbar_requested_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "hikai_shell_json_sha256": "55413b08808c435fa5c92b5367c6a2def184362e90e1a625f81adfef39abf214",
+    "hikai_wallpaper_json_sha256": "44a4be9e2ba0275948089c438e7b356f22a1074e24f8ba4a78d94804b70cb902",
+    "idle_inhibit_enabled_sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "setting_sh_sha256": "fe664ecda4c1d34b3deeeb1975ae6b499796949ba2f82e07c1ca2de6d2424c92",
+    "tensey_env_sha256": "fff2f5ecb245d9cb247c5fdee994b57b2f6481f06dc5c222e21a8f61d2270dd9",
+    "theme_appearance_env_sha256": "7eb3b2c30c1cc17edea73e468c12abeb4f5a2ff506ed5313e9b917699df18569"
+  },
+  "verification": {
+    "installed_bin_p2_probe": {
+      "agent": "provider_unattested",
+      "capabilities": "conflicting_source_catalog",
+      "general": "conflicting_source_catalog",
+      "runtime": "provider_unattested",
+      "theme": "conflicting_source_catalog",
+      "wallpaper": "provider_unattested"
+    },
+    "reused_s3_5b_evidence": {
+      "cpython_3_12_12": "68 passed (runtime/runtime_state/agent/wallpaper/theme/general/v4/settings/knowledge) + 4 passed (test_settings_runtime_state)",
+      "cpython_3_14_10": "68 passed (runtime/runtime_state/agent/wallpaper/theme/general/v4/settings/knowledge) + 4 passed (test_settings_runtime_state)"
+    },
+    "targeted_s3_6_reconciliation": {
+      "cpython_3_12_12": {
+        "core_metadata_entries": 134,
+        "deferred_excluded_unsupported": 18,
+        "inventory_total": 102,
+        "isolated_mutations": 14,
+        "modes_verified": ["source", "copy", "symlink"],
+        "qualified_reads": 84,
+        "runtime_observations": 14,
+        "tamper_checks": "PASS",
+        "zero_inference_6_provider_routing": "PASS"
+      },
+      "cpython_3_14_10": {
+        "core_metadata_entries": 134,
+        "deferred_excluded_unsupported": 18,
+        "inventory_total": 102,
+        "isolated_mutations": 14,
+        "modes_verified": ["source", "copy", "symlink"],
+        "qualified_reads": 84,
+        "runtime_observations": 14,
+        "tamper_checks": "PASS",
+        "zero_inference_6_provider_routing": "PASS"
+      }
+    }
+  }
+}
