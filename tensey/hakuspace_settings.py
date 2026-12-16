@@ -19,6 +19,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from uuid import uuid4
 
+from tensey.agent_input import MAX_INPUT_SAMPLE, process_input
+from tensey.hakuspace_response import (
+    MAX_OBSERVATION_BYTES, MAX_RENDER_ROWS, MESSAGES, bounded_settings_lines, render_settings,
+)
 from tensey.deadline import cap_timeout, check_deadline
 from tensey.hakuspace_knowledge import (
     CATALOG_ID, DIGEST, SCRIPT, ProviderError, ReadMetrics, absolute_path, catalog_entries, file_identity,
@@ -43,8 +47,6 @@ MAX_ATTESTATION = 4096
 MAX_REQUEST = 2048
 MAX_RESPONSE = 16384
 MAX_IDS = 10
-MAX_RENDER_ROWS = 8
-MAX_OBSERVATION_BYTES = 1400
 TIMEOUT = 2.0
 OPERATIONS = ("capabilities", "describe", "get")
 SETTING_ID = re.compile(r"[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*){1,4}", re.ASCII)
@@ -586,7 +588,6 @@ SETTINGS_WORDS = re.compile(r"\b(?:settings?|preferences?|cai dat|tuy chon|thiet
 SHELL_WORDS = re.compile(r"\b(?:hikai|hakuspace|haku space)\b")
 DISCOVERY = re.compile(r"\b(?:list|discover|capabilities|supported settings|available settings|what settings|"
                        r"which settings|liet ke|danh sach|ho tro|co nhung)\b")
-VOWELS_VI = re.compile(r"[ăâđêôơưàáảãạèéẻẽẹìíỉĩịòóỏõọùúủũụỳýỷỹỵấ-ự]", re.IGNORECASE)
 ALIAS_QUERY = re.compile(r"(?:(describe|mô tả) +)?(?:(?:Hikai|HakuSpace) +)?"
                          r"(?:settings?|cài đặt|tùy chọn) *: *([^\r\n]{1,120})", re.IGNORECASE)
 RUNTIME_ALIAS_QUERY = re.compile(r"(?:runtime settings?|trạng thái cài đặt) *: *([^\r\n]{1,120})", re.IGNORECASE)
@@ -599,7 +600,6 @@ class SettingsIntent:
     view: str = "current"
     status: str | None = None
     vietnamese: bool = False
-    synthesize: bool = False
     alias: str | None = None
 
     @property
@@ -624,6 +624,14 @@ def is_settings_mutation(sample, text):
         " ",
         mutation_text,
     )
+    # Only a complete passive question can disambiguate "set". Keep punctuation
+    # intact here so a second instruction or shell operator can never match.
+    if re.fullmatch(
+        r"is (?:my |the )?(?:(?:hakuspace|hikai) )?(?:video |live )?wallpaper (?:playback )?"
+        r"(?:(?:in|on) (?:hakuspace|hikai) )?(?:currently |already )?set to (?:repeat|loop)"
+        r"(?: (?:in|on) (?:hakuspace|hikai))?\??", sample.strip(), re.IGNORECASE | re.ASCII,
+    ):
+        mutation_text = re.sub(r"\bset\b", "configured", mutation_text)
     imperative = bool(re.search(r"^(?:please\s+|hay\s+|lam on\s+)?(?:set|change|adjust|increase|decrease|"
                                 r"toggle|enable|disable|reset|restore|apply|write|turn|make|dat|tang|giam|bat|tat|"
                                 r"chinh|doi|cap nhat)\b", mutation_text) or re.search(
@@ -632,13 +640,30 @@ def is_settings_mutation(sample, text):
     return imperative or bool(MUTATION.search(mutation_text)) or ("=" in sample)
 
 
+def setting_view(intent_text, ids, runtime_alias=False):
+    if re.search(r"\b(?:default|mac dinh)\b", intent_text):
+        return "describe", "default"
+    if re.search(r"\b(?:range|allowed|valid values|constraints|minimum|maximum|within|"
+                   r"khoang|pham vi|gioi han|hop le|cho phep)\b", intent_text):
+        return "describe", "constraints"
+    if "general.settings.nightLightTemperature" in ids and re.search(r"\b(?:toi da|toi thieu|min|max)\b", intent_text):
+        return "describe", "constraints"
+    if runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|hieu luc|dang hoat dong)\b", intent_text):
+        return "get", "effective"
+    if re.search(r"\b(?:describe|description|meaning|what does|mo ta|nghia la|dung de lam gi)\b", intent_text):
+        return "describe", "description"
+    return "get", "current"
+
+
 def resolve_intent(prompt):
-    sample = prompt[:2048]
-    text = normalized(SCRIPT.sub(" ", sample))
+    request = process_input(prompt)
+    prompt = request.raw
+    sample = prompt[:MAX_INPUT_SAMPLE]
+    text = request.matching
     exact = tuple(dict.fromkeys(SETTING_MENTION.findall(sample)))
     scoped = bool(SHELL_WORDS.search(text))
     has_settings = bool(SETTINGS_WORDS.search(text))
-    vietnamese = bool(VOWELS_VI.search(sample))
+    vietnamese = request.vietnamese
     alias_query = ALIAS_QUERY.fullmatch(sample.strip())
     runtime_alias = RUNTIME_ALIAS_QUERY.fullmatch(sample.strip())
     aliases = [
@@ -653,7 +678,7 @@ def resolve_intent(prompt):
         return None
     if len(prompt) > len(sample):
         return SettingsIntent("get", status="query_too_large", vietnamese=vietnamese)
-    if is_settings_mutation(sample, text):
+    if is_settings_mutation(sample, normalized(SCRIPT.sub(" ", sample))):
         return SettingsIntent("get", status="read_only", vietnamese=vietnamese)
     if not exact and re.search(r"\b(?:system (?:audio |output )?volume|am luong he thong|dock(?:bar)? visibility|"
                                r"window manager configuration|hien thi dock|cau hinh trinh quan ly cua so)\b", text):
@@ -686,147 +711,8 @@ def resolve_intent(prompt):
                                            or re.search(r"\b(?:and|with|compare|va|cung|so sanh)\b", text)):
         return SettingsIntent("get", status="ambiguous_setting", vietnamese=vietnamese)
     intent_text = normalized(SCRIPT.sub(" ", SETTING_MENTION.sub(" ", sample)))
-    if re.search(r"\b(?:default|mac dinh)\b", intent_text):
-        op, view = "describe", "default"
-    elif re.search(r"\b(?:range|allowed|valid values|constraints|minimum|maximum|within|"
-                   r"khoang|pham vi|gioi han|hop le|cho phep)\b", intent_text):
-        op, view = "describe", "constraints"
-    elif runtime_alias or re.search(r"\b(?:effective|applied|runtime|dang ap dung|thuc te|hieu luc|dang hoat dong)\b", intent_text):
-        op, view = "get", "effective"
-    elif re.search(r"\b(?:describe|description|meaning|what does|mo ta|nghia la|dung de lam gi)\b", intent_text):
-        op, view = "describe", "description"
-    else:
-        op, view = "get", "current"
-    synthesize = len(ids) > 1 and bool(re.search(r"\b(?:compare and explain|so sanh va giai thich)\b", intent_text))
-    return SettingsIntent(op, ids, view, vietnamese=vietnamese, synthesize=synthesize)
-
-
-MESSAGES = {
-    "read_only": ("Hikai Settings discovery is read-only. No change was applied.",
-                  "Tra cứu Cài đặt Hikai chỉ cho phép đọc. Chưa có thay đổi nào được áp dụng."),
-    "ambiguous_setting": ("Specify Hikai sound-effects volume or the exact shell bar, Dock visibility, or setting ID.",
-                          "Hãy chỉ rõ âm lượng hiệu ứng Hikai, thanh shell, chế độ hiển thị Dock hoặc mã cài đặt."),
-    "out_of_scope": ("This is outside the Hikai Settings pilot. System volume, Dock visibility and compositor configuration are separate.",
-                     "Mục này ngoài phạm vi thử nghiệm. Âm lượng hệ thống, hiển thị Dock và cấu hình trình tổng hợp là các mục riêng."),
-    "unsupported_setting": ("The requested setting is outside the qualified Hikai Settings pilot.",
-                            "Mục yêu cầu ngoài phạm vi Cài đặt Hikai đã xác minh."),
-    "runtime_extension_unavailable": ("Effective runtime unverified. This Hikai controller does not support extended Sound observation.",
-                                      "Runtime chưa xác minh. Controller Hikai này chưa hỗ trợ quan sát Sound mở rộng."),
-}
-SOURCE_LABELS = {
-    "persisted": ("persisted", "đã lưu"), "default_derived": ("default, no preference file", "mặc định, chưa có tệp cài đặt"),
-    "migrated_in_memory": ("migrated in memory", "chuyển đổi trong bộ nhớ"),
-}
-
-
-RUNTIME_LABELS = {
-    "configured_consumer": ("verified configured consumer state", "đã xác minh cấu hình đang dùng"),
-    "classic_shell": ("inactive in Classic", "không hoạt động trong Classic"),
-    "sound_disabled": ("sound effects disabled", "hiệu ứng âm thanh đang tắt"),
-    "sound_backend_unavailable": ("sound backend unavailable", "backend âm thanh chưa sẵn sàng"),
-    "unsupported_compositor": ("compositor unqualified", "compositor chưa được xác minh"),
-    "compositor_unconfirmed": ("no compositor state observed", "chưa quan sát được trạng thái compositor"),
-    "target_conflict": ("target draft conflicts with disk", "bản nháp của mục này xung đột với tệp"),
-    "store_conflict": ("Settings draft conflict", "bản nháp Cài đặt có xung đột"),
-    "store_busy": ("Settings reload or save pending", "Cài đặt đang chờ đọc lại hoặc lưu"),
-    "consumer_absent": ("no applicable mounted bar consumer", "chưa có thành phần thanh công cụ phù hợp"),
-    "chrome_unsettled": ("bar layout is transitioning", "bố cục thanh công cụ đang chuyển đổi"),
-    "geometry_unsettled": ("Geometry consumers are not settled", "các thành phần Geometry chưa ổn định"),
-    "draft_active": ("unsaved draft active", "đang dùng bản nháp chưa lưu"),
-    "revision_mismatch": ("runtime has accepted a different revision", "runtime đã đọc revision khác"),
-    "preference_changed": ("preferences changed during the read", "tệp tùy chọn thay đổi trong lúc đọc"),
-    "revision_unavailable": ("no comparable revision", "thiếu revision để đối chiếu"),
-    "preference_override": ("runtime uses a preference override", "runtime dùng tệp tùy chọn thay thế"),
-    "ambiguous_runtime": ("multiple Hikai sessions", "có nhiều phiên Hikai"),
-}
-
-
-def render_value(row, lang):
-    state = row["preference"]
-    unit = row["unit"] or ""
-    line = json.dumps(state["value"]) + display_unit(unit) + f" ({SOURCE_LABELS[state['source']][lang]})"
-    if row.get("dependency", {}).get("status") == "inactive":
-        line += ", điều kiện hiệu ứng âm thanh không thỏa" if lang else ", sound-effects dependency inactive"
-    elif any(item["status"] == "inactive" for item in row.get("dependency_status", [])):
-        line += " · điều kiện phụ thuộc chưa thỏa" if lang else " · preference dependency inactive"
-    observed = row.get("observed")
-    if observed is not None:
-        line += (" · runtime quan sát được " if lang else " · observed runtime ") + json.dumps(observed["value"]) + display_unit(unit)
-    effective = row["effective"]
-    reason = RUNTIME_LABELS.get(effective["reason"])
-    if reason is not None:
-        if effective["status"] == "unverified":
-            line += " · runtime chưa xác minh" if lang else " · effective runtime unverified"
-        return line + " · " + reason[lang]
-    return line + (" · runtime chưa xác minh" if lang else " · effective runtime unverified")
-
-
-def display_unit(unit):
-    return unit if unit in ("", "%") else " " + unit
-
-
-def render_settings(output, intent, max_chars=MAX_OBSERVATION_BYTES):
-    status = output["status"]
-    lang = intent.vietnamese
-    if status != "ok":
-        if status == "ambiguous_setting" and output.get("candidates"):
-            label = "Hãy chọn mã cài đặt" if lang else "Choose a setting ID"
-            return bounded_settings_lines([label, *output["candidates"]], False, lang, max_chars)
-        if status in MESSAGES:
-            return MESSAGES[status][lang]
-        if intent.view == "effective":
-            return (f"Runtime Hikai chưa xác minh ({status})." if lang
-                    else f"Effective Hikai runtime unverified ({status}).")
-        return (f"Không thể đọc Cài đặt Hikai ({status})." if lang else f"Hikai Settings read unavailable ({status}).")
-    if intent.op == "capabilities":
-        title = "Cài đặt Hikai hỗ trợ đọc" if lang else "Readable Hikai settings"
-        ids = output["ids"]
-        return bounded_settings_lines([title, *ids[:MAX_RENDER_ROWS]], len(ids) > MAX_RENDER_ROWS or output.get("truncated"),
-                                      lang, max_chars)
-    lines = []
-    for row in output["settings"][:MAX_RENDER_ROWS]:
-        prefix = row["id"] + " — "
-        if intent.op == "describe":
-            if intent.view == "default":
-                line = ("Mặc định " if lang else "Default ") + json.dumps(row["default"])
-                if row["unit"]:
-                    line += display_unit(row["unit"])
-            elif intent.view == "constraints":
-                rules = row["constraints"]
-                if row["type"] == "integer":
-                    if rules["maximum"] is None:
-                        line = f"≥{rules['minimum']}{display_unit(row['unit'] or '')}"
-                    else:
-                        line = f"{rules['minimum']}–{rules['maximum']}{display_unit(row['unit'] or '')}"
-                    if row["ui_step"] is not None:
-                        line += (f", bước UI {row['ui_step']}" if lang else f", UI step {row['ui_step']}")
-                    quantum = rules.get("quantum", rules.get("step"))
-                    if quantum in (None, 1):
-                        line += ", mọi số nguyên trong khoảng" if lang else ", any integer in range"
-                    else:
-                        line += f", bội số của {quantum}" if lang else f", multiples of {quantum}"
-                elif row["type"] == "enum":
-                    line = ", ".join(rules["values"])
-                elif row["type"] == "string":
-                    line = (f"chuỗi không rỗng (tối đa {rules['max_bytes']} byte)" if lang
-                            else f"nonempty string (up to {rules['max_bytes']} bytes)")
-                else:
-                    line = "true hoặc false" if lang else "true or false"
-            else:
-                line = row["description"]
-        else:
-            line = render_value(row, lang)
-        lines.append(prefix + line)
-    return bounded_settings_lines(lines, len(output["settings"]) > MAX_RENDER_ROWS, lang, max_chars)
-
-
-def bounded_settings_lines(lines, truncated, lang, budget):
-    note = "Đã rút gọn kết quả." if lang else "Result truncated."
-    budget = max(0, budget)
-    while lines and len("\n".join([*lines, note] if truncated else lines)) > budget:
-        lines.pop()
-        truncated = True
-    return "\n".join([*lines, note] if truncated else lines)[:budget]
+    op, view = setting_view(intent_text, ids, runtime_alias)
+    return SettingsIntent(op, ids, view, vietnamese=vietnamese)
 
 
 def compact_settings(output, max_chars):

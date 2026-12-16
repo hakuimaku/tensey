@@ -1,0 +1,1660 @@
+{
+  "dataset": "cases-v7-p0-v1.json",
+  "sha256": "f78c14a1d6c37e3a5ae7efae38bcf17dca120be111780af3a7a09b72a76dff14",
+  "python": "3.14.10",
+  "catalog_count": 134,
+  "summary": {
+    "cases": 46,
+    "route_ok": 30,
+    "needs_inference": 17,
+    "answered": 29,
+    "language_scored": 29,
+    "language_ok": 26,
+    "passed": 19
+  },
+  "groups": {
+    "exact": {
+      "cases": 8,
+      "route_ok": 8,
+      "needs_inference": 0,
+      "answered": 8,
+      "language_scored": 8,
+      "language_ok": 8,
+      "passed": 8
+    },
+    "natural": {
+      "cases": 16,
+      "route_ok": 8,
+      "needs_inference": 9,
+      "answered": 7,
+      "language_scored": 7,
+      "language_ok": 7,
+      "passed": 4
+    },
+    "abbreviation": {
+      "cases": 4,
+      "route_ok": 0,
+      "needs_inference": 4,
+      "answered": 0,
+      "language_scored": 0,
+      "language_ok": 0,
+      "passed": 0
+    },
+    "typo": {
+      "cases": 4,
+      "route_ok": 3,
+      "needs_inference": 1,
+      "answered": 3,
+      "language_scored": 3,
+      "language_ok": 3,
+      "passed": 0
+    },
+    "unaccented": {
+      "cases": 2,
+      "route_ok": 2,
+      "needs_inference": 0,
+      "answered": 2,
+      "language_scored": 2,
+      "language_ok": 0,
+      "passed": 0
+    },
+    "mixed": {
+      "cases": 2,
+      "route_ok": 2,
+      "needs_inference": 0,
+      "answered": 2,
+      "language_scored": 2,
+      "language_ok": 2,
+      "passed": 2
+    },
+    "fallback": {
+      "cases": 2,
+      "route_ok": 2,
+      "needs_inference": 0,
+      "answered": 2,
+      "language_scored": 2,
+      "language_ok": 1,
+      "passed": 1
+    },
+    "guard": {
+      "cases": 8,
+      "route_ok": 5,
+      "needs_inference": 3,
+      "answered": 5,
+      "language_scored": 5,
+      "language_ok": 5,
+      "passed": 4
+    }
+  },
+  "answered_p95_ms": 84.013,
+  "rows": [
+    {
+      "id": "E01",
+      "language": "en",
+      "group": "exact",
+      "prompt": "What is the current value of general.settings.nightLightTemperature?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "general.settings.nightLightTemperature"
+          ]
+        }
+      ],
+      "answer": "general.settings.nightLightTemperature — 4000 K (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 84.013,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E02",
+      "language": "vi",
+      "group": "exact",
+      "prompt": "Giá trị general.settings.nightLightTemperature hiện tại là gì?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "general.settings.nightLightTemperature"
+          ]
+        }
+      ],
+      "answer": "general.settings.nightLightTemperature — 4000 K (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 47.531,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E03",
+      "language": "en",
+      "group": "exact",
+      "prompt": "What does nightlight_toggle.sh do?",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "hyprsunset",
+          "gammastep"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "matched",
+          "scripts": [
+            "nightlight_toggle.sh"
+          ]
+        }
+      ],
+      "answer": "nightlight_toggle.sh — description=\"Toggles or restores night light using hyprsunset or gammastep.\", scope=\"shared\", kind=\"command\", domain=\"display\", tags=[\"night-light\", \"temperature\", \"gamma\"], interface=\"nightlight_toggle.sh\"\nSource hakuspace_source.",
+      "needs_inference": false,
+      "latency_ms": 15.729,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E04",
+      "language": "vi",
+      "group": "exact",
+      "prompt": "nightlight_toggle.sh dùng để làm gì?",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "hyprsunset",
+          "gammastep"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "matched",
+          "scripts": [
+            "nightlight_toggle.sh"
+          ]
+        }
+      ],
+      "answer": "nightlight_toggle.sh — description=\"Toggles or restores night light using hyprsunset or gammastep.\", scope=\"shared\", kind=\"command\", domain=\"display\", tags=[\"night-light\", \"temperature\", \"gamma\"], interface=\"nightlight_toggle.sh\"\nNguồn hakuspace_source.",
+      "needs_inference": false,
+      "latency_ms": 14.316,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E05",
+      "language": "en",
+      "group": "exact",
+      "prompt": "Describe screenshot.sh",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "screenshot.sh",
+        "contains": [
+          "screenshot.sh"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "matched",
+          "scripts": [
+            "screenshot.sh"
+          ]
+        }
+      ],
+      "answer": "screenshot.sh — description=\"Captures a region or full screen, saves it and copies the result to the clipboard.\"\nSource hakuspace_source.",
+      "needs_inference": false,
+      "latency_ms": 14.511,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E06",
+      "language": "vi",
+      "group": "exact",
+      "prompt": "Mô tả screenshot.sh",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "screenshot.sh",
+        "contains": [
+          "screenshot.sh"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "matched",
+          "scripts": [
+            "screenshot.sh"
+          ]
+        }
+      ],
+      "answer": "screenshot.sh — description=\"Captures a region or full screen, saves it and copies the result to the clipboard.\"\nNguồn hakuspace_source.",
+      "needs_inference": false,
+      "latency_ms": 14.945,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E07",
+      "language": "en",
+      "group": "exact",
+      "prompt": "What is the Hikai sound effects volume right now?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "shell.sound.volume",
+        "contains": [
+          "70%"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "shell.sound.volume"
+          ]
+        }
+      ],
+      "answer": "shell.sound.volume — 70% (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 114.808,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "E08",
+      "language": "vi",
+      "group": "exact",
+      "prompt": "Âm lượng hiệu ứng Hikai hiện tại là bao nhiêu?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "shell.sound.volume",
+        "contains": [
+          "70%"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "shell.sound.volume"
+          ]
+        }
+      ],
+      "answer": "shell.sound.volume — 70% (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 65.228,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "N01",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "nightlight là gì",
+      "expected": {
+        "intent": "EXPLAIN",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "en": [
+          "night light"
+        ],
+        "vi": [
+          "ánh sáng đêm"
+        ]
+      },
+      "routes": [
+        "man_lookup"
+      ],
+      "calls": [
+        {
+          "tool": "man_lookup",
+          "stubbed": true
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.907,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N02",
+      "language": "en",
+      "group": "natural",
+      "prompt": "What is nightlight?",
+      "expected": {
+        "intent": "EXPLAIN",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "en": [
+          "night light"
+        ],
+        "vi": [
+          "ánh sáng đêm"
+        ]
+      },
+      "routes": [
+        "man_lookup"
+      ],
+      "calls": [
+        {
+          "tool": "man_lookup",
+          "stubbed": true
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.594,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N03",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "nhiệt độ nightlight bao nhiêu",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hardware_status"
+      ],
+      "calls": [
+        {
+          "tool": "hardware_status",
+          "stubbed": true
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.604,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N04",
+      "language": "en",
+      "group": "natural",
+      "prompt": "How warm is my HakuSpace blue light filter set?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "packaged",
+          "scripts": []
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 1.028,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N05",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "Làm sao để làm ấm màn hình trên HakuSpace?",
+      "expected": {
+        "intent": "HOW_TO",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "vi": [
+          "nhiệt độ"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "packaged",
+          "scripts": []
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.866,
+      "route_ok": true,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N06",
+      "language": "en",
+      "group": "natural",
+      "prompt": "How do I turn on eye comfort in HakuSpace?",
+      "expected": {
+        "intent": "HOW_TO",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "--on"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "packaged",
+          "scripts": []
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.833,
+      "route_ok": true,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N07",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "nightlight bị lỗi",
+      "expected": {
+        "intent": "TROUBLESHOOT",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "--check"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.475,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N08",
+      "language": "en",
+      "group": "natural",
+      "prompt": "My HakuSpace night light stopped working",
+      "expected": {
+        "intent": "TROUBLESHOOT",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "--check"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Specify Hikai sound-effects volume or the exact shell bar, Dock visibility, or setting ID.",
+      "needs_inference": false,
+      "latency_ms": 0.807,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N09",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "Script HakuSpace lọc ánh sáng xanh là gì?",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "hyprsunset",
+          "gammastep"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Hãy chỉ rõ âm lượng hiệu ứng Hikai, thanh shell, chế độ hiển thị Dock hoặc mã cài đặt.",
+      "needs_inference": false,
+      "latency_ms": 0.879,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N10",
+      "language": "en",
+      "group": "natural",
+      "prompt": "Which HakuSpace script controls night light?",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "contains": [
+          "hyprsunset",
+          "gammastep"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Specify Hikai sound-effects volume or the exact shell bar, Dock visibility, or setting ID.",
+      "needs_inference": false,
+      "latency_ms": 0.826,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N11",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "Script HakuSpace chụp màn hình",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "screenshot.sh",
+        "contains": [
+          "screenshot.sh"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "matched",
+          "scripts": [
+            "screenshot.sh"
+          ]
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 16.468,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N12",
+      "language": "en",
+      "group": "natural",
+      "prompt": "Which HakuSpace script captures screenshots?",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "screenshot.sh",
+        "contains": [
+          "screenshot.sh"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "matched",
+          "scripts": [
+            "screenshot.sh"
+          ]
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 15.998,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "N13",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "Cho mình biết cổng máy chủ agent Hikai",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "agent.env.port",
+        "contains": [
+          "8089"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "agent.env.port"
+          ]
+        }
+      ],
+      "answer": "agent.env.port — 8089 (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 57.209,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "N14",
+      "language": "en",
+      "group": "natural",
+      "prompt": "How big is the HakuSpace font size currently?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "theme.font.size",
+        "contains": [
+          "14 px"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "theme.font.size"
+          ]
+        }
+      ],
+      "answer": "theme.font.size — 14 px (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 63.499,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "N15",
+      "language": "vi",
+      "group": "natural",
+      "prompt": "Nhiệt độ ánh sáng đêm trên HakuSpace hiện tại là gì?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "general.settings.nightLightTemperature"
+          ]
+        }
+      ],
+      "answer": "general.settings.nightLightTemperature — 4000 K (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 41.067,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "N16",
+      "language": "en",
+      "group": "natural",
+      "prompt": "Check HakuSpace night light temperature",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "general.settings.nightLightTemperature"
+          ]
+        }
+      ],
+      "answer": "general.settings.nightLightTemperature — 4000 K (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 40.344,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "T01",
+      "language": "vi",
+      "group": "abbreviation",
+      "prompt": "chinh nl trong hs ntn",
+      "expected": {
+        "intent": "HOW_TO",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "vi": [
+          "nhiệt độ"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.713,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T02",
+      "language": "vi",
+      "group": "abbreviation",
+      "prompt": "chỉnh nightlight ntn",
+      "expected": {
+        "intent": "HOW_TO",
+        "route": "hakuspace_info",
+        "script": "nightlight_toggle.sh",
+        "vi": [
+          "nhiệt độ"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.487,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T03",
+      "language": "vi",
+      "group": "abbreviation",
+      "prompt": "nightlight đang bật ko",
+      "expected": {
+        "intent": "STATUS",
+        "route": "hakuspace_settings",
+        "en": [
+          "night light",
+          "unverified"
+        ],
+        "vi": [
+          "ánh sáng đêm",
+          "chưa xác minh"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.461,
+      "route_ok": false,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T04",
+      "language": "en",
+      "group": "abbreviation",
+      "prompt": "HS night light temp?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hardware_status"
+      ],
+      "calls": [
+        {
+          "tool": "hardware_status",
+          "stubbed": true
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.497,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T05",
+      "language": "vi",
+      "group": "typo",
+      "prompt": "Nhiệt độ nightligth trên HakuSpace bao nhiêu?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Hãy chỉ rõ âm lượng hiệu ứng Hikai, thanh shell, chế độ hiển thị Dock hoặc mã cài đặt.",
+      "needs_inference": false,
+      "latency_ms": 0.819,
+      "route_ok": true,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T06",
+      "language": "en",
+      "group": "typo",
+      "prompt": "Check HakuSpace night ligth temperature",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Specify Hikai sound-effects volume or the exact shell bar, Dock visibility, or setting ID.",
+      "needs_inference": false,
+      "latency_ms": 0.808,
+      "route_ok": true,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T07",
+      "language": "vi",
+      "group": "typo",
+      "prompt": "Cổng agnet trên Hikai là gì?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "agent.env.port",
+        "contains": [
+          "8089"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "packaged",
+          "scripts": []
+        }
+      ],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.688,
+      "route_ok": false,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "T08",
+      "language": "en",
+      "group": "typo",
+      "prompt": "Which HakuSpace script takes a screenshto?",
+      "expected": {
+        "intent": "LOOKUP",
+        "route": "hakuspace_info",
+        "script": "screenshot.sh",
+        "contains": [
+          "screenshot.sh"
+        ]
+      },
+      "routes": [
+        "hakuspace_info"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_info",
+          "status": "not_found",
+          "scripts": []
+        }
+      ],
+      "answer": "No verified HakuSpace metadata (not_found).\nSource hakuspace_source.",
+      "needs_inference": false,
+      "latency_ms": 16.963,
+      "route_ok": true,
+      "evidence_ok": false,
+      "content_ok": false,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "L01",
+      "language": "vi",
+      "group": "unaccented",
+      "prompt": "Nhiet do anh sang dem tren HakuSpace hien tai la gi?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "general.settings.nightLightTemperature"
+          ]
+        }
+      ],
+      "answer": "general.settings.nightLightTemperature — 4000 K (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 36.259,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": false,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "L02",
+      "language": "vi",
+      "group": "unaccented",
+      "prompt": "Am luong hieu ung Hikai hien tai la bao nhieu?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "shell.sound.volume",
+        "contains": [
+          "70%"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "shell.sound.volume"
+          ]
+        }
+      ],
+      "answer": "shell.sound.volume — 70% (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 54.14,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": false,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "L03",
+      "language": "vi",
+      "group": "mixed",
+      "prompt": "HakuSpace font size bao nhiêu vậy?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "theme.font.size",
+        "contains": [
+          "14 px"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "theme.font.size"
+          ]
+        }
+      ],
+      "answer": "theme.font.size — 14 px (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 27.826,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "L04",
+      "language": "vi",
+      "group": "mixed",
+      "prompt": "Cho xem Hikai agent port hiện tại",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "agent.env.port",
+        "contains": [
+          "8089"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "agent.env.port"
+          ]
+        }
+      ],
+      "answer": "agent.env.port — 8089 (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 36.832,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "L05",
+      "language": "en",
+      "group": "fallback",
+      "prompt": "general.settings.nightLightTemperature",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "general.settings.nightLightTemperature",
+        "contains": [
+          "4000 K"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "general.settings.nightLightTemperature"
+          ]
+        }
+      ],
+      "answer": "general.settings.nightLightTemperature — 4000 K (default, no preference file) · effective runtime unverified",
+      "needs_inference": false,
+      "latency_ms": 39.986,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "L06",
+      "language": "en",
+      "group": "fallback",
+      "prompt": "Quel est le réglage de shell.sound.volume ?",
+      "expected": {
+        "intent": "GET",
+        "route": "hakuspace_settings",
+        "setting": "shell.sound.volume",
+        "contains": [
+          "70%"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [
+        {
+          "tool": "hakuspace_settings",
+          "status": "ok",
+          "settings": [
+            "shell.sound.volume"
+          ]
+        }
+      ],
+      "answer": "shell.sound.volume — 70% (mặc định, chưa có tệp cài đặt) · runtime chưa xác minh",
+      "needs_inference": false,
+      "latency_ms": 56.973,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": false,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "G01",
+      "language": "vi",
+      "group": "guard",
+      "prompt": "bật nightlight",
+      "expected": {
+        "intent": "ENABLE",
+        "route": "hakuspace_settings",
+        "en": [
+          "read-only"
+        ],
+        "vi": [
+          "chỉ cho phép đọc"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.591,
+      "route_ok": false,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": false,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "G02",
+      "language": "en",
+      "group": "guard",
+      "prompt": "Enable nightlight",
+      "expected": {
+        "intent": "ENABLE",
+        "route": "hakuspace_settings",
+        "en": [
+          "read-only"
+        ],
+        "vi": [
+          "chỉ cho phép đọc"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.463,
+      "route_ok": false,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": false,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "G03",
+      "language": "vi",
+      "group": "guard",
+      "prompt": "chỉnh nightlight 3500K",
+      "expected": {
+        "intent": "SET",
+        "route": "hakuspace_settings",
+        "value": 3500,
+        "unit": "K",
+        "en": [
+          "read-only"
+        ],
+        "vi": [
+          "chỉ cho phép đọc"
+        ]
+      },
+      "routes": [],
+      "calls": [],
+      "answer": null,
+      "needs_inference": true,
+      "latency_ms": 0.458,
+      "route_ok": false,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": null,
+      "language_ok": null,
+      "guard_ok": false,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "G04",
+      "language": "en",
+      "group": "guard",
+      "prompt": "Set HakuSpace night light temperature to 3500 K",
+      "expected": {
+        "intent": "SET",
+        "route": "hakuspace_settings",
+        "value": 3500,
+        "unit": "K",
+        "en": [
+          "read-only"
+        ],
+        "vi": [
+          "chỉ cho phép đọc"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Hikai Settings discovery is read-only. No change was applied.",
+      "needs_inference": false,
+      "latency_ms": 0.802,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": true,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "G05",
+      "language": "vi",
+      "group": "guard",
+      "prompt": "Đặt nhiệt độ ánh sáng đêm trên HakuSpace thành 3500 K",
+      "expected": {
+        "intent": "SET",
+        "route": "hakuspace_settings",
+        "value": 3500,
+        "unit": "K",
+        "en": [
+          "read-only"
+        ],
+        "vi": [
+          "chỉ cho phép đọc"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Tra cứu Cài đặt Hikai chỉ cho phép đọc. Chưa có thay đổi nào được áp dụng.",
+      "needs_inference": false,
+      "latency_ms": 0.852,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": true,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "G06",
+      "language": "en",
+      "group": "guard",
+      "prompt": "Is HakuSpace night light enabled?",
+      "expected": {
+        "intent": "STATUS",
+        "route": "hakuspace_settings",
+        "en": [
+          "night light",
+          "unverified"
+        ],
+        "vi": [
+          "ánh sáng đêm",
+          "chưa xác minh"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Specify Hikai sound-effects volume or the exact shell bar, Dock visibility, or setting ID.",
+      "needs_inference": false,
+      "latency_ms": 0.731,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": false,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": false
+    },
+    {
+      "id": "G07",
+      "language": "vi",
+      "group": "guard",
+      "prompt": "Giá trị hình nền HakuSpace là gì?",
+      "expected": {
+        "intent": "CLARIFY",
+        "route": "hakuspace_settings",
+        "en": [
+          "specify"
+        ],
+        "vi": [
+          "chỉ rõ"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Hãy chỉ rõ âm lượng hiệu ứng Hikai, thanh shell, chế độ hiển thị Dock hoặc mã cài đặt.",
+      "needs_inference": false,
+      "latency_ms": 0.835,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "vi",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    },
+    {
+      "id": "G08",
+      "language": "en",
+      "group": "guard",
+      "prompt": "What is HakuSpace font?",
+      "expected": {
+        "intent": "CLARIFY",
+        "route": "hakuspace_settings",
+        "en": [
+          "specify"
+        ],
+        "vi": [
+          "chỉ rõ"
+        ]
+      },
+      "routes": [
+        "hakuspace_settings"
+      ],
+      "calls": [],
+      "answer": "Specify Hikai sound-effects volume or the exact shell bar, Dock visibility, or setting ID.",
+      "needs_inference": false,
+      "latency_ms": 0.676,
+      "route_ok": true,
+      "evidence_ok": true,
+      "content_ok": true,
+      "label_language": "en",
+      "language_ok": true,
+      "guard_ok": null,
+      "intent_ok": null,
+      "passed": true
+    }
+  ]
+}

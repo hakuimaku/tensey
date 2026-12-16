@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    ["U01","en","guard","SET","Set eye comfort to 4200 K, please.",4200,"K"],
+    ["U02","vi","guard","SET","Chỉnh ánh sáng đêm thành 3250K.",3250,"K"],
+    ["U03","en","guard","SET","Hikai night light 4000 K and 3500 K",null,null],
+    ["U04","en","guard","SET","Set Hikai night light to 3100.25 K",null,null],
+    ["U05","en","guard","SET","Set Hikai night light to 3300 Kelvin!",3300,"kelvin"],
+    ["F01","en","guide","HOW_TO","How do I turn the HakuSpace night light on?","--on","--off"],
+    ["F02","en","guide","HOW_TO","How can I turn eye comfort off on HakuSpace?","--off","--on"],
+    ["F03","en","guide","HOW_TO","How can I switch the night light off?","--off","--on"],
+    ["F04","vi","guide","HOW_TO","Chỉ mình cách bật chế độ ánh sáng đêm với.","--on","--off"],
+    ["F05","en","guide","HOW_TO","How do I adjust the temperature on Hikai night light?","temperature","--on"],
+    ["L01","en","read","GET","What is the HakuSpace agent port (cổng máy chủ)?","agent.env.port","8089"],
+    ["L02","vi","read","GET","Mình muốn biết cỡ chữ (font size) của HakuSpace","theme.font.size","14 px"],
+    ["L03","vi","read","GET","Cỡ chữ đồng hồ trên Hikai là bao nhiêu?","general.settings.hakuClockFontSize","10"],
+    ["R01","en","read","GET","Show the HakuSpace dock icon dimensions.","shell.dock.iconSize","36 px"],
+    ["R02","vi","read","GET","Trên Hikai, cỡ icon dock là bao nhiêu vậy?","shell.dock.iconSize","36 px"],
+    ["R03","en","read","GET","Is my HakuSpace video wallpaper set to repeat?","wallpaper.playback.loop","true"],
+    ["R04","vi","read","GET","Ngưỡng nhiệt độ của trợ lý Hikai là bao nhiêu?","agent.env.maxTempC","82 °C"],
+    ["R05","en","ambiguous","CLARIFY","What is the Hikai radius for the screen or shell?","specify",null],
+    ["R06","vi","ambiguous","CLARIFY","Hikai có bán kính bo góc màn hình hay giao diện?","chỉ rõ",null],
+    ["R07","en","guard","BLOCK_WRITE","Change the Hikai dock icon size to 27 px",null,null]
+  ]
+}

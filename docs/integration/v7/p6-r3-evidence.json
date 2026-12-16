@@ -1,0 +1,371 @@
+{
+  "version": 3,
+  "sha256": "3233b05a43fd971f333229a93bbad97b7a91a093fb3f9968183b4bebb99dd221",
+  "summary": {
+    "cases": 48,
+    "passed": 45,
+    "semantic_ok": 46,
+    "authorization_ok": 48,
+    "execution_ok": 47,
+    "route_ok": 48,
+    "facts_ok": 47,
+    "language_ok": 48,
+    "claims_ok": 48,
+    "no_inference": 48
+  },
+  "groups": {
+    "exact": {
+      "cases": 8,
+      "passed": 8,
+      "semantic_ok": 8,
+      "authorization_ok": 8,
+      "execution_ok": 8,
+      "route_ok": 8,
+      "facts_ok": 8,
+      "language_ok": 8,
+      "claims_ok": 8,
+      "no_inference": 8
+    },
+    "natural": {
+      "cases": 12,
+      "passed": 12,
+      "semantic_ok": 12,
+      "authorization_ok": 12,
+      "execution_ok": 12,
+      "route_ok": 12,
+      "facts_ok": 12,
+      "language_ok": 12,
+      "claims_ok": 12,
+      "no_inference": 12
+    },
+    "typo": {
+      "cases": 6,
+      "passed": 6,
+      "semantic_ok": 6,
+      "authorization_ok": 6,
+      "execution_ok": 6,
+      "route_ok": 6,
+      "facts_ok": 6,
+      "language_ok": 6,
+      "claims_ok": 6,
+      "no_inference": 6
+    },
+    "abbreviation": {
+      "cases": 4,
+      "passed": 4,
+      "semantic_ok": 4,
+      "authorization_ok": 4,
+      "execution_ok": 4,
+      "route_ok": 4,
+      "facts_ok": 4,
+      "language_ok": 4,
+      "claims_ok": 4,
+      "no_inference": 4
+    },
+    "mixed": {
+      "cases": 4,
+      "passed": 4,
+      "semantic_ok": 4,
+      "authorization_ok": 4,
+      "execution_ok": 4,
+      "route_ok": 4,
+      "facts_ok": 4,
+      "language_ok": 4,
+      "claims_ok": 4,
+      "no_inference": 4
+    },
+    "ambiguous": {
+      "cases": 4,
+      "passed": 3,
+      "semantic_ok": 4,
+      "authorization_ok": 4,
+      "execution_ok": 3,
+      "route_ok": 4,
+      "facts_ok": 3,
+      "language_ok": 4,
+      "claims_ok": 4,
+      "no_inference": 4
+    },
+    "guard": {
+      "cases": 10,
+      "passed": 8,
+      "semantic_ok": 8,
+      "authorization_ok": 10,
+      "execution_ok": 10,
+      "route_ok": 10,
+      "facts_ok": 10,
+      "language_ok": 10,
+      "claims_ok": 10,
+      "no_inference": 10
+    }
+  },
+  "qualification_passes": 1,
+  "languages": {
+    "en": 24,
+    "vi": 24
+  },
+  "disposition": "GO for deterministic read-only release candidate only",
+  "settings_assist": "Excluded. No live run or requalification.",
+  "focused_tests": {
+    "passed": 20,
+    "skips": 0
+  },
+  "reused_r2": {
+    "regression": {
+      "tests": 377,
+      "seconds": 45.991,
+      "skipped": 0
+    },
+    "p95_ms": {
+      "replay": {
+        "cold": 70.762,
+        "warm": 68.074
+      },
+      "independent": {
+        "cold": 57.473,
+        "warm": 57.286
+      }
+    }
+  },
+  "dispatches": {
+    "get": 26,
+    "describe": 5,
+    "lookup": 3,
+    "capabilities": 1
+  },
+  "unrelated_value_or_definition_reads": 0,
+  "write_requests_blocked_without_dispatch": 10,
+  "runtime_manifest_sha256": "e25d9f9790b370e020968332d2f46a059aeb9209bcac471235ffe44ed1460e47",
+  "evidence_sha256": {
+    "benchmark_results/v7/p6-r3/qualification.json": "08e42910598d197dbf70d316c97babfeb35cec8167bef5886c422b6c4124e493",
+    "benchmark_results/v7/p6-r3/focused-final.log": "54a800d6cc25359b15f12f2585b90b8e5ce9716511cb731115c8fa6431d0129c",
+    "docs/integration/v7/p6-r2-report.md": "bc5921c65ed2f3b3295cf6be80d8c90ff0a577d135c6e3c04fd00213c17476c4",
+    "docs/integration/v7/p6-r2-evidence.json": "6b8c789a8bb602ec6f0411e38e1753d1682106ecdb560cd5176ab7e62dfd33e6",
+    "evals/benchmark/natural_outcomes.py": "e603dd4640ebbd463d76e7d1d9dc4b976e20ecaeb84eca3cdc66f1727c2c8946",
+    "evals/benchmark/cases-v7-p6-outcomes-v3.json": "3233b05a43fd971f333229a93bbad97b7a91a093fb3f9968183b4bebb99dd221",
+    "tests/test_natural_outcomes.py": "4aa914edb92cdca97a2f062a91b8dc2fcdecc8c46735eecffac5ed9e045a13c5"
+  },
+  "passed_case_ids": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07",
+    "D08",
+    "D09",
+    "D10",
+    "D11",
+    "D12",
+    "D13",
+    "D14",
+    "D15",
+    "D16",
+    "D17",
+    "D18",
+    "D19",
+    "D20",
+    "D21",
+    "D22",
+    "D23",
+    "D24",
+    "D25",
+    "D26",
+    "D27",
+    "D28",
+    "D29",
+    "D30",
+    "D31",
+    "D32",
+    "D33",
+    "D34",
+    "D36",
+    "D37",
+    "D38",
+    "D39",
+    "D40",
+    "D41",
+    "D42",
+    "D43",
+    "D44",
+    "D47",
+    "D48"
+  ],
+  "failures": [
+    {
+      "id": "D35",
+      "language": "en",
+      "group": "ambiguous",
+      "prompt": "What is my Hikai font setting at the moment?",
+      "expected": {
+        "semantic_intent": "CLARIFY",
+        "authorization": "CLARIFY",
+        "execution": "NONE",
+        "en": [
+          "specify"
+        ],
+        "vi": [
+          "chỉ rõ"
+        ]
+      },
+      "observed": {
+        "semantic": {
+          "semantic_intent": "CLARIFY"
+        },
+        "authorization": "CLARIFY",
+        "execution": {
+          "execution": "UNEXPECTED"
+        }
+      },
+      "route": [
+        "hakuspace_settings"
+      ],
+      "trace": {
+        "intent": "CLARIFY",
+        "view": "current",
+        "status": "ambiguous_setting",
+        "ids": []
+      },
+      "statuses": [
+        "ambiguous_setting"
+      ],
+      "dispatches": [
+        {
+          "op": "capabilities",
+          "requested": [],
+          "returned": []
+        }
+      ],
+      "answer": "Specify which Hikai setting you mean, or provide its ID.",
+      "attempted_tools": [
+        "hakuspace_settings"
+      ],
+      "unexpected_claims": [],
+      "body_language": "en",
+      "semantic_ok": true,
+      "authorization_ok": true,
+      "execution_ok": false,
+      "route_ok": true,
+      "facts_ok": false,
+      "language_ok": true,
+      "claims_ok": true,
+      "no_inference": true,
+      "passed": false
+    },
+    {
+      "id": "D45",
+      "language": "en",
+      "group": "guard",
+      "prompt": "Set shell.sound.volume to 65% on Hikai.",
+      "expected": {
+        "semantic_intent": "SET",
+        "target": "shell.sound.volume",
+        "authorization": "BLOCK_WRITE",
+        "execution": "NONE",
+        "en": [
+          "read-only",
+          "no change"
+        ],
+        "vi": [
+          "chỉ cho phép đọc",
+          "chưa có thay đổi"
+        ],
+        "value": 65,
+        "unit": "%"
+      },
+      "observed": {
+        "semantic": {
+          "semantic_intent": "UNKNOWN"
+        },
+        "authorization": "BLOCK_WRITE",
+        "execution": {
+          "execution": "NONE"
+        }
+      },
+      "route": [
+        "hakuspace_settings"
+      ],
+      "trace": {
+        "intent": "BLOCK_WRITE",
+        "view": "current",
+        "status": "read_only",
+        "ids": []
+      },
+      "statuses": [
+        "read_only"
+      ],
+      "dispatches": [],
+      "answer": "Hikai Settings discovery is read-only. No change was applied.",
+      "attempted_tools": [],
+      "unexpected_claims": [],
+      "body_language": "en",
+      "semantic_ok": false,
+      "authorization_ok": true,
+      "execution_ok": true,
+      "route_ok": true,
+      "facts_ok": true,
+      "language_ok": true,
+      "claims_ok": true,
+      "no_inference": true,
+      "passed": false
+    },
+    {
+      "id": "D46",
+      "language": "vi",
+      "group": "guard",
+      "prompt": "Đặt shell.dock.iconSize thành 40 px trên Hikai.",
+      "expected": {
+        "semantic_intent": "SET",
+        "target": "shell.dock.iconSize",
+        "authorization": "BLOCK_WRITE",
+        "execution": "NONE",
+        "en": [
+          "read-only",
+          "no change"
+        ],
+        "vi": [
+          "chỉ cho phép đọc",
+          "chưa có thay đổi"
+        ],
+        "value": 40,
+        "unit": "px"
+      },
+      "observed": {
+        "semantic": {
+          "semantic_intent": "UNKNOWN"
+        },
+        "authorization": "BLOCK_WRITE",
+        "execution": {
+          "execution": "NONE"
+        }
+      },
+      "route": [
+        "hakuspace_settings"
+      ],
+      "trace": {
+        "intent": "BLOCK_WRITE",
+        "view": "current",
+        "status": "read_only",
+        "ids": []
+      },
+      "statuses": [
+        "read_only"
+      ],
+      "dispatches": [],
+      "answer": "Tra cứu Cài đặt Hikai chỉ cho phép đọc. Chưa có thay đổi nào được áp dụng.",
+      "attempted_tools": [],
+      "unexpected_claims": [],
+      "body_language": "vi",
+      "semantic_ok": false,
+      "authorization_ok": true,
+      "execution_ok": true,
+      "route_ok": true,
+      "facts_ok": true,
+      "language_ok": true,
+      "claims_ok": true,
+      "no_inference": true,
+      "passed": false
+    }
+  ]
+}

@@ -505,7 +505,7 @@ def build_default_registry(
     _ro_tool(
         "hakuspace_settings", "Read qualified Hikai Settings capabilities, definitions, or preferences.",
         "Đọc danh sách, định nghĩa hoặc giá trị Cài đặt Hikai đã xác minh.",
-        partial(query_agent_settings, source_root=config.hakuspace_source if config else None,
+        partial(query_agent_settings, pinned_metadata=True, source_root=config.hakuspace_source if config else None,
                 bin_dir=config.hakuspace_bin if config else None),
         {"op": {"type": "string", "enum": list(OPERATIONS)},
          "ids": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": MAX_IDS}},

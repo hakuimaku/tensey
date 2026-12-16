@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tensey.deadline import check_deadline
+from tensey.hakuspace_response import knowledge_answer
 
 
 # Shared K1 wire format. The cross-repository fixtures check both parsers.
@@ -621,27 +622,6 @@ def lookup(index, topic, *, limit=MAX_RESULTS):
                 result.update(found=False, status="not_found", results=[], match_count=0, ambiguous=False)
     result["truncated"] |= len(topic) > MAX_QUERY
     return result
-
-
-def knowledge_answer(result, *, vietnamese=False):
-    """Render verified fields as quoted data, including incompleteness and provenance."""
-    lines = []
-    for row in result["results"]:
-        fields = {k: v for k, v in row.items() if k not in {"basename", "path", "fingerprint", "match", "metadata_version"}}
-        parts = [f"{k}={json.dumps(v, ensure_ascii=False)}" for k, v in fields.items()]
-        lines.append(f"{row['basename']} — " + ", ".join(parts))
-    for name, reason in result["unavailable"].items():
-        lines.append(f"{name} — {reason}")
-    if not lines:
-        lines.append(("Không tìm được metadata đã xác minh" if vietnamese else "No verified HakuSpace metadata")
-                     + f" ({result['status']}).")
-    if result["ambiguous"]:
-        lines.append("Kết quả không duy nhất." if vietnamese else "The lookup is ambiguous.")
-    if result["truncated"]:
-        lines.append("Đã giới hạn kết quả." if vietnamese else "Results are truncated.")
-    if result["source"]:
-        lines.append(("Nguồn" if vietnamese else "Source") + f" {result['source']}.")
-    return "\n".join(lines)
 
 
 def knowledge_observation(result, max_chars):
