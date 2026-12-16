@@ -18,7 +18,7 @@ from tensey.config import load_config
 from tensey.deadline import AgentInterruption
 from tensey.hardware import HardwareGuardError, HardwareStatus
 from tensey.hakuspace_assist import extract_attested_catalog, needs_llm_settings_assist, select_catalog_excerpt
-from tensey.hakuspace_settings import TransportMetrics, resolve_intent
+from tensey.hakuspace_settings import TransportMetrics, compact_settings, resolve_intent
 from tensey.hakuspace_v4 import clear_capability_cache, query_agent_settings
 from tensey.safety import ExecutionPhase, build_default_registry
 
@@ -77,21 +77,39 @@ class ScriptedClient:
             "user_prompt": user_prompt,
             "schema": json_schema,
             "max_tokens": max_tokens,
+            "max_retries": max_retries,
             "temperature": temperature,
             "check_context": check_context,
         })
         if not self.responses:
             raise AssertionError("Unexpected chat_json call with empty scripted queue.")
-        return self.responses.pop(0)
+        response = self.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        if "mode" in json_schema["properties"]:
+            return wire_choice(response, json.loads(user_prompt)["catalog"])
+        return response
 
 
-def _proposal(action: str, op=None, ids=(), view=None, clarification=None) -> dict:
+def wire_choice(fixture, excerpt):
+    """Map the stable A1.3 test IDs to the exact positions supplied on this request."""
+    if not isinstance(fixture, dict) or fixture.keys() != {"action", "op", "ids", "view"}:
+        return fixture
+    positions = {line[2:].split(": ", 1)[0]: line[0] for line in excerpt.splitlines()}
+    keys = [positions.get(key, "?") for key in fixture["ids"]] + ["-", "-"]
+    mode = fixture["action"]
+    if mode == "read":
+        legal = {"get": ("current", "effective"), "describe": ("default", "description", "constraints")}
+        mode = fixture["view"] if fixture["view"] in legal.get(fixture["op"], ()) else "invalid"
+    return {"mode": mode, "first": keys[0], "second": keys[1]}
+
+
+def _proposal(action: str, op=None, ids=(), view=None) -> dict:
     return {
         "action": action,
         "op": op,
         "ids": list(ids),
         "view": view,
-        "clarification": clarification,
     }
 
 
@@ -101,7 +119,7 @@ READ_CASES = (
         "C01",
         "Does HakuSpace currently prevent the screen from sleeping while idle?",
         _proposal("read", "get", ["runtime.idle.keepAwake"], "current"),
-        "runtime.idle.keepAwake is false (default_derived) and effective runtime is unverified.",
+        ("Keep screen awake", "false", "default, no preference file", "runtime unverified"),
         ("runtime.idle.keepAwake",),
         ("false", "default_derived"),
     ),
@@ -109,7 +127,7 @@ READ_CASES = (
         "C02",
         "Trên Hikai, đèn lọc ánh sáng ban đêm đang ở mức nhiệt bao nhiêu?",
         _proposal("read", "get", ["general.settings.nightLightTemperature"], "current"),
-        "general.settings.nightLightTemperature đang là 4000 K (default_derived).",
+        ("Nhiệt độ màu", "4000 K", "mặc định", "runtime chưa xác minh"),
         ("general.settings.nightLightTemperature",),
         ("4000", "default_derived"),
     ),
@@ -117,7 +135,7 @@ READ_CASES = (
         "C03",
         "After hiding the background media player on Hikai, what is the default wait before unloading?",
         _proposal("read", "describe", ["wallpaper.playback.unloadDelaySec"], "default"),
-        "wallpaper.playback.unloadDelaySec defaults to 20 s.",
+        ("Unload delay", "Default 20 s"),
         ("wallpaper.playback.unloadDelaySec",),
         ('"default":20',),
     ),
@@ -125,7 +143,7 @@ READ_CASES = (
         "C04",
         "Trong cấu hình Hikai, thiết lập số nhân xử lý cho trợ lý cục bộ có ý nghĩa gì?",
         _proposal("read", "describe", ["agent.env.threads"], "description"),
-        "agent.env.threads điều chỉnh số luồng CPU cho llama-server.",
+        ("Số luồng CPU", "0", "lõi vật lý"),
         ("agent.env.threads",),
         ("agent.env.threads", "CPU"),
     ),
@@ -133,7 +151,7 @@ READ_CASES = (
         "C05",
         "In the running Hikai session, is the garbage bin icon shown on the bottom bar?",
         _proposal("read", "get", ["shell.dock.showTrash"], "effective"),
-        "shell.dock.showTrash is true (default_derived); effective runtime is unverified.",
+        ("Show Trash", "true", "default, no preference file", "runtime unverified"),
         ("shell.dock.showTrash",),
         ("shell.dock.showTrash", "unverified"),
     ),
@@ -141,7 +159,7 @@ READ_CASES = (
         "C06",
         "Thực tế ở phiên Hikai đang chạy, sóng âm thanh có tự chuyển chỗ hay không?",
         _proposal("read", "get", ["runtime.cava.dynamicPosition"], "effective"),
-        "runtime.cava.dynamicPosition hiện là false (default_derived), runtime chưa xác minh.",
+        ("Vị trí động của Cava", "false", "mặc định", "runtime chưa xác minh", "điều kiện phụ thuộc chưa thỏa"),
         ("runtime.cava.dynamicPosition",),
         ("runtime.cava.dynamicPosition", "unverified"),
     ),
@@ -149,7 +167,7 @@ READ_CASES = (
         "C07",
         "What minimum and maximum limits govern lettering scale in HakuSpace?",
         _proposal("read", "describe", ["theme.font.size"], "constraints"),
-        "theme.font.size accepts integers from 1 px and up.",
+        ("Font size", "≥1 px", "any integer in range"),
         ("theme.font.size",),
         ('"minimum":1',),
     ),
@@ -157,7 +175,7 @@ READ_CASES = (
         "C08",
         "Trên Hikai, tính năng giải mã video bằng GPU khi phát nền có đang mở không?",
         _proposal("read", "get", ["wallpaper.playback.hardwareDecode"], "current"),
-        "wallpaper.playback.hardwareDecode đang đặt là auto (default_derived).",
+        ("Giải mã hình nền", "\"auto\"", "mặc định", "runtime chưa xác minh"),
         ("wallpaper.playback.hardwareDecode",),
         ("wallpaper.playback.hardwareDecode", '"auto"'),
     ),
@@ -166,7 +184,7 @@ READ_CASES = (
         "C09",
         "On HakuSpace, check my welcome popup option and whether background playback loops automatically.",
         _proposal("read", "get", ["general.settings.welcomeMsg", "wallpaper.playback.loop"], "current"),
-        "Both general.settings.welcomeMsg and wallpaper.playback.loop are true (default_derived).",
+        ("Welcome message — enabled (true)", "Loop video wallpaper — enabled (true)"),
         ("general.settings.welcomeMsg", "wallpaper.playback.loop"),
         ("general.settings.welcomeMsg", "wallpaper.playback.loop"),
     ),
@@ -174,7 +192,7 @@ READ_CASES = (
         "C10",
         "On Hikai, inspect the UI corner rounding default and what TCP port the local assistant binds.",
         _proposal("read", "describe", ["shell.appearance.baseRadius", "agent.env.port"], "default"),
-        "Default baseRadius is 14 px and default agent.env.port is 8089.",
+        ("Shell radius — Default 12 px", "Inference server port — Default 8089"),
         ("shell.appearance.baseRadius", "agent.env.port"),
         ("8089",),
     ),
@@ -182,7 +200,7 @@ READ_CASES = (
         "C11",
         "Trên HakuSpace, kiểm tra mức màu nhấn và việc giữ sáng màn hình hiện tại.",
         _proposal("read", "get", ["general.settings.accentColorBasedOnWallpaper", "runtime.idle.keepAwake"], "current"),
-        "Màu nhấn theo ảnh nền đang bật (true), giữ sáng đang tắt (false).",
+        ("màu nhấn từ hình nền — bật (true)", "Giữ màn hình sáng", "tắt (false)"),
         ("general.settings.accentColorBasedOnWallpaper", "runtime.idle.keepAwake"),
         ("accentColorBasedOnWallpaper", "keepAwake"),
     ),
@@ -190,7 +208,7 @@ READ_CASES = (
         "C12",
         "Trong cài đặt Hikai, xem tiếng khi di chuyển chuột lên nút và ngưỡng nhiệt trợ lý.",
         _proposal("read", "get", ["shell.sound.hover", "agent.env.maxTempC"], "current"),
-        "shell.sound.hover là true và agent.env.maxTempC là 82 C (default_derived).",
+        ("Âm thanh khi rê chuột — bật (true)", "Ngưỡng nhiệt độ tối đa — 82 °C"),
         ("shell.sound.hover", "agent.env.maxTempC"),
         ("shell.sound.hover", "agent.env.maxTempC"),
     ),
@@ -200,24 +218,21 @@ CLARIFY_CASES = (
     (
         "C13",
         "Which rounded option on Hikai controls sizing?",
-        _proposal("clarify", None, ["shell.appearance.baseRadius", "shell.roundedScreen.radius"], None,
-                  "Do you mean interface baseRadius or screen radius?"),
+        _proposal("clarify", None, ["shell.appearance.baseRadius", "shell.roundedScreen.radius"]),
         ("shell.appearance.baseRadius", "shell.roundedScreen.radius"),
         (),
     ),
     (
         "C14",
         "Tùy chọn bo góc nào của Hikai cho biết độ cong hiện tại?",
-        _proposal("clarify", None, ["shell.appearance.baseRadius", "shell.roundedScreen.radius"], None,
-                  "Bạn muốn xem bo góc giao diện hay màn hình?"),
+        _proposal("clarify", None, ["shell.appearance.baseRadius", "shell.roundedScreen.radius"]),
         ("shell.appearance.baseRadius", "shell.roundedScreen.radius"),
         (),
     ),
     (
         "C15",
         "Which animation timing option applies in HakuSpace?",
-        _proposal("clarify", None, ["shell.chrome.actionLayerAnimation", "shell.fake.blurMs"], None,
-                  "Pick between shell.chrome.actionLayerAnimation and shell.fake.blurMs"),
+        _proposal("clarify", None, ["shell.chrome.actionLayerAnimation", "shell.fake.blurMs"]),
         ("shell.chrome.actionLayerAnimation",),
         ("shell.fake.blurMs",),
     ),
@@ -266,23 +281,47 @@ class GroundedAssistA13Tests(unittest.TestCase):
                 patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
             ):
                 # C01-C12: complex EN/VI single & mixed-provider reads grounded in fresh tool output
-                for cid, prompt, proposal, final_text, exp_ids, exp_obs in READ_CASES:
+                for cid, prompt, proposal, exp_answer, exp_ids, exp_obs in READ_CASES:
                     with self.subTest(cid=cid):
                         intent = resolve_intent(prompt)
                         self.assertTrue(needs_llm_settings_assist(prompt, intent))
                         self.assertEqual(route_tools(prompt, read_only_tools), ["hakuspace_settings"])
-                        client = ScriptedClient([proposal, {"answer": final_text}])
+                        responses = [proposal]
+                        if len(exp_ids) > 1:
+                            responses.append({"first": "A", "detail": "none"})
+                        client = ScriptedClient(responses)
                         res = AgentRunner(config, registry, client).run(prompt)
                         self.assertEqual(res.routed_tools, ["hakuspace_settings"])
-                        self.assertEqual(res.steps_taken, 2)
+                        self.assertEqual(res.steps_taken, len(responses))
                         self.assertEqual(client.ensure_calls, 1)
-                        self.assertEqual(len(client.calls), 2)
+                        self.assertEqual(len(client.calls), len(responses))
                         self.assertEqual([c.tool for c in res.tool_calls], ["hakuspace_settings"])
                         self.assertEqual(res.tool_calls[0].output["status"], "ok")
                         self.assertEqual(tuple(row["id"] for row in res.tool_calls[0].output["settings"]), exp_ids)
-                        self.assertEqual(res.answer, final_text)
+                        for snippet in exp_answer:
+                            self.assertIn(snippet, res.answer)
+                        args = {"op": proposal["op"], "ids": list(exp_ids)}
+                        if proposal["view"] == "effective":
+                            args["runtime"] = True
+                        self.assertEqual(res.tool_calls[0].arguments, args)
+                        excerpt = json.loads(client.calls[0]["user_prompt"])["catalog"]
+                        visible = [line[2:].split(": ", 1)[0] for line in excerpt.splitlines()]
+                        fields = client.calls[0]["schema"]["properties"]
+                        self.assertEqual(set(exp_ids), set(visible))
+                        for field, sid in zip(("first", "second"), exp_ids):
+                            code = excerpt.splitlines()[visible.index(sid)][0]
+                            self.assertEqual(fields[field]["enum"], [code, "-"])
+                        self.assertEqual(fields["mode"]["enum"], [proposal["view"], "clarify", "unsupported"])
+                        observation = compact_settings(res.tool_calls[0].output, 1400)
+                        if len(responses) > 1:
+                            self.assertEqual(json.loads(client.calls[1]["user_prompt"])["observations"],
+                                             json.loads(observation))
                         for snippet in exp_obs:
-                            self.assertIn(snippet, client.calls[1]["user_prompt"])
+                            self.assertIn(snippet, observation)
+                        for call in client.calls:
+                            self.assertTrue(call["check_context"])
+                            self.assertEqual(call["max_retries"], 0)
+                            self.assertNotIn("answer", call["schema"]["properties"])
 
                 # C13-C15: ambiguous requests -> clarify without executing read tools or leaking fake IDs
                 for cid, prompt, proposal, must_contain, must_exclude in CLARIFY_CASES:
@@ -304,8 +343,10 @@ class GroundedAssistA13Tests(unittest.TestCase):
                         self.assertEqual(route_tools(prompt, read_only_tools), ["hakuspace_settings"])
                         client = ScriptedClient([proposal])
                         res = AgentRunner(config, registry, client).run(prompt)
-                        self.assertEqual(res.steps_taken, 1)
-                        self.assertEqual(len(client.calls), 1)
+                        expected = int(cid == "C20")
+                        self.assertEqual(res.steps_taken, expected)
+                        self.assertEqual(len(client.calls), expected)
+                        self.assertEqual(client.ensure_calls, expected)
                         self.assertEqual(res.tool_calls, [])
                         self.assertIn(exp_substr, res.answer)
                         if forbidden is not None:
@@ -359,13 +400,14 @@ class GroundedAssistA13Tests(unittest.TestCase):
                     self.assertEqual(dl_client.calls, [])
 
                     # max_steps=1 executes step 1 read tool but stops cleanly before step 2 LLM synthesis
-                    budget_client = ScriptedClient([READ_CASES[0][2]])
-                    budget_res = AgentRunner(config, registry, budget_client).run(READ_CASES[0][1], max_steps=1)
+                    budget_client = ScriptedClient([READ_CASES[10][2]])
+                    budget_res = AgentRunner(config, registry, budget_client).run(READ_CASES[10][1], max_steps=1)
                     self.assertEqual(budget_res.steps_taken, 1)
                     self.assertEqual(len(budget_client.calls), 1)
                     self.assertEqual(len(budget_res.tool_calls), 1)
                     self.assertIn("runtime.idle.keepAwake", budget_res.answer)
                     self.assertIn("false", budget_res.answer)
+                    self.assertIn("true", budget_res.answer)
 
             self.assertEqual(sorted(p.name for p in home.iterdir()), ["tampered-repo"])
 
@@ -382,7 +424,7 @@ class GroundedAssistA13Tests(unittest.TestCase):
                 patch.dict(os.environ, {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config")}),
                 patch("tensey.agent.check_hardware", return_value=_healthy_hw()),
             ):
-                first_client = ScriptedClient([proposal, {"answer": "Currently false."}])
+                first_client = ScriptedClient([proposal])
                 first = AgentRunner(config, registry, first_client).run(prompt)
                 self.assertEqual(first.tool_calls[0].output["settings"][0]["preference"]["value"], False)
                 self.assertEqual(list(home.iterdir()), [])
@@ -391,11 +433,14 @@ class GroundedAssistA13Tests(unittest.TestCase):
                 state_file.parent.mkdir(parents=True, exist_ok=True)
                 state_file.write_text("1\n", encoding="utf-8")
 
-                second_client = ScriptedClient([proposal, {"answer": "Currently true."}])
+                second_client = ScriptedClient([proposal])
                 second = AgentRunner(config, registry, second_client).run(prompt)
                 self.assertEqual(second.tool_calls[0].output["settings"][0]["preference"]["value"], True)
                 self.assertEqual(second.tool_calls[0].output["settings"][0]["preference"]["source"], "persisted")
-                self.assertIn('"value":true', second_client.calls[1]["user_prompt"])
+                self.assertIn("false", first.answer)
+                self.assertIn("true", second.answer)
+                self.assertIn("runtime unverified", second.answer)
+                self.assertEqual((len(first_client.calls), len(second_client.calls)), (1, 1))
                 self.assertEqual(json.loads(state_file.read_text(encoding="utf-8").strip()), 1)
 
     def test_unseen_bilingual_paraphrase_ranking_and_warm_metadata_cache(self):
@@ -426,7 +471,7 @@ class GroundedAssistA13Tests(unittest.TestCase):
         for prompt, expected_id in unseen_paraphrases:
             with self.subTest(prompt=prompt, expected_id=expected_id):
                 excerpt = select_catalog_excerpt(prompt, entries, 2048)
-                top3 = [line.split(": ", 1)[0].removeprefix("- ") for line in excerpt.splitlines()[:3]]
+                top3 = [line[2:].split(": ", 1)[0] for line in excerpt.splitlines()[:3]]
                 self.assertIn(expected_id, top3)
 
     def test_p11_memory_aggregation_and_actual_value_scoring(self):

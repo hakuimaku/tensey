@@ -1,6 +1,6 @@
 # tensey
 
-Tensey is a deterministic-first local Linux CLI with separate Agent and Chat modes backed by `llama-server`. V5 is a development milestone. The Python package version is `0.1.0`.
+Tensey is a deterministic-first local Linux CLI with separate Agent and Chat modes backed by `llama-server`. The [V7 release candidate](docs/integration/v7/release-candidate.md) covers deterministic, read-only HakuSpace questions in English and Vietnamese. The Python package version remains `0.1.0`.
 
 ## Architecture Principles
 
@@ -25,6 +25,8 @@ The renderer recognizes a specific complete schema with one qualifying duplicate
 | `hardware_status` | `READ_ONLY` | Reads current CPU temperature, thermal guard status, and available/total RAM. |
 | `evaluate_command_risk` | `READ_ONLY` | Deterministic shell risk analyzer (unwraps `sudo`/`env`/`bash -c`, catches pipes, redirections, compound commands, destructive targets, and suggests `gio trash` where safe). Supports optional `include_info=true`. |
 | `man_lookup` | `READ_ONLY` | Looks up what a Linux command or local script (including `.sh` scripts on `PATH`) does via `man` → `--help` → `-h` → `whatis` fallback chain. |
+| `hakuspace_info` | `READ_ONLY` | Looks up local HakuSpace script metadata and curated topics. Supported guides explain usage without running the scripts. |
+| `hakuspace_settings` | `READ_ONLY` | Lists qualified Hikai settings and reads preferences, definitions, defaults and constraints from attested providers. |
 | `move_to_trash` | `CONFIRM_REQUIRED` | Moves files/symlinks to XDG Trash via `gio trash` after explicit user confirmation. |
 
 ## Models & Reasoning Levels (Profile Matrix V4)
@@ -231,17 +233,26 @@ tensey ask 'tag:projection'
 tensey ask 'interface:record_ctl.sh'
 ```
 
-Lookup results describe the catalog and report their provenance. Refer to HakuSpace for supported invocation details. See the [K2 report](docs/integration/v6/report.md) for measured coverage and the deployment contract.
+The [K2 script catalog report](docs/integration/v6/report.md) documents lookup provenance and the deployment contract. The [S1 report](docs/integration/v6/s1-report.md) covers the initial Settings provider.
 
-An attested HakuSpace provider additionally exposes ten read-only Hikai settings through Agent mode. The selection uses the same source and bin directories as script knowledge. Persisted, default-derived and migrated values are labeled in the response. Effective runtime values remain unverified.
+### V7 read-only release candidate
+
+Agent mode recognizes supported English and Vietnamese questions, including common abbreviations, mixed-language phrasing and some typos. Exact V6 setting IDs and script lookups remain available. Try these examples with a compatible HakuSpace source or deployment.
 
 ```bash
 tensey ask 'List supported Hikai settings'
 tensey ask 'What is the current value of shell.sound.volume?'
-tensey ask 'What values are allowed for Hikai status bar visibility?'
+tensey ask 'Is the HakuSpace video wallpaper already set to loop?'
+tensey ask 'Trên Hikai, ngưỡng nhiệt độ của trợ lý là bao nhiêu vậy?'
+tensey ask --stream jsonl 'Giá trị mặc định của theme.font.size là bao nhiêu?'
+tensey ask 'How do I get a full screen capture on HakuSpace?'
 ```
 
-See the [S1 report](docs/integration/v6/s1-report.md) for scope and benchmark results.
+The paired catalog covered 134 scripts and 84 settings from six providers. Available settings depend on the selected provider build. Answers distinguish stored preferences, defaults and verified runtime observations. For example, a configured night light temperature does not establish whether the filter is active. When a question is ambiguous, specify a setting ID. The reviewed Night Light and Screenshot guides provide instructions only.
+
+**Qualification** covered 48 new prompts without inference. 45 passed every check, 46 matched the semantic intent, and all 10 write requests were blocked without dispatch. One clarification consulted catalog metadata. Two explicit-ID writes were blocked without identifying their semantic action. See the [release scope and limitations](docs/integration/v7/release-candidate.md) and [qualification evidence](docs/integration/v7/p6-r3-report.md).
+
+Settings Assist remains outside this candidate and defaults to `TENSEY_EXPERIMENTAL_HAKUSPACE_SETTINGS_ASSIST=off`. The candidate authorizes no Settings writes, rollback or deployment. Other Agent tasks and Chat can still require a model.
 
 Tensey runs standalone. The P3.1a HakuSpace candidate was validated in isolation for partial-result status, terminal error audit, canonical and legacy model settings, checkpoint discovery, and an offscreen render of the affected Agent UI. The tested combination was Quickshell 0.3.2 built with Qt 6.12.0 and run with Qt 6.12.1. Whole-desktop behavior, deployment and later UI changes are outside that verification.
 

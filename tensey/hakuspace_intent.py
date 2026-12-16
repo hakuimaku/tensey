@@ -4,9 +4,10 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
+from tensey.agent_input import process_input
 from tensey.hakuspace_chrome import CHROME_IDS, CLOCK, DEVICES, TITLE, TRASH
 from tensey.hakuspace_geometry import BASE_RADIUS, BORDER, GEOMETRY_INTENT_IDS, SCREEN_RADIUS
-from tensey.hakuspace_settings import MUTATION, SETTING_MENTION, SOUND_VOLUME_ID, VOWELS_VI
+from tensey.hakuspace_settings import MUTATION, SETTING_MENTION, SOUND_VOLUME_ID
 from tensey.hakuspace_visual import ACTION_STYLE, HOVER_LIFT, HOVER_SCALE, INTEGER_LIMITS, TAB_STYLE, VISUAL_IDS, accepted_visual
 
 
@@ -88,7 +89,7 @@ def classify_mutation(prompt):
     text = re.sub(r"[ \t]+", " ", text)
     candidate = text.removesuffix(".").removesuffix("!").rstrip()
     candidate = re.sub(r"`(shell\.[a-z.]+)`", r"\1", candidate)
-    vietnamese = bool(VOWELS_VI.search(sample))
+    vietnamese = process_input(sample).vietnamese
     if sample == prompt:
         match = IDENTIFIER.fullmatch(candidate)
         if match:

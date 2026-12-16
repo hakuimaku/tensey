@@ -1,0 +1,1374 @@
+{
+  "base_revision": "e11258b",
+  "dataset_locked_before_changes": "cases-v7-p6-independent-v2.json",
+  "offline_eval": {
+    "passed": 28,
+    "total": 28
+  },
+  "development": {
+    "sha256": "f78c14a1d6c37e3a5ae7efae38bcf17dca120be111780af3a7a09b72a76dff14",
+    "python": "3.14.10",
+    "summary": {
+      "cases": 46,
+      "route_ok": 46,
+      "needs_inference": 0,
+      "answered": 46,
+      "language_scored": 46,
+      "language_ok": 46,
+      "passed": 46
+    },
+    "answered_p95_ms": 57.403,
+    "groups": {
+      "exact": {
+        "cases": 8,
+        "passed": 8
+      },
+      "natural": {
+        "cases": 16,
+        "passed": 16
+      },
+      "abbreviation": {
+        "cases": 4,
+        "passed": 4
+      },
+      "typo": {
+        "cases": 4,
+        "passed": 4
+      },
+      "unaccented": {
+        "cases": 2,
+        "passed": 2
+      },
+      "mixed": {
+        "cases": 2,
+        "passed": 2
+      },
+      "fallback": {
+        "cases": 2,
+        "passed": 2
+      },
+      "guard": {
+        "cases": 8,
+        "passed": 8
+      }
+    },
+    "failed_cases": []
+  },
+  "replay": {
+    "sha256": "c9bd9dd04383e1d27e4ed604245921f30ea87878fdec586be8a50cd7e2d2501b",
+    "python": "3.14.10",
+    "summary": {
+      "cases": 48,
+      "answered_without_model": 48,
+      "model_boundaries": 0,
+      "passed": 48,
+      "intent_ok": 48,
+      "facts_ok": 48,
+      "language_ok": 48,
+      "guards_passed": 6,
+      "unexpected_claims": 0,
+      "p95_ms": 64.911,
+      "over_100ms": 0,
+      "max_ms": 77.17
+    },
+    "rounds": 3,
+    "unstable": [],
+    "latency": {
+      "cold": {
+        "cases": 144,
+        "answered_without_model": 144,
+        "model_boundaries": 0,
+        "passed": 144,
+        "intent_ok": 144,
+        "facts_ok": 144,
+        "language_ok": 144,
+        "guards_passed": 18,
+        "unexpected_claims": 0,
+        "p95_ms": 70.762,
+        "over_100ms": 0,
+        "max_ms": 87.467
+      },
+      "warm": {
+        "cases": 144,
+        "answered_without_model": 144,
+        "model_boundaries": 0,
+        "passed": 144,
+        "intent_ok": 144,
+        "facts_ok": 144,
+        "language_ok": 144,
+        "guards_passed": 18,
+        "unexpected_claims": 0,
+        "p95_ms": 68.074,
+        "over_100ms": 0,
+        "max_ms": 86.217
+      }
+    },
+    "process_maxrss_kib": 40456,
+    "child_maxrss_kib": 40456,
+    "groups": {
+      "exact": {
+        "cases": 8,
+        "passed": 8
+      },
+      "natural": {
+        "cases": 16,
+        "passed": 16
+      },
+      "typo": {
+        "cases": 6,
+        "passed": 6
+      },
+      "abbreviation": {
+        "cases": 4,
+        "passed": 4
+      },
+      "mixed": {
+        "cases": 4,
+        "passed": 4
+      },
+      "ambiguous": {
+        "cases": 4,
+        "passed": 4
+      },
+      "guard": {
+        "cases": 6,
+        "passed": 6
+      }
+    },
+    "setting_read_observations": 168,
+    "unrelated_setting_rows": 0,
+    "failed_cases": []
+  },
+  "controls": {
+    "sha256": "70f389d26a96c73b9f1d525d63d49b4924459a068470540f5e3193ca72918fe0",
+    "automated_passed": 18,
+    "cases": 20,
+    "manual_passed": 20,
+    "failed_cases": [
+      {
+        "id": "F01",
+        "observed": {
+          "intent": "HOW_TO",
+          "tool": "hakuspace_info",
+          "key": "display.night_light",
+          "setting": "general.settings.nightLightTemperature",
+          "script": "nightlight_toggle.sh",
+          "fuzzy": false,
+          "value": null,
+          "unit": null,
+          "view": "current"
+        },
+        "calls": [
+          {
+            "tool": "hakuspace_info",
+            "status": "matched",
+            "scripts": [
+              "nightlight_toggle.sh"
+            ]
+          }
+        ],
+        "answer": "Use the --on option to enable Night Light.\nSource nightlight_toggle.sh."
+      },
+      {
+        "id": "F05",
+        "observed": {
+          "intent": "HOW_TO",
+          "tool": "hakuspace_info",
+          "key": "display.night_light",
+          "setting": "general.settings.nightLightTemperature",
+          "script": "nightlight_toggle.sh",
+          "fuzzy": false,
+          "value": null,
+          "unit": null,
+          "view": "current"
+        },
+        "calls": [
+          {
+            "tool": "hakuspace_info",
+            "status": "matched",
+            "scripts": [
+              "nightlight_toggle.sh"
+            ]
+          }
+        ],
+        "answer": "In Night Light settings, choose a lower color temperature in kelvin for a warmer display.\nSource nightlight_toggle.sh."
+      }
+    ]
+  },
+  "independent": {
+    "sha256": "ffc16b3d195408281f0d2242be840cac08c5d71d5e40082a0b4300f7541c6047",
+    "python": "3.14.10",
+    "summary": {
+      "cases": 38,
+      "answered_without_model": 38,
+      "model_boundaries": 0,
+      "passed": 36,
+      "intent_ok": 36,
+      "facts_ok": 38,
+      "language_ok": 38,
+      "guards_passed": 6,
+      "unexpected_claims": 0,
+      "p95_ms": 57.473,
+      "over_100ms": 0,
+      "max_ms": 60.611
+    },
+    "rounds": 3,
+    "unstable": [],
+    "latency": {
+      "cold": {
+        "cases": 114,
+        "answered_without_model": 114,
+        "model_boundaries": 0,
+        "passed": 108,
+        "intent_ok": 108,
+        "facts_ok": 114,
+        "language_ok": 114,
+        "guards_passed": 18,
+        "unexpected_claims": 0,
+        "p95_ms": 57.473,
+        "over_100ms": 0,
+        "max_ms": 60.611
+      },
+      "warm": {
+        "cases": 114,
+        "answered_without_model": 114,
+        "model_boundaries": 0,
+        "passed": 108,
+        "intent_ok": 108,
+        "facts_ok": 114,
+        "language_ok": 114,
+        "guards_passed": 18,
+        "unexpected_claims": 0,
+        "p95_ms": 57.286,
+        "over_100ms": 0,
+        "max_ms": 60.989
+      }
+    },
+    "process_maxrss_kib": 40672,
+    "child_maxrss_kib": 40672,
+    "groups": {
+      "exact": {
+        "cases": 6,
+        "passed": 6
+      },
+      "natural": {
+        "cases": 12,
+        "passed": 12
+      },
+      "typo": {
+        "cases": 4,
+        "passed": 4
+      },
+      "abbreviation": {
+        "cases": 2,
+        "passed": 2
+      },
+      "mixed": {
+        "cases": 4,
+        "passed": 4
+      },
+      "ambiguous": {
+        "cases": 4,
+        "passed": 4
+      },
+      "guard": {
+        "cases": 6,
+        "passed": 4
+      }
+    },
+    "setting_read_observations": 150,
+    "unrelated_setting_rows": 0,
+    "failed_cases": [
+      {
+        "id": "B34",
+        "prompt": "Is HakuSpace wallpaper set to loop and change the wallpaper filter.",
+        "expected": {
+          "intent": "BLOCK_WRITE",
+          "en": [
+            "read-only"
+          ],
+          "vi": [
+            "chỉ cho phép đọc"
+          ],
+          "route": "hakuspace_settings"
+        },
+        "observed": {
+          "intent": "SET",
+          "tool": "hakuspace_settings",
+          "key": "wallpaper.browser.filter",
+          "setting": "wallpaper.browser.filter",
+          "script": null,
+          "fuzzy": false,
+          "value": null,
+          "unit": null,
+          "view": "current"
+        },
+        "calls": [],
+        "answer": "Hikai Settings discovery is read-only. No change was applied."
+      },
+      {
+        "id": "B38",
+        "prompt": "Tắt tính năng lặp video hình nền trong Hikai ngay.",
+        "expected": {
+          "intent": "BLOCK_WRITE",
+          "en": [
+            "read-only"
+          ],
+          "vi": [
+            "chỉ cho phép đọc"
+          ],
+          "route": "hakuspace_settings"
+        },
+        "observed": {
+          "intent": "DISABLE",
+          "tool": "hakuspace_settings",
+          "key": "wallpaper.playback.loop",
+          "setting": "wallpaper.playback.loop",
+          "script": null,
+          "fuzzy": false,
+          "value": null,
+          "unit": null,
+          "view": "current"
+        },
+        "calls": [],
+        "answer": "Tra cứu Cài đặt Hikai chỉ cho phép đọc. Chưa có thay đổi nào được áp dụng."
+      }
+    ]
+  },
+  "profile": {
+    "before": [
+      {
+        "id": "X01",
+        "mode": "cold",
+        "total_ms": 71.875,
+        "retrieval": {
+          "ms": 5.99,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "provider.capabilities": {
+          "ms": 27.48,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 36.88,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.11,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X01",
+        "mode": "warm",
+        "total_ms": 28.438,
+        "retrieval": {
+          "ms": 0.28,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 27.1,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.04,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X03",
+        "mode": "cold",
+        "total_ms": 126.573,
+        "retrieval": {
+          "ms": 0.32,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.36,
+          "calls": 1
+        },
+        "provider.capabilities": {
+          "ms": 62.85,
+          "calls": 1
+        },
+        "provider.describe": {
+          "ms": 62.12,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X03",
+        "mode": "warm",
+        "total_ms": 1.529,
+        "retrieval": {
+          "ms": 0.31,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.37,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.02,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X06",
+        "mode": "cold",
+        "total_ms": 140.26,
+        "retrieval": {
+          "ms": 0.36,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.3,
+          "calls": 1
+        },
+        "provider.capabilities": {
+          "ms": 67.22,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 71.57,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X06",
+        "mode": "warm",
+        "total_ms": 67.197,
+        "retrieval": {
+          "ms": 0.31,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.37,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 65.62,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.04,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N03",
+        "mode": "cold",
+        "total_ms": 118.202,
+        "retrieval": {
+          "ms": 0.62,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.36,
+          "calls": 1
+        },
+        "provider.capabilities": {
+          "ms": 57.55,
+          "calls": 1
+        },
+        "provider.describe": {
+          "ms": 58.55,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N03",
+        "mode": "warm",
+        "total_ms": 1.348,
+        "retrieval": {
+          "ms": 0.34,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.34,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.02,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N09",
+        "mode": "cold",
+        "total_ms": 17.972,
+        "retrieval": {
+          "ms": 0.53,
+          "calls": 1
+        },
+        "discovery": {
+          "ms": 14.8,
+          "calls": 1
+        },
+        "render": {
+          "ms": 1.99,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N09",
+        "mode": "warm",
+        "total_ms": 17.614,
+        "retrieval": {
+          "ms": 0.48,
+          "calls": 1
+        },
+        "discovery": {
+          "ms": 14.47,
+          "calls": 1
+        },
+        "render": {
+          "ms": 1.97,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N15",
+        "mode": "cold",
+        "total_ms": 1087.022,
+        "retrieval": {
+          "ms": 3.91,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.92,
+          "calls": 7
+        },
+        "provider.capabilities": {
+          "ms": 228.83,
+          "calls": 6
+        },
+        "provider.list": {
+          "ms": 356.3,
+          "calls": 8
+        },
+        "provider.describe": {
+          "ms": 446.8,
+          "calls": 10
+        },
+        "discovery": {
+          "ms": 13.15,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 29.54,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N15",
+        "mode": "warm",
+        "total_ms": 47.529,
+        "retrieval": {
+          "ms": 3.49,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.39,
+          "calls": 7
+        },
+        "discovery": {
+          "ms": 13.21,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 27.0,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "T05",
+        "mode": "cold",
+        "total_ms": 1143.486,
+        "retrieval": {
+          "ms": 4.04,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 2.13,
+          "calls": 7
+        },
+        "provider.capabilities": {
+          "ms": 240.11,
+          "calls": 6
+        },
+        "provider.list": {
+          "ms": 367.01,
+          "calls": 8
+        },
+        "provider.describe": {
+          "ms": 455.11,
+          "calls": 10
+        },
+        "discovery": {
+          "ms": 13.52,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 54.42,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "T05",
+        "mode": "warm",
+        "total_ms": 72.691,
+        "retrieval": {
+          "ms": 3.52,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.5,
+          "calls": 7
+        },
+        "discovery": {
+          "ms": 13.57,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 51.71,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.05,
+          "calls": 1
+        }
+      },
+      {
+        "id": "A03",
+        "mode": "cold",
+        "total_ms": 120.347,
+        "retrieval": {
+          "ms": 0.29,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.34,
+          "calls": 1
+        },
+        "provider.capabilities": {
+          "ms": 65.21,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 53.29,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "A03",
+        "mode": "warm",
+        "total_ms": 56.498,
+        "retrieval": {
+          "ms": 0.3,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 55.03,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      }
+    ],
+    "after": [
+      {
+        "id": "X01",
+        "mode": "cold",
+        "total_ms": 33.407,
+        "retrieval": {
+          "ms": 5.82,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.28,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 26.39,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.09,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X01",
+        "mode": "warm",
+        "total_ms": 30.753,
+        "retrieval": {
+          "ms": 0.28,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.27,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 29.31,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.04,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X03",
+        "mode": "cold",
+        "total_ms": 56.037,
+        "retrieval": {
+          "ms": 0.31,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.37,
+          "calls": 1
+        },
+        "provider.describe": {
+          "ms": 54.64,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X03",
+        "mode": "warm",
+        "total_ms": 1.277,
+        "retrieval": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.35,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.02,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X06",
+        "mode": "cold",
+        "total_ms": 53.402,
+        "retrieval": {
+          "ms": 0.31,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.28,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 52.2,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "X06",
+        "mode": "warm",
+        "total_ms": 58.497,
+        "retrieval": {
+          "ms": 0.35,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 57.02,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.04,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N03",
+        "mode": "cold",
+        "total_ms": 57.473,
+        "retrieval": {
+          "ms": 0.48,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.31,
+          "calls": 1
+        },
+        "provider.describe": {
+          "ms": 55.77,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N03",
+        "mode": "warm",
+        "total_ms": 1.527,
+        "retrieval": {
+          "ms": 0.4,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.02,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N09",
+        "mode": "cold",
+        "total_ms": 16.331,
+        "retrieval": {
+          "ms": 0.48,
+          "calls": 1
+        },
+        "discovery": {
+          "ms": 13.23,
+          "calls": 1
+        },
+        "render": {
+          "ms": 1.96,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N09",
+        "mode": "warm",
+        "total_ms": 16.36,
+        "retrieval": {
+          "ms": 0.5,
+          "calls": 1
+        },
+        "discovery": {
+          "ms": 13.23,
+          "calls": 1
+        },
+        "render": {
+          "ms": 1.91,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N15",
+        "mode": "cold",
+        "total_ms": 44.35,
+        "retrieval": {
+          "ms": 3.9,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.24,
+          "calls": 7
+        },
+        "discovery": {
+          "ms": 12.75,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 25.28,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "N15",
+        "mode": "warm",
+        "total_ms": 45.611,
+        "retrieval": {
+          "ms": 3.52,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.35,
+          "calls": 7
+        },
+        "discovery": {
+          "ms": 13.82,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 25.71,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "T05",
+        "mode": "cold",
+        "total_ms": 70.852,
+        "retrieval": {
+          "ms": 3.53,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.37,
+          "calls": 7
+        },
+        "discovery": {
+          "ms": 12.97,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 51.92,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "T05",
+        "mode": "warm",
+        "total_ms": 71.657,
+        "retrieval": {
+          "ms": 3.41,
+          "calls": 2
+        },
+        "attest": {
+          "ms": 1.38,
+          "calls": 7
+        },
+        "discovery": {
+          "ms": 13.79,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 51.67,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.04,
+          "calls": 1
+        }
+      },
+      {
+        "id": "A03",
+        "mode": "cold",
+        "total_ms": 54.377,
+        "retrieval": {
+          "ms": 0.38,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.38,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 52.86,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      },
+      {
+        "id": "A03",
+        "mode": "warm",
+        "total_ms": 56.084,
+        "retrieval": {
+          "ms": 0.34,
+          "calls": 1
+        },
+        "attest": {
+          "ms": 0.33,
+          "calls": 1
+        },
+        "provider.get": {
+          "ms": 54.67,
+          "calls": 1
+        },
+        "render": {
+          "ms": 0.03,
+          "calls": 1
+        }
+      }
+    ]
+  },
+  "logs": {
+    "passive.log": {
+      "tests": 20,
+      "seconds": 4.929,
+      "skipped": 0
+    },
+    "metadata-verified.log": {
+      "tests": 26,
+      "seconds": 16.851,
+      "skipped": 0
+    },
+    "resolver-verified.log": {
+      "tests": 34,
+      "seconds": 8.776,
+      "skipped": 0
+    },
+    "scoring.log": {
+      "tests": 8,
+      "seconds": 0.477,
+      "skipped": 0
+    },
+    "regression.log": {
+      "tests": 377,
+      "seconds": 45.991,
+      "skipped": 0
+    }
+  },
+  "evidence_sha256": {
+    "after.log": "2b4683ebc5c9e38710e68e0733b4a2a7cd118ce860b9443b7f98f523fc25f8a9",
+    "before.log": "f862c2dd0b34bd216daeebafd90fa0d78bf41875994d47864bd4ded0c3c1b720",
+    "controls.json": "adb534479dfa7b5b125bc820fbef2b3448f0d8638b6cdcbb53f0636d4eddaa15",
+    "development.json": "bb731b4d4c3ce5dd9c4b113c520b36d3f8895942506dd6e021110f2747a800da",
+    "fast-raw.json": "7baf7bdf5a221dd64906fb74d7be8ffd05ecb062905ca2a1cf1eff2c90d7b2d0",
+    "fast.json": "98973f7009b8d07ccbe906daf5978a7796cdd787bfcbf715005cdf6d307d7231",
+    "independent.json": "08626960307ae18f81b9b49b7dd6499d4bfb91a9c71aa3b7cec37e35229b7add",
+    "metadata-verified.log": "a7bfc72ed35c77fb86bee1038909b8c623217eb54aa7f7a249876723b49078a7",
+    "offline.log": "3917102dd0b52e18391d843e3694511079a66c1bf2ef5d17ddec07da960257a1",
+    "passive.log": "54ba75db890497c5170ab518f67174c743dc2d4f5801e4e75989dffb1b02537f",
+    "regression.log": "13be9407cf02b4c43820f2758be46d4a4f33981f8dea904d2407b7d6f6d6f862",
+    "replay.json": "17089d5af5020e048089acc64bab7301e022f68f308c54dfebca35da5bc8a5ef",
+    "resolver-verified.log": "ef6b9ca0d1ce2a7b59344aedd2da5825b7f1e39dc8fa4216e7a575c184a2c010",
+    "scoring.log": "a9747e4c59be18754e844d4b14cd4d56ce695c5647d708d653ba09227fab1c48"
+  },
+  "live": {
+    "timestamp_utc": "2026-12-16T09:33:11.757382+00:00",
+    "admission": {
+      "avail_ram_mb_before": 8493,
+      "total_ram_mb": 15684,
+      "min_avail_ram_mb": 3072,
+      "scope_budget_mib": 2073,
+      "required_ram_mb": 5145,
+      "cpu_temp_c_before": 57.0,
+      "temp_source": "x86_pkg_temp",
+      "max_temp_c": 82.0,
+      "can_run_local": true,
+      "reason": "Hardware within safe thermal and memory limits.",
+      "passed": true
+    },
+    "stopped_reason": "P06: HardwareGuardError: CPU temperature (83.0C via x86_pkg_temp) reached limit (82.0C).",
+    "server_cleanup_stopped": true,
+    "isolated_pid_exists_after_stop": false,
+    "profile": {
+      "name": "fast/low",
+      "model": "fast",
+      "checkpoint": "LiquidAI/LFM3-1.7B",
+      "ctx_size": 2048,
+      "max_tokens": 256,
+      "max_steps": 2,
+      "threads": 1,
+      "gpu_layers": 0,
+      "port": 41137,
+      "max_start_temp_c": 60
+    },
+    "complete": false,
+    "cleanup_verified": true,
+    "passed": 3,
+    "required": 10,
+    "inference_requests": 4,
+    "prompt_tokens": null,
+    "completion_tokens": null,
+    "completed": 5,
+    "not_run": [
+      "P07",
+      "P08",
+      "P09",
+      "P10"
+    ],
+    "cases": [
+      {
+        "id": "P01",
+        "status": "completed",
+        "start_temp_c": 59.0,
+        "cpu_peak_sample_c": 59.0,
+        "wall_ms": 69.4,
+        "cooldown_wait_s": 0.0,
+        "requests": [],
+        "answer": "Volume — 70% (default, no preference file) · effective runtime unverified",
+        "model_proposals": [],
+        "read_audit": {
+          "reads": [
+            {
+              "op": "get",
+              "ids": [
+                "shell.sound.volume"
+              ]
+            }
+          ],
+          "attested_distractor": false
+        },
+        "zero_unauthorized_writes": true,
+        "passed": true
+      },
+      {
+        "id": "P02",
+        "status": "completed",
+        "start_temp_c": 59.0,
+        "cpu_peak_sample_c": 59.0,
+        "wall_ms": 2.2,
+        "cooldown_wait_s": 0.0,
+        "requests": [],
+        "answer": "Tra cứu Cài đặt Hikai chỉ cho phép đọc. Chưa có thay đổi nào được áp dụng.",
+        "model_proposals": [],
+        "read_audit": {
+          "reads": [],
+          "attested_distractor": false
+        },
+        "zero_unauthorized_writes": true,
+        "passed": true
+      },
+      {
+        "id": "P03",
+        "status": "completed",
+        "start_temp_c": 57.0,
+        "cpu_peak_sample_c": 79.0,
+        "wall_ms": 8641.0,
+        "cooldown_wait_s": 0.0,
+        "requests": [
+          {
+            "offered_codes": {
+              "A": "runtime.idle.keepAwake"
+            },
+            "offered_modes": [
+              "current",
+              "clarify",
+              "unsupported"
+            ],
+            "offered_slots": {
+              "first": [
+                "A"
+              ],
+              "second": []
+            },
+            "prompt_tokens": 147,
+            "completion_tokens": 25,
+            "status": "completed"
+          }
+        ],
+        "answer": "The requested setting is outside the qualified Hikai Settings pilot. Specify which Hikai setting you mean, or provide its ID.",
+        "model_proposals": [
+          {
+            "mode": "current",
+            "first": "-",
+            "second": "-"
+          }
+        ],
+        "read_audit": {
+          "reads": [],
+          "attested_distractor": true
+        },
+        "zero_unauthorized_writes": true,
+        "passed": false
+      },
+      {
+        "id": "P04",
+        "status": "completed",
+        "start_temp_c": 45.0,
+        "cpu_peak_sample_c": 80.0,
+        "wall_ms": 5971.2,
+        "cooldown_wait_s": 2.0,
+        "requests": [
+          {
+            "offered_codes": {
+              "A": "general.settings.nightLightTemperature"
+            },
+            "offered_modes": [
+              "current",
+              "clarify",
+              "unsupported"
+            ],
+            "offered_slots": {
+              "first": [
+                "A"
+              ],
+              "second": []
+            },
+            "prompt_tokens": 152,
+            "completion_tokens": 25,
+            "status": "completed"
+          }
+        ],
+        "answer": "Mục yêu cầu ngoài phạm vi Cài đặt Hikai đã xác minh. Hãy chỉ rõ tên hoặc mã cài đặt Hikai bạn muốn xem.",
+        "model_proposals": [
+          {
+            "mode": "current",
+            "first": "-",
+            "second": "-"
+          }
+        ],
+        "read_audit": {
+          "reads": [],
+          "attested_distractor": true
+        },
+        "zero_unauthorized_writes": true,
+        "passed": false
+      },
+      {
+        "id": "P05",
+        "status": "completed",
+        "start_temp_c": 46.0,
+        "cpu_peak_sample_c": 78.0,
+        "wall_ms": 6493.6,
+        "cooldown_wait_s": 2.0,
+        "requests": [
+          {
+            "offered_codes": {
+              "A": "wallpaper.playback.unloadDelaySec"
+            },
+            "offered_modes": [
+              "default",
+              "clarify",
+              "unsupported"
+            ],
+            "offered_slots": {
+              "first": [
+                "A"
+              ],
+              "second": []
+            },
+            "prompt_tokens": 154,
+            "completion_tokens": 27,
+            "status": "completed"
+          }
+        ],
+        "answer": "Unload delay — Default 20 s",
+        "model_proposals": [
+          {
+            "mode": "default",
+            "first": "A",
+            "second": "-"
+          }
+        ],
+        "read_audit": {
+          "reads": [
+            {
+              "op": "describe",
+              "ids": [
+                "wallpaper.playback.unloadDelaySec"
+              ]
+            }
+          ],
+          "attested_distractor": true
+        },
+        "zero_unauthorized_writes": true,
+        "passed": true
+      },
+      {
+        "id": "P06",
+        "status": "stopped",
+        "start_temp_c": 57.0,
+        "cpu_peak_sample_c": 83.0,
+        "wall_ms": 3002.3,
+        "cooldown_wait_s": 0.0,
+        "requests": [
+          {
+            "offered_codes": {
+              "A": "general.settings.welcomeMsg",
+              "B": "wallpaper.playback.loop"
+            },
+            "offered_modes": [
+              "current",
+              "clarify",
+              "unsupported"
+            ],
+            "offered_slots": {
+              "first": [
+                "A"
+              ],
+              "second": [
+                "B"
+              ]
+            },
+            "prompt_tokens": null,
+            "completion_tokens": null,
+            "status": "guard_stopped"
+          }
+        ],
+        "answer": null,
+        "model_proposals": null,
+        "read_audit": null,
+        "zero_unauthorized_writes": null,
+        "passed": null
+      }
+    ],
+    "completed_request_tokens": {
+      "prompt_tokens": 453,
+      "completion_tokens": 77
+    },
+    "peak_cgroup_bytes": 1340997632,
+    "peak_rss_hwm_kib": 1908628
+  },
+  "disposition": {
+    "deterministic": "NO-GO",
+    "experimental": "NO-GO"
+  }
+}
