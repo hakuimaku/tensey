@@ -11,13 +11,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from evals.benchmark.hakuspace_p11 import aggregate_memory, verify_tool_backed_accuracy
 from tensey.agent import AgentRunner, route_tools
 from tensey.config import load_config
 from tensey.deadline import AgentInterruption
 from tensey.hardware import HardwareGuardError, HardwareStatus
-from tensey.hakuspace_assist import needs_llm_settings_assist
-from tensey.hakuspace_settings import resolve_intent
-from tensey.hakuspace_v4 import clear_capability_cache
+from tensey.hakuspace_assist import extract_attested_catalog, needs_llm_settings_assist, select_catalog_excerpt
+from tensey.hakuspace_settings import TransportMetrics, resolve_intent
+from tensey.hakuspace_v4 import clear_capability_cache, query_agent_settings
 from tensey.safety import ExecutionPhase, build_default_registry
 
 
@@ -395,6 +396,72 @@ class GroundedAssistA13Tests(unittest.TestCase):
                 self.assertEqual(second.tool_calls[0].output["settings"][0]["preference"]["source"], "persisted")
                 self.assertIn('"value":true', second_client.calls[1]["user_prompt"])
                 self.assertEqual(json.loads(state_file.read_text(encoding="utf-8").strip()), 1)
+
+    def test_unseen_bilingual_paraphrase_ranking_and_warm_metadata_cache(self):
+        clear_capability_cache()
+        cold_metrics = TransportMetrics()
+        catalog = query_agent_settings(
+            "capabilities", complete=True, include_metadata=True, source_root=SOURCE, metrics=cold_metrics,
+        )
+        self.assertEqual(catalog["status"], "ok")
+        self.assertGreater(cold_metrics.subprocesses, 0)
+        warm_metrics = TransportMetrics()
+        warm_catalog = query_agent_settings(
+            "capabilities", complete=True, include_metadata=True, source_root=SOURCE, metrics=warm_metrics,
+        )
+        self.assertEqual(warm_catalog["ids"], catalog["ids"])
+        self.assertEqual(warm_metrics.subprocesses, 0)
+
+        _, entries = extract_attested_catalog(catalog)
+        unseen_paraphrases = (
+            ("After hiding the video backdrop, how many seconds before unloading finishes?", "wallpaper.playback.unloadDelaySec"),
+            ("Trên HakuSpace, thanh dock dưới màn hình có chừa mục ổ đĩa gắn ngoài không?", "shell.dock.showDevices"),
+            ("In Hikai, does the waveform analyzer stay anchored or move dynamically?", "runtime.cava.dynamicPosition"),
+            ("Ngưỡng trống RAM tối thiểu để chạy trợ lý AI trên Hikai là bao nhiêu?", "agent.env.minAvailRamMb"),
+            ("Khi bấm nút công tắc giao diện trên Hikai có tiếng kêu không?", "shell.sound.controls"),
+            ("What minimum pixel letter height can HakuSpace render across the UI?", "theme.font.size"),
+            ("Khoảng thời gian bao lâu thì hệ thống đổi ảnh nền một lần?", "general.settings.wallInterval"),
+        )
+        for prompt, expected_id in unseen_paraphrases:
+            with self.subTest(prompt=prompt, expected_id=expected_id):
+                excerpt = select_catalog_excerpt(prompt, entries, 2048)
+                top3 = [line.split(": ", 1)[0].removeprefix("- ") for line in excerpt.splitlines()[:3]]
+                self.assertIn(expected_id, top3)
+
+    def test_p11_memory_aggregation_and_actual_value_scoring(self):
+        peak_bytes, peak_rss = aggregate_memory([
+            {"status": "completed", "memory": None},
+            {"status": "completed", "memory": {"memory.peak": 1171742720, "rss_kib": {"VmHWM": 1958040}}},
+            {"status": "stopped", "memory": {"memory.peak": 1184317440, "rss_kib": {"VmHWM": 1970244}}},
+        ])
+        self.assertEqual(peak_bytes, 1184317440)
+        self.assertEqual(peak_rss, 1970244)
+
+        persisted_true = [{
+            "id": "runtime.idle.keepAwake", "type": "boolean",
+            "preference": {"source": "persisted", "value": True},
+        }]
+        self.assertTrue(verify_tool_backed_accuracy(
+            "runtime.idle.keepAwake is true (persisted); effective runtime is unverified.", persisted_true, "get",
+        ))
+        self.assertFalse(verify_tool_backed_accuracy(
+            "runtime.idle.keepAwake is false (persisted); runtime is unverified.", persisted_true, "get",
+        ))
+        self.assertFalse(verify_tool_backed_accuracy(
+            "runtime.idle.keepAwake is true (default_derived); runtime is unverified.", persisted_true, "get",
+        ))
+
+        int_default = [{"id": "general.settings.nightLightTemperature", "type": "integer",
+                        "preference": {"source": "default_derived", "value": 4000}}]
+        self.assertTrue(verify_tool_backed_accuracy(
+            "Nhiệt độ là 4000 K (chưa xác minh runtime).", int_default, "get",
+        ))
+        self.assertFalse(verify_tool_backed_accuracy(
+            "Nhiệt độ là 40000 K (chưa xác minh runtime).", int_default, "get",
+        ))
+        self.assertFalse(verify_tool_backed_accuracy(
+            "Nhiệt độ là 4000 K (đã lưu, chưa xác minh runtime).", int_default, "get",
+        ))
 
 
 if __name__ == "__main__":

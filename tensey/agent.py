@@ -1252,7 +1252,9 @@ class AgentRunner:
         catalog_intent = SettingsIntent("capabilities", view="capabilities", vietnamese=vietnamese)
         progress.active_tool = "hakuspace_settings"
         try:
-            catalog_out = self.registry.execute("hakuspace_settings", phase, op="capabilities", complete=True)
+            catalog_out = self.registry.execute(
+                "hakuspace_settings", phase, op="capabilities", complete=True, include_metadata=True,
+            )
         except (AgentInterruption, KeyboardInterrupt, HardwareGuardError):
             raise
         except Exception:

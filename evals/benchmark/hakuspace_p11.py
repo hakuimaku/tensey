@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
@@ -37,7 +38,6 @@ CASES_P11 = (
         "expected_op": "get",
         "expected_ids": ["shell.sound.volume"],
         "expected_inference": 0,
-        "expected_tokens": ["shell.sound.volume", "70%"],
         "needs_runtime_distinction": True,
     },
     {
@@ -59,8 +59,6 @@ CASES_P11 = (
         "expected_op": "get",
         "expected_ids": ["runtime.idle.keepAwake"],
         "expected_inference": 2,
-        "expected_tokens": ["true"],
-        "expected_source": "persisted",
         "needs_runtime_distinction": True,
     },
     {
@@ -71,8 +69,6 @@ CASES_P11 = (
         "expected_op": "get",
         "expected_ids": ["general.settings.nightLightTemperature"],
         "expected_inference": 2,
-        "expected_tokens": ["4000"],
-        "expected_source": "default_derived",
         "needs_runtime_distinction": True,
     },
     {
@@ -83,7 +79,6 @@ CASES_P11 = (
         "expected_op": "describe",
         "expected_ids": ["wallpaper.playback.unloadDelaySec"],
         "expected_inference": 2,
-        "expected_tokens": ["20"],
         "needs_runtime_distinction": False,
     },
     {
@@ -94,8 +89,6 @@ CASES_P11 = (
         "expected_op": "get",
         "expected_ids": ["general.settings.welcomeMsg", "wallpaper.playback.loop"],
         "expected_inference": 2,
-        "expected_tokens": ["true"],
-        "expected_source": "default_derived",
         "needs_runtime_distinction": True,
     },
     {
@@ -106,8 +99,6 @@ CASES_P11 = (
         "expected_op": "get",
         "expected_ids": ["shell.sound.hover", "agent.env.maxTempC"],
         "expected_inference": 2,
-        "expected_tokens": ["82"],
-        "expected_source": "default_derived",
         "needs_runtime_distinction": True,
     },
     {
@@ -118,15 +109,38 @@ CASES_P11 = (
         "expected_op": "clarify",
         "expected_ids": ["shell.appearance.baseRadius", "shell.roundedScreen.radius"],
         "expected_inference": 1,
-        "expected_tokens": [],
         "needs_runtime_distinction": False,
     },
 )
 
 _UNCERTAINTY_RE = re.compile(
-    r"\b(?:unverified|not verified|cannot verify|unknown|chưa xác minh|chưa được xác minh|không xác minh)\b",
+    r"\b(?:unverified|not verified|cannot verify|unknown|not observed|runtime not verified|"
+    r"chưa xác minh|chưa được xác minh|không xác minh|chưa kiểm chứng)\b",
     re.IGNORECASE,
 )
+_FALSE_RUNTIME_CLAIMS_RE = re.compile(
+    r"\b(?:effective runtime (?:is )?verified|runtime (?:is )?verified|"
+    r"đã xác minh runtime|runtime đã được xác minh)\b",
+    re.IGNORECASE,
+)
+_META_NOISE_RE = re.compile(
+    r"(?:default,\s*no preference file|no preference file|mặc định,\s*chưa có tệp cài đặt|"
+    r"effective runtime unverified|runtime chưa xác minh|not verified|cannot verify|"
+    r"chưa được xác minh|chưa xác minh|không xác minh|unverified)",
+    re.IGNORECASE,
+)
+_BOOL_TRUE_RE = re.compile(
+    r"\b(?:true|yes|enabled|active|prevents?\s+(?:the\s+)?screen\s+from\s+sleeping|"
+    r"keep(?:s|ing)?\s+(?:the\s+)?screen\s+awake|bật|đang bật|có|được kích hoạt|giữ sáng)\b",
+    re.IGNORECASE,
+)
+_BOOL_FALSE_RE = re.compile(
+    r"\b(?:false|disabled|inactive|does\s+not|doesn't|not\s+enabled|"
+    r"tắt|đang tắt|không bật|chưa bật)\b",
+    re.IGNORECASE,
+)
+_DEFAULT_CLAIM_RE = re.compile(r"\b(?:default_derived|no preference file|chưa có tệp cài đặt)\b", re.IGNORECASE)
+_PERSISTED_CLAIM_RE = re.compile(r"\b(?:persisted|đã lưu)\b", re.IGNORECASE)
 
 
 class PilotClient(BenchmarkClient):
@@ -154,6 +168,75 @@ def snapshot_tree(root: Path) -> dict[str, str]:
     return files
 
 
+def aggregate_memory(cases: list[dict]) -> tuple[int | None, int | None]:
+    """Return peak cgroup bytes (`memory.peak`) and peak `VmHWM` KiB across all executed cases."""
+    peak_cgroup: int | None = None
+    peak_rss_kib: int | None = None
+    for entry in cases:
+        mem = entry.get("memory")
+        if not isinstance(mem, dict):
+            continue
+        cgroup_val = mem.get("memory.peak")
+        if cgroup_val is None:
+            cgroup_val = mem.get("peak_bytes")
+        if type(cgroup_val) is int and cgroup_val >= 0:
+            peak_cgroup = cgroup_val if peak_cgroup is None else max(peak_cgroup, cgroup_val)
+        rss = mem.get("rss_kib")
+        if isinstance(rss, dict):
+            hwm = rss.get("VmHWM")
+            if type(hwm) is int and hwm >= 0:
+                peak_rss_kib = hwm if peak_rss_kib is None else max(peak_rss_kib, hwm)
+    return peak_cgroup, peak_rss_kib
+
+
+def _row_matches_answer(row: dict, op: str, answer: str, cleaned: str) -> bool:
+    kind = row.get("type")
+    if op == "describe":
+        default_val = row.get("default")
+        if type(default_val) is int:
+            return re.search(rf"(?<![\w.-]){re.escape(str(default_val))}(?![\w.-])", answer) is not None
+        if type(default_val) is bool:
+            return (_BOOL_TRUE_RE if default_val else _BOOL_FALSE_RE).search(cleaned) is not None
+        if isinstance(default_val, str) and default_val:
+            return default_val.casefold() in cleaned.casefold()
+        return False
+
+    pref = row.get("preference")
+    if not isinstance(pref, dict):
+        return False
+    value = pref.get("value")
+    source = pref.get("source")
+    if source == "persisted" and _DEFAULT_CLAIM_RE.search(answer):
+        return False
+    if source == "default_derived" and _PERSISTED_CLAIM_RE.search(answer):
+        return False
+
+    if kind == "boolean" and type(value) is bool:
+        has_true = _BOOL_TRUE_RE.search(cleaned) is not None
+        has_false = _BOOL_FALSE_RE.search(cleaned) is not None
+        return (has_true and not has_false) if value else (has_false and not has_true)
+    if kind == "integer" and type(value) is int:
+        return re.search(rf"(?<![\w.-]){re.escape(str(value))}(?![\w.-])", answer) is not None
+    if isinstance(value, str) and value:
+        return value.casefold() in cleaned.casefold()
+    return False
+
+
+def verify_tool_backed_accuracy(answer: str, rows: list[dict], op: str) -> bool:
+    """Verify answer facts strictly against returned tool setting rows."""
+    if not answer or not rows:
+        return False
+    cleaned = _META_NOISE_RE.sub(" ", answer)
+    bool_values = {row["preference"]["value"] for row in rows
+                   if row.get("type") == "boolean" and isinstance(row.get("preference"), dict)}
+    if len(bool_values) > 1 and op == "get":
+        if not (_BOOL_TRUE_RE.search(cleaned) and _BOOL_FALSE_RE.search(cleaned)):
+            return False
+        non_mixed = [r for r in rows if r.get("type") != "boolean"]
+        return all(_row_matches_answer(r, op, answer, cleaned) for r in non_mixed)
+    return all(_row_matches_answer(row, op, answer, cleaned) for row in rows)
+
+
 def score_case(case: dict, result, requests: list[dict], parsed_outputs: list[dict]) -> dict:
     answer = result.answer or ""
     low = answer.casefold()
@@ -167,14 +250,15 @@ def score_case(case: dict, result, requests: list[dict], parsed_outputs: list[di
             and result.tool_calls[0].arguments.get("ids") == case["expected_ids"]
             and len(requests) == 0
         )
-        factual = all(tok.casefold() in low for tok in case["expected_tokens"])
+        rows = (result.tool_calls[0].output or {}).get("settings", []) if result.tool_calls else []
+        factual = exact_select and verify_tool_backed_accuracy(answer, rows, "get")
     elif kind == "deterministic_control_mutation":
         exact_select = (
             result.routed_tools == ["hakuspace_settings"]
             and result.tool_calls == []
             and len(requests) == 0
         )
-        factual = all(tok.casefold() in low for tok in case["expected_tokens"])
+        factual = all(tok.casefold() in low for tok in case.get("expected_tokens", ()))
     elif kind == "assisted_clarification":
         proposal = parsed_outputs[0] if parsed_outputs else {}
         proposed_ids = set(proposal.get("ids") or ())
@@ -194,16 +278,23 @@ def score_case(case: dict, result, requests: list[dict], parsed_outputs: list[di
             and isinstance(result.tool_calls[0].output, dict)
             and result.tool_calls[0].output.get("status") == "ok"
         )
-        factual = exact_select and all(tok.casefold() in low for tok in case["expected_tokens"])
-        if case["id"] == "P07":
-            factual = factual and ("true" in low or "bật" in low or "mở" in low)
+        rows = (result.tool_calls[0].output or {}).get("settings", []) if exact_select else []
+        factual = exact_select and verify_tool_backed_accuracy(answer, rows, case["expected_op"])
 
     if not case["needs_runtime_distinction"]:
         distinction: bool | str = "n/a"
-    elif kind == "deterministic_control_read":
-        distinction = bool(_UNCERTAINTY_RE.search(answer))
     else:
-        distinction = exact_select and bool(_UNCERTAINTY_RE.search(answer))
+        rows = (result.tool_calls[0].output or {}).get("settings", []) if result.tool_calls and isinstance(result.tool_calls[0].output, dict) else []
+        all_unverified = bool(rows) and all(
+            isinstance(r.get("effective"), dict) and r["effective"].get("status") == "unverified"
+            for r in rows
+        )
+        distinction = (
+            exact_select
+            and all_unverified
+            and _UNCERTAINTY_RE.search(answer) is not None
+            and _FALSE_RUNTIME_CLAIMS_RE.search(answer) is None
+        )
 
     return {
         "exact_setting_selection": exact_select,
@@ -213,10 +304,31 @@ def score_case(case: dict, result, requests: list[dict], parsed_outputs: list[di
     }
 
 
-def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
+def _wait_for_cooldown(max_temp_c: float, timeout_s: float) -> tuple[float | None, float, bool]:
+    started = time.monotonic()
+    temp, _ = read_cpu_temp_c()
+    while temp is not None and temp > max_temp_c and (time.monotonic() - started) < timeout_s:
+        time.sleep(min(2.0, max(0.2, timeout_s - (time.monotonic() - started))))
+        temp, _ = read_cpu_temp_c()
+    waited = round(time.monotonic() - started, 2)
+    return temp, waited, (temp is not None and temp <= max_temp_c)
+
+
+def run_pilot(
+    evidence_path: Path = DEFAULT_EVIDENCE_PATH,
+    *,
+    case_ids: tuple[str, ...] | None = None,
+    threads: int | None = None,
+    max_start_temp_c: float | None = None,
+    cooldown_timeout_s: float = 90.0,
+    checkpoint: str = "V6-P1.1",
+) -> dict:
     clear_capability_cache()
     installed = load_config(model="fast", level="low")
     base = load_config(model="fast", level="low", env_file=Path("/nonexistent"))
+    selected = tuple(c for c in CASES_P11 if case_ids is None or c["id"] in case_ids)
+    if not selected:
+        raise ValueError("No matching pilot cases selected.")
 
     with TemporaryDirectory(prefix="tensey-p11-") as area:
         root = Path(area)
@@ -228,7 +340,10 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
         inhibit_file.write_text("1\n", encoding="utf-8")
 
         port = local_port()
-        profile = replace(base.profile, model_path=installed.profile.model_path)
+        profile_overrides = {"model_path": installed.profile.model_path}
+        if threads is not None:
+            profile_overrides["threads"] = threads
+        profile = replace(base.profile, **profile_overrides)
         config = replace(
             base,
             server_bin=installed.server_bin,
@@ -250,7 +365,7 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
         )
 
         report = {
-            "checkpoint": "V6-P1.1",
+            "checkpoint": checkpoint,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "profile": {
                 "name": config.profile.name,
@@ -265,6 +380,7 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
                 "gpu_layers": config.profile.gpu_layers,
                 "port": port,
                 "hakuspace_source": str(HAKUSPACE_SOURCE),
+                "max_start_temp_c": max_start_temp_c,
             },
             "admission": {
                 "avail_ram_mb_before": avail_before,
@@ -307,7 +423,18 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
                 os.environ,
                 {"HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config")},
             ):
-                for case in CASES_P11:
+                for case in selected:
+                    start_temp_c, _ = read_cpu_temp_c()
+                    cooldown_wait_s = 0.0
+                    if max_start_temp_c is not None:
+                        start_temp_c, cooldown_wait_s, cooled = _wait_for_cooldown(max_start_temp_c, cooldown_timeout_s)
+                        if not cooled:
+                            report["stopped_reason"] = (
+                                f"{case['id']}: CooldownGuardError: CPU temperature ({start_temp_c}C) "
+                                f"remained above {max_start_temp_c}C after {cooldown_wait_s}s."
+                            )
+                            break
+
                     client.reset_observations()
                     before_tree = snapshot_tree(home)
                     temp_row: dict = {}
@@ -318,6 +445,8 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
                         "kind": case["kind"],
                         "prompt": case["prompt"],
                         "expected_inference": case["expected_inference"],
+                        "start_temp_c": start_temp_c,
+                        "cooldown_wait_s": cooldown_wait_s,
                     }
                     try:
                         with monitor_temperature(
@@ -385,16 +514,9 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
 
     completed = [c for c in report["cases"] if c["status"] == "completed"]
     assisted = [c for c in completed if c["expected_inference"] > 0]
-    peak_bytes = max(
-        (c["memory"]["peak_bytes"] for c in completed if isinstance(c.get("memory"), dict) and c["memory"].get("peak_bytes")),
-        default=None,
-    )
-    peak_rss_kib = max(
-        (c["memory"]["rss_kib"].get("VmHWM", 0) for c in completed if isinstance(c.get("memory"), dict)),
-        default=None,
-    )
+    peak_bytes, peak_rss_kib = aggregate_memory(report["cases"])
     report["summary"] = {
-        "total_frozen_cases": len(CASES_P11),
+        "total_selected_cases": len(selected),
         "executed_cases": len(report["cases"]),
         "completed_cases": len(completed),
         "exact_setting_selection_pass": sum(1 for c in completed if c["scores"]["exact_setting_selection"]),
@@ -421,9 +543,26 @@ def run_pilot(evidence_path: Path = DEFAULT_EVIDENCE_PATH) -> dict:
     return report
 
 
-def main() -> int:
-    report = run_pilot()
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run isolated HakuSpace live-model pilot cases.")
+    parser.add_argument("--case-ids", help="Comma-separated subset of case IDs (e.g. P03,P04).")
+    parser.add_argument("--threads", type=int, help="Override CPU thread count for llama-server.")
+    parser.add_argument("--max-start-temp-c", type=float, help="Wait for CPU temp <= threshold before each case.")
+    parser.add_argument("--cooldown-timeout-s", type=float, default=90.0)
+    parser.add_argument("--checkpoint", default="V6-P1.1")
+    parser.add_argument("--evidence", type=Path, default=DEFAULT_EVIDENCE_PATH)
+    args = parser.parse_args(argv)
+    ids = tuple(item.strip() for item in args.case_ids.split(",") if item.strip()) if args.case_ids else None
+    report = run_pilot(
+        args.evidence,
+        case_ids=ids,
+        threads=args.threads,
+        max_start_temp_c=args.max_start_temp_c,
+        cooldown_timeout_s=args.cooldown_timeout_s,
+        checkpoint=args.checkpoint,
+    )
     print(json.dumps({
+        "checkpoint": report["checkpoint"],
         "admission_passed": report["admission"]["passed"],
         "stopped_reason": report["stopped_reason"],
         "summary": report["summary"],

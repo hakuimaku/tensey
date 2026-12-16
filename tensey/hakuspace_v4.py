@@ -430,6 +430,20 @@ class ScalarReader:
             return {"status": "ambiguous_setting" if found else "unsupported_setting", "candidates": found[:MAX_RENDER_ROWS]}
         return {"status": "ok", "ids": found}
 
+    def all_definitions(self, prefix=None):
+        """Return attested catalog summaries enriched with cached validated definitions."""
+        listed = self.pages(prefix, complete=True)
+        if listed["status"] != "ok":
+            return listed
+        ids = listed["ids"]
+        rows = []
+        for start in range(0, len(ids), MAX_IDS):
+            response = self.request("describe", ids=ids[start:start + MAX_IDS])
+            if response["status"] != "ok":
+                return response
+            rows.extend(response["settings"])
+        return {**listed, "settings": rows}
+
 
 def runtime_read(controller, ids, metrics):
     if all(name in RUNTIME_IDS for name in ids):
@@ -644,7 +658,7 @@ def _merge_capabilities(base_result, extra_results, provider_names):
 
 
 def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None, complete=False,
-                         source_root=None, bin_dir=None, metrics=None):
+                         include_metadata=False, source_root=None, bin_dir=None, metrics=None):
     """Use v4 for preferences and explicit runtime reads for qualified domains."""
     if op not in ("capabilities", "get", "describe"):
         return {"status": "read_only", "op": None}
@@ -711,7 +725,8 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
             reader = ScalarReader(controller, metrics, provider=prefix_spec, use_cache=True)
             if reader.capability["status"] != "ok":
                 return {**reader.capability, "mode": mode}
-            return {**reader.pages(prefix, complete=complete), "op": op, "mode": mode}
+            fetched = reader.all_definitions(prefix) if include_metadata else reader.pages(prefix, complete=complete)
+            return {**fetched, "op": op, "mode": mode}
 
         controller, mode = select_controller(source_root, bin_dir)
         if runtime and op == "get" and ids and all(name in EXTENDED_RUNTIME_IDS for name in ids):
@@ -725,7 +740,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
         if cap["status"] != "ok":
             return {**cap, "mode": mode}
         if op == "capabilities":
-            shell_pages = reader.pages(prefix, complete=complete)
+            shell_pages = reader.all_definitions(prefix) if include_metadata else reader.pages(prefix, complete=complete)
             if shell_pages["status"] != "ok" or prefix is not None:
                 return {**shell_pages, "op": op, "mode": mode}
             extra_results = []
@@ -736,7 +751,7 @@ def query_agent_settings(op, ids=None, *, alias=None, runtime=False, prefix=None
                     continue
                 if extra_reader.capability["status"] != "ok":
                     return {**extra_reader.capability, "op": op, "mode": mode}
-                extra_pages = extra_reader.pages(None, complete=complete)
+                extra_pages = extra_reader.all_definitions(None) if include_metadata else extra_reader.pages(None, complete=complete)
                 if extra_pages["status"] != "ok":
                     return {**extra_pages, "op": op, "mode": mode}
                 extra_results.append(extra_pages)

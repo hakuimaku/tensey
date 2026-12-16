@@ -9,6 +9,7 @@ from typing import Any
 from tensey.hakuspace_intent import classify_mutation
 from tensey.hakuspace_knowledge import SCRIPT, SCRIPT_COMMAND, normalized
 from tensey.hakuspace_settings import (
+    ALIASES,
     MAX_IDS,
     MAX_RENDER_ROWS,
     MESSAGES,
@@ -128,40 +129,130 @@ def needs_llm_settings_assist(prompt: str, settings_intent: SettingsIntent | Non
     return bool(_SETTINGS_ASSIST_CUES.search(text))
 
 
-def extract_attested_catalog(catalog_output: dict[str, Any]) -> tuple[frozenset[str], list[tuple[str, str, str]]]:
-    """Extract attested setting IDs and (id, label, type) tuples from capabilities output."""
+_RANK_STOPWORDS = frozenset({
+    "a", "an", "and", "are", "at", "be", "by", "can", "check", "current", "currently",
+    "describe", "do", "does", "explain", "for", "from", "get", "haku", "hakuspace",
+    "have", "hikai", "how", "if", "in", "inspect", "is", "it", "me", "my", "now", "of",
+    "on", "or", "option", "options", "please", "right", "setting", "settings", "show",
+    "tell", "the", "there", "this", "to", "what", "when", "whether", "which", "while",
+    "with", "anh", "ban", "bao", "biet", "cai", "cho", "co", "cua", "dang", "dat",
+    "de", "duoc", "gi", "giup", "hay", "hien", "j", "khong", "kiem", "ko", "la", "lam",
+    "len", "muc", "nao", "nhieu", "nhung", "o", "ra", "sao", "tai", "ten", "the", "thi",
+    "thong", "tra", "tren", "trong", "tuy", "va", "ve", "voi", "xem", "xuong",
+})
+
+
+def _split_camel_case(text: str) -> str:
+    step1 = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", step1)
+
+
+def _tokenize(text: str, *, strip_shell: bool = False) -> set[str]:
+    if strip_shell:
+        text = re.sub(r"\b(?:hakuspace|haku\s*space|hikai)\b", " ", text, flags=re.IGNORECASE)
+    norm = normalized(_split_camel_case(text).replace(".", " ").replace("-", " ").replace("_", " "))
+    return {tok for tok in re.findall(r"[a-z0-9]+", norm) if tok not in _RANK_STOPWORDS}
+
+
+def _stems(tokens: set[str]) -> set[str]:
+    out = set(tokens)
+    for tok in tokens:
+        if len(tok) > 6 and tok.endswith("ally"):
+            out.add(tok[:-4])
+            out.add(tok[:-2])
+        elif len(tok) > 5 and tok.endswith("ly"):
+            out.add(tok[:-2])
+        if len(tok) > 5 and tok.endswith("ing"):
+            out.add(tok[:-3])
+        elif len(tok) > 4 and tok.endswith(("ed", "es")):
+            out.add(tok[:-2])
+        elif len(tok) > 3 and tok.endswith("s") and not tok.endswith("ss"):
+            out.add(tok[:-1])
+    return out
+
+
+def extract_attested_catalog(
+    catalog_output: dict[str, Any],
+) -> tuple[frozenset[str], list[tuple[str, str, str, tuple[str, ...], str]]]:
+    """Extract attested setting IDs and metadata tuples from capabilities output."""
     if isinstance(catalog_output.get("settings"), list):
-        entries = [
-            (str(row["id"]), str(row.get("label") or row["id"]), str(row.get("type") or ""))
-            for row in catalog_output["settings"]
-            if isinstance(row, dict) and isinstance(row.get("id"), str)
-        ]
+        entries: list[tuple[str, str, str, tuple[str, ...], str]] = []
+        for row in catalog_output["settings"]:
+            if not (isinstance(row, dict) and isinstance(row.get("id"), str)):
+                continue
+            sid = str(row["id"])
+            label = str(row.get("label") or sid)
+            kind = str(row.get("type") or "")
+            raw_aliases = row.get("aliases")
+            aliases = tuple(str(item) for item in raw_aliases if isinstance(item, str)) if isinstance(raw_aliases, list) else ()
+            description = str(row.get("description") or "")
+            entries.append((sid, label, kind, aliases, description))
         return frozenset(item[0] for item in entries), entries
     ids = [sid for sid in catalog_output.get("ids") or () if isinstance(sid, str)]
-    return frozenset(ids), [(sid, sid, "") for sid in ids]
+    return frozenset(ids), [(sid, sid, "", (), "") for sid in ids]
 
 
-def select_catalog_excerpt(prompt: str, entries: list[tuple[str, str, str]], ctx_size: int) -> str:
-    """Build a bounded excerpt of attested settings ranked by token overlap with the prompt."""
-    query_tokens = set(re.findall(r"[a-z0-9]+", normalized(prompt)))
-    max_chars = min(3600, max(1200, int(ctx_size * 0.9)))
-    max_rows = 28 if ctx_size < 3072 else len(entries)
+def _field_score(query_tokens: set[str], query_stems: set[str], text: str, weight: float) -> float:
+    if not text:
+        return 0.0
+    tokens = _tokenize(text)
+    if not tokens:
+        return 0.0
+    exact = len(query_tokens & tokens)
+    stem_only = len(query_stems & _stems(tokens)) - exact
+    return exact * weight + max(0, stem_only) * (weight * 0.5)
 
-    def _score(entry: tuple[str, str, str]) -> tuple[int, str]:
-        sid, label, _ = entry
-        entry_tokens = set(re.findall(r"[a-z0-9]+", normalized(f"{sid.replace('.', ' ')} {label}")))
-        return (-len(query_tokens & entry_tokens), sid)
+
+def select_catalog_excerpt(prompt: str, entries: list[tuple[Any, ...]], ctx_size: int) -> str:
+    """Build a bounded excerpt of attested settings ranked by bilingual metadata relevance."""
+    query_tokens = _tokenize(prompt, strip_shell=True)
+    query_stems = _stems(query_tokens)
+    norm_prompt = normalized(_split_camel_case(prompt))
+    max_chars = 1400 if ctx_size < 3072 else min(2800, int(ctx_size * 0.75))
+    max_rows = 10 if ctx_size < 3072 else 18
+
+    def _unpack(entry: tuple[Any, ...]) -> tuple[str, str, str, tuple[str, ...], str]:
+        if len(entry) >= 5:
+            return entry[0], entry[1], entry[2], entry[3], entry[4]
+        return entry[0], entry[1], entry[2], (), ""
+
+    def _score(entry: tuple[Any, ...]) -> tuple[float, str]:
+        sid, label, _, ctrl_aliases, description = _unpack(entry)
+        all_aliases = (*ctrl_aliases, *ALIASES.get(sid, ()))
+        score = (
+            _field_score(query_tokens, query_stems, sid, 3.0)
+            + _field_score(query_tokens, query_stems, label, 3.0)
+            + _field_score(query_tokens, query_stems, " ".join(all_aliases), 2.5)
+            + _field_score(query_tokens, query_stems, description, 1.5)
+        )
+        for phrase in all_aliases:
+            norm_phrase = normalized(phrase)
+            if " " in norm_phrase and re.search(r"\b" + re.escape(norm_phrase) + r"\b", norm_prompt):
+                score += 4.0
+        return (-score, sid)
 
     lines: list[str] = []
     used_chars = 0
-    for sid, label, kind in sorted(entries, key=_score):
+    for entry in sorted(entries, key=_score):
         if len(lines) >= max_rows:
             break
+        sid, label, kind, _, description = _unpack(entry)
         suffix = f" [{kind}]" if kind else ""
-        line = f"- {sid}: {label}{suffix}" if label != sid else f"- {sid}{suffix}"
+        head = f"- {sid}: {label}{suffix}" if label != sid else f"- {sid}{suffix}"
+        desc = re.sub(r"\s+", " ", description).strip()
+        if desc:
+            if len(desc) > 110:
+                desc = desc[:107].rstrip() + "..."
+            line = f"{head} — {desc}"
+        else:
+            line = head
         extra = len(line) + (1 if lines else 0)
         if used_chars + extra > max_chars:
-            continue
+            if len(head) + (1 if lines else 0) + used_chars <= max_chars:
+                line = head
+                extra = len(line) + (1 if lines else 0)
+            else:
+                continue
         lines.append(line)
         used_chars += extra
     return "\n".join(lines)
